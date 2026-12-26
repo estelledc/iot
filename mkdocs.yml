@@ -10,9 +10,20 @@ theme:
   custom_dir: overrides
   language: zh
   palette:
-    scheme: default
-    primary: custom
-    accent: custom
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: 切换到暗色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: 切换到亮色模式
   font: false
   features:
     - navigation.tabs
@@ -76,7 +87,7 @@ nav:
   - 首页: index.md
   - 学习路线: roadmap.md
   - 标签索引: tags.md
-  - Layer 1 感知与硬件:
+  - L1 感知硬件:
     - foundation/index.md
     - 全部目录: foundation/catalog.md
     - 核心专题与论文:
@@ -105,7 +116,7 @@ nav:
       - foundation/papers/digital-twin-sensor-calibration.md
       - foundation/papers/acoustic-sensor-networks.md
       - foundation/papers/mmwave-radar-sensing.md
-  - Layer 2 无线接入:
+  - L2 无线接入:
     - connectivity/index.md
     - 全部目录: connectivity/catalog.md
     - 核心专题与论文:
@@ -134,7 +145,7 @@ nav:
       - connectivity/papers/sub-ghz-band-comparison.md
       - connectivity/papers/noma-iot-access.md
       - connectivity/papers/relay-cooperative-communication.md
-  - Layer 3 网络协议:
+  - L3 网络协议:
     - network/index.md
     - 全部目录: network/catalog.md
     - 核心专题与论文:
@@ -163,7 +174,7 @@ nav:
       - network/papers/low-latency-transport.md
       - network/papers/wireguard-vpn-iot.md
       - network/papers/traffic-engineering-congestion.md
-  - Layer 4 计算平台:
+  - L4 计算平台:
     - computing/index.md
     - 全部目录: computing/catalog.md
     - 核心专题与论文:
@@ -192,7 +203,7 @@ nav:
       - computing/papers/service-mesh-edge.md
       - computing/papers/opentelemetry-edge-observability.md
       - computing/papers/green-edge-scheduling.md
-  - Layer 5 边缘智能:
+  - L5 边缘智能:
     - intelligence/index.md
     - 全部目录: intelligence/catalog.md
     - 核心专题与论文:
@@ -221,7 +232,7 @@ nav:
       - intelligence/papers/edge-gan-generation.md
       - intelligence/papers/one-shot-nas-edge.md
       - intelligence/papers/on-device-diffusion-model.md
-  - Layer 6 安全与隐私:
+  - L6 安全隐私:
     - security/index.md
     - 全部目录: security/catalog.md
     - 核心专题与论文:
@@ -250,7 +261,7 @@ nav:
       - security/papers/supply-chain-security-iot.md
       - security/papers/v2x-security.md
       - security/papers/ics-protocol-security.md
-  - Layer 7 综合应用:
+  - L7 综合应用:
     - applications/index.md
     - 全部目录: applications/catalog.md
     - 核心专题与论文:
@@ -279,7 +290,7 @@ nav:
       - applications/papers/environmental-noise-monitoring.md
       - applications/papers/cold-chain-traceability.md
       - applications/papers/cross-border-logistics-iot.md
-  - Layer 8 前沿方向:
+  - L8 前沿方向:
     - frontier/index.md
     - 全部目录: frontier/catalog.md
     - 核心专题与论文:
