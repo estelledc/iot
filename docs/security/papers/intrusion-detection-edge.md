@@ -17,197 +17,159 @@ tags:
   - CIC-IoT
   - 深度学习
   - IoT安全
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 边缘入侵检测系统：在资源受限环境中守护网络安全
 
-> **难度**：🟡 中级 | **领域**：网络安全、边缘 AI | **阅读时间**：约 22 分钟
+把一个包含数千台传感器、PLC 与安防摄像头的智慧园区或工厂网络流量全部镜像回传到中心云跑入侵检测（IDS），会在三处碰壁：**第一是上行带宽成本**（几个千兆接入网段的镜像流量持续回传会直接吃满广域网专线）；**第二是闭环响应时延**（本地局域网内的 ARP 欺骗、Modbus 写寄存器或僵尸网络横向爆破在几毫秒内即可得手，等云端往返 $50\text{--}150\text{ ms}$ 下发阻断指令时现场早已失守）；**第三是隐私与断网自治**（医疗/工控流量严禁出域，且广域网断连期间本地安全不能失明）。
 
-## 日常类比
-
-小区若只有一个中心保安亭，监控画面全送过去会来不及看。更现实的做法是：每栋楼门口放一个"就地判断"的岗哨——明显住户放行、明显可疑拦截，拿不准的再上报。
-
-边缘入侵检测系统（Intrusion Detection System, IDS）就是物联网（Internet of Things, IoT）网关上的这类岗哨：在本地分析流量、就地告警或阻断，而不是把全部原始流量回传云端。
-
-## 摘要
-
-云端 IDS 面临带宽、时延与隐私压力；边缘 IDS 把检测下沉到网关与工业交换机旁路点。本文对比深度学习（Deep Learning, DL）检测架构、模型压缩与分层流水线、联邦入侵检测，以及 CIC-IoT-2023、Edge-IIoT 等数据集，并讨论对抗样本与部署局限[1][2][4]。
-
-## 1. 为什么需要边缘 IDS？
-
-### 1.1 云端 IDS 的困境
-
-| 问题 | 说明 |
-|------|------|
-| 带宽 | 大规模设备全量上云成本高 |
-| 延迟 | 云端往返可达百毫秒量级，对快速洪泛类攻击反应偏慢 |
-| 隐私 | 原始流量出域增加合规风险 |
-| 单点故障 | 云端不可用则全局失明 |
-| 成本 | 持续云端推理费用随流量线性上升 |
-
-### 1.2 边缘的优势与约束
-
-**优势**：本地处理可把决策压到毫秒级量级；只上报告警；流量不出园区；节点故障局部化。
-
-**约束**：算力常为嵌入式中央处理器（Central Processing Unit, CPU）/小型加速器；存储难留长历史；模型更新受带宽与变更窗口限制。具体延迟与功耗以实测为准，不宜把实验室数字直接当线速承诺[6][7]。
+把 IDS 下沉到边缘网关或汇聚交换机旁路节点（通常配备 4 核 ARM Cortex-A53/A72 CPU、$512\text{ MB}\text{--}4\text{ GB}$ RAM，或带数 TOPS 算力的嵌入式 NPU），核心矛盾立刻变成：**如何在极其有限的 CPU 时间片和内存预算里扛住线速突发流量，同时不让误报风暴把运维人员淹死？** 本文从包级与流级采集的内存/时延硬账本出发，拆解分层早退（Cascaded Early-Exit）检测流水线、INT8 量化压缩、基础率谬误告警账本、联邦协同抗 Non-IID 以及对抗逃逸的真实工程边界。
 
 ---
 
-## 2. 深度学习 IDS 架构
+## 1. 线速预算与流表内存账本：包级 DPI vs 流级（NetFlow/IPFIX）
 
-### 2.1 模型形态对照（量级示意）
+很多论文在离线 CSV 表格上测出“单样本神经网络推理仅需 $1.2\text{ ms}$”，就宣称“可部署于边缘网关实时线速检测”。我们直接用千兆以太网（$1\text{ Gbps}$）的物理线速算一笔时间账，就能看出错在哪里：
 
-下表中的 F1、延迟、模型大小来自不同论文与数据集，**不可直接横向当作排行榜**；仅用于理解数量级与部署倾向[1][6][7]。
+- **极端小包线速（64 B 最小以太网帧）**：计入 $8\text{ B}$ 前导码与 $12\text{ B}$ 帧间间隙（IFG），每包占线 $84\text{ B} = 672\text{ bits}$，满载包率高达：
 
-| 模型 | 典型能力 | 推理延迟倾向 | 模型体积倾向 | 适合输入 | 边缘可行性 |
-|------|----------|--------------|--------------|----------|-----------|
-| Random Forest | 结构化特征分类 | 很低 | 小 | 流统计特征 | 高 |
-| 1D-CNN | 局部字节/序列模式 | 低 | 小–中 | 原始包字节 | 高 |
-| LSTM | 时序阶段模式 | 中 | 中 | 时间序列流 | 中 |
-| Transformer | 长依赖 | 较高 | 大 | 长序列 | 需压缩 |
-| GNN | 拓扑异常 | 中 | 中 | 通信图 | 中 |
-| AutoEncoder | 无监督异常 | 低 | 很小 | 正常流量重构 | 高 |
+    $$R_{\max} = \frac{10^9\text{ bit/s}}{672\text{ bit/pkt}} \approx 1{,}488{,}095\text{ pps} \implies \text{每包时间预算仅 } \mathbf{672\text{ ns}}$$
 
-一维卷积神经网络（1D Convolutional Neural Network, 1D-CNN）少依赖人工特征；长短期记忆网络（Long Short-Term Memory, LSTM）利于刻画扫描→利用→外传等阶段；图神经网络（Graph Neural Network, GNN）适合 IoT 固定拓扑下的异常边；自编码器（AutoEncoder）利于未知攻击初筛[6]。
+- **典型混合园区流量（平均帧长约 350 B）**：包率约为 $3.4 \times 10^5\text{ pps}$，每包平均处理预算也只有 **$2.9\,\mu\text{s}$**。如果每收到一个数据包就调一次 $1.2\text{ ms}$ 的深度模型，单核 CPU 每秒最多处理 $833$ 个包，**丢包率将高达 $99.7\%$**！
+
+因此，边缘 IDS 必须把**逐包深度包检测（Packet-level DPI）**与**流级统计聚合（Flow-level，遵循 NetFlow / IETF IPFIX RFC 7011 [9]）**严格分层。
+
+### 1.1 包级 vs 流级状态内存占用账本（含抗状态耗尽手算）
+
+| 检测粒度 | 输入数据结构 | 单条状态内存开销 | 能看见什么 / 看不见什么 | 边缘网关最大风险 |
+| :--- | :--- | :---: | :--- | :--- |
+| **无状态单包过滤（eBPF / XDP）** | 原始帧前 64 B 包头 | $O(1)$ 栈空间（共享固定 ACL 哈希表） | 能秒杀黑名单 IP、非法端口、畸形 TCP 标志组合（如 SYN+FIN）；看不见多包慢速扫描与载荷语义 | 几乎无内存风险，单包耗时 $< 100\text{ ns}$ |
+| **有状态包级重组（Suricata / Snort DPI）** | TCP 流重组环形缓冲 + HTTP/Modbus 应用层状态机 | 每并发 TCP 流约 **$4\text{--}32\text{ KB}$**（取决于重组窗口深度） | 能精确匹配明文载荷攻击签名与工控非法功能码；对 **TLS 1.3 / QUIC 加密载荷完全失明** | $5$ 万并发流即可吃掉 $200\text{ MB}\text{--}1.6\text{ GB}$ RAM；高流量下极易触发网卡 RingBuffer 丢包 |
+| **流级统计特征（IPFIX / 滑动增量流表）** | 五元组双向统计槽（包数、字节、包长均值方差、IAT、TCP Flags） | 每活跃流精确可控在 **$112\text{--}128\text{ B}$** | 对加密流量依然有效（靠流量包长与时序包络抓 DDoS、C2 心跳、扫描、数据外传）；看不见单包单字节利用载荷 | **随机伪源 SYN Flood 状态表爆炸（State Exhaustion OOM）** |
+
+**手算流表内存与 SYN Flood 状态耗尽边界**：
+设边缘网关用 C/Rust 结构体维护双向五元组活跃流表，单条记录布局如下：
+- `FlowKey`：`SrcIP (4B) + DstIP (4B) + SrcPort (2B) + DstPort (2B) + Proto (1B) + Flags/Pad (3B) = 16 B`（IPv6 则为 `40 B`）；
+- `Timestamps`：`first_seen_ns (8B) + last_seen_ns (8B) = 16 B`；
+- `Bidirectional Accumulators`：上下行包计数（`2×4B`）、字节计数（`2×8B`）、Welford 在线包长均值/平方差累加器（`2×16B`）、到达间隔 IAT 均值/极值（`16B`）$= 72\text{ B}$；
+- `Hash Bucket Metadata`：开放寻址探测位与 LRU 索引 $= 24\text{ B}$；
+- **单流总计 $= 128\text{ B}$**。
+
+现在对比两种工况下的内存账单：
+1. **正常工况**：园区内 $2{,}000$ 台 IoT 设备同时维持 $50{,}000$ 条活跃流，流表仅占 $50{,}000 \times 128\text{ B} = \mathbf{6.4\text{ MB}}$ RAM，树莓派级网关毫无压力；
+2. **恶意状态耗尽攻击工况**：攻击者发动随机伪造源 IP 与随机源端口的 TCP SYN Flood，速率为 $200{,}000\text{ pps}$（在千兆口仅占约 $134\text{ Mbps}$ 带宽）。由于每包五元组全新，每秒在网关新建 $2 \times 10^5$ 条单包流！若照搬默认 $60\text{ s}$ 空闲超时且不设容量上限，活跃表项将暴涨至 $1.2 \times 10^7$ 条，瞬时吞噬内存：
+
+    $$1.2 \times 10^7 \times 128\text{ B} = \mathbf{1.536\text{ GB RAM}}$$
+
+    直接把 $1\text{ GB}$ 内存的边缘网关触发 Linux OOM Killer 杀死进程！
+- **工程硬对策**：① 预分配固定上限的静态哈希表（如固定 $262{,}144$ 槽 $\times 128\text{ B} = 32\text{ MB}$，永不动态 `malloc`）；② 对尚未完成三次握手的半连接单包流设置极短超时（$2\text{ s}$）或启用 **Count-Min Sketch**（仅用固定 $4 \times 65{,}536 \times 4\text{ B} = 1\text{ MB}$ 计数矩阵近似追踪高频目的/源特征，彻底免疫随机五元组爆表）。
 
 ---
 
-## 3. 边缘部署优化
+## 2. 分层早退流水线与边缘模型压缩
 
-### 3.1 模型压缩
+### 2.1 四级级联早退流水线（Cascaded Early-Exit Pipeline）
 
-| 技术 | 压缩比倾向 | 精度影响倾向 | 实现难度 |
-|------|------------|--------------|----------|
-| 剪枝（Pruning） | 数倍 | 小幅下降常见 | 中 |
-| 量化 INT8 | 约 4× 权重体积 | 通常可控 | 低（工具链成熟） |
-| 知识蒸馏 | 数倍–十余倍 | 依赖教师/学生设计 | 中 |
-| 神经架构搜索（NAS） | 视搜索空间 | 可能持平或提升 | 高 |
+为让毫秒级的深度学习模型扛住每秒数万条流，生产级边缘 IDS 绝不让所有流量穿透到底，而是采用“漏斗式早退”：
 
-### 3.2 分层检测，而不是"每包跑大模型"
-
-千兆线速可达百万包/秒量级，单模型很难包打天下。实用流水线：
-
-```
-原始流量 → 特征/DPI → 规则预过滤 → 轻量 ML →（可疑）重量模型 → 告警/阻断
+```text
+网卡镜像口 (300,000 pps / 15,000 flows/s)
+   │
+   ▼ [L0: 内核态 eBPF/XDP 快路径] ──(< 0.1 μs/pkt)──► 拦截已知黑名单/畸形包，汇聚更新定长流表
+   │ (每窗口输出 15,000 条流特征向量)
+   ▼ [L1: MUD 白名单与轻量统计/浅层树初筛] ──(15 μs/flow)──► 97% 确定性正常心跳流在此直接放行!
+   │ (仅剩 3% = 450 flows/s 可疑或未知流)
+   ▼ [L2: INT8 量化 1D-CNN / Kitsune 自编码器簇] ──(0.4 ms/flow)──► 识别僵尸扫描、DDoS 与异常偏离
+   │ (仅剩 0.2% = 30 flows/s 高疑难多阶段流)
+   ▼ [L3: 时序 LSTM / 子图 GNN + 告警聚合器] ──(3.0 ms/flow)──► 关联上下文输出攻击类别 + 贡献特征 Top-3
 ```
 
-| 层级 | 方法 | 速度倾向 | 作用 |
-|------|------|----------|------|
-| L1 | 签名/白名单 | 最高 | 已知坏/已知好快路径 |
-| L2 | 统计基线 | 高 | 粗异常 |
-| L3 | 轻量 CNN/RF | 中 | 主分类 |
-| L4 | Transformer/GNN 等 | 低 | 难例深挖 |
+**手算流水线吞吐收益**：
+- 若每条流（$15{,}000\text{ flows/s}$）直接进 L2+L3 模型（单流耗时 $3.4\text{ ms}$），需要 $15{,}000 \times 0.0034 = \mathbf{51\text{ 个满载 CPU 核心}}$，4 核边缘网关直接瘫痪；
+- 采用上述四级早退漏斗后，每秒总 CPU 计算耗时仅为：
 
-多数流量应在 L1–L2 结束；只有小比例可疑流进入深度模型[6][7]。
+    $$T_{\text{CPU/s}} = 15{,}000 \times 15\,\mu\text{s} + 450 \times 0.4\text{ ms} + 30 \times 3.0\text{ ms} = 0.225\text{ s} + 0.180\text{ s} + 0.090\text{ s} = \mathbf{0.495\text{ core}\cdot\text{s}}$$
 
-树莓派等单板机上的吞吐与功耗随模型与特征管道变化很大；公开实验常见数千至数万流/包每秒量级，**不能外推为线速 IDS 产品指标**。
+    **在单颗嵌入式 ARM 核心一半的算力预算内即可实时跑完**，留出充足余量给正常路由转发与加密控制面。
 
----
+### 2.2 边缘深度学习架构选型与 INT8 量化
 
-## 4. 联邦入侵检测（Federated IDS）
+不同模型架构在边缘网关上的特性对照如下（代表性基准包括 Kitsune [6]、边缘 TinyML IDS 与主流 IoT 攻击集 [1][4]）：
 
-### 4.1 动机与架构
+| 模型架构 | 擅长捕捉的攻击信号 | 典型输入表示 | FP32 参数体积 | INT8 量化后延迟（ARM Cortex-A72 单核） | 核心工程短板 |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **Random Forest / LightGBM** | 表格阈值组合（洪泛速率、包长极值） | 20–80 维流统计量 | $50\text{ KB}\text{--}2\text{ MB}$ | $5\text{--}30\,\mu\text{s}$ | 轴平行切分对跨拓扑数值偏移脆弱 |
+| **KitNET（小型 AE 集成）**[6] | 零日未知流量偏离（无监督仅需正常流训练） | 115 维时间衰减增量统计量 | $< 200\text{ KB}$ | $20\text{--}80\,\mu\text{s}$ | 重构阈值对固件升级/业务波峰极敏感 |
+| **1D-CNN** | 原始包头/前 $N$ 字节局部字节模式 | 前 $64\text{--}256\text{ B}$ 归一化字节序列 | $0.2\text{--}1.5\text{ MB}$ | $0.2\text{--}0.8\text{ ms}$ | TLS 加密后载荷字节趋于均匀随机，仅包头有效 |
+| **LSTM / GRU** | 跨多条流的多阶段状态演进（扫描 $\to$ 爆破 $\to$ 外传） | 同一源主机最近 $T$ 条流序列 | $0.5\text{--}3.0\text{ MB}$ | $0.8\text{--}3.5\text{ ms}$ | 需按源主机维护历史序列缓冲，串行难以并行化 |
+| **边感知 GNN** | 内网横向扫描星型拓扑、多源汇聚 DDoS | 时间窗内主机—流通信子图 | $0.3\text{--}2.0\text{ MB}$ | $2.0\text{--}10\text{ ms}$（子图批） | 依赖滑动窗口构图，对高入度 Broker 需邻居采样 |
 
-单节点攻击样本少、流量分布偏；联邦学习（Federated Learning, FL）只交换模型更新、不上传原始流量，便于跨厂协作[2][5]。
+将训练好的 FP32 权重与激活压缩为 **INT8 仿射量化**是落地 Cortex-M（CMSIS-NN）或 Cortex-A（NEON / ONNX Runtime）的标准动作：
 
-```
-            联邦服务器（聚合）
-           /       |       \
-     边缘IDS-1  边缘IDS-2  边缘IDS-3
-     工厂A        办公B      医院C
-```
+$$q = \operatorname{clamp}\!\left(\operatorname{round}\!\left(\frac{x}{S}\right) + Z,\; -128,\; 127\right), \qquad S = \frac{x_{\max} - x_{\min}}{255}$$
 
-### 4.2 集中 / 本地 / 联邦对照
-
-| 指标 | 集中式 | 纯本地 | 联邦 |
-|------|--------|--------|------|
-| 检测潜力 | 通常最高（数据全） | 受本地样本限制 | 介于两者之间（视 Non-IID） |
-| 隐私 | 差 | 好 | 较好（仍有梯度泄露面） |
-| 通信 | 原始数据昂贵 | 无模型同步 | 仅更新 |
-| 主要风险 | 数据集中 | 过拟合本地 | 投毒、Non-IID |
-
-### 4.3 Non-IID
-
-工厂 Modbus、医院影像传输、办公超文本传输安全协议（Hypertext Transfer Protocol Secure, HTTPS）并存时，FedAvg 可能伤部分节点。可选：FedProx、个性化头、按流量画像聚类联邦[5]。
+不仅模型 Flash/SRAM 体积直接缩减至 **$1/4$**，且利用 ARM `SDOT` 四路 INT8 点积指令可将卷积与全连接吞吐提升 $2.5\text{--}3.8\times$。**量化踩坑警示**：网络流量特征（如 `Flow_Bytes/s`）跨越 $0$ 到 $10^8$ 八个数量级，极端长尾离群值会把线性量化步长 $S$ 撑得极大，导致低速探测流的小数值精度被全部抹零——**必须在进量化网络前先对重尾计数特征做 $\ln(1 + x)$ 对数压缩与截断归一化**！
 
 ---
 
-## 5. IoT 安全数据集
+## 3. 基础率谬误与边缘告警疲劳账本
 
-| 数据集 | 年份 | 侧重点 | IoT 相关性 |
-|--------|------|--------|-----------|
-| NSL-KDD | 2009 | 经典基准 | 低 |
-| UNSW-NB15 | 2015 | 通用网络 | 低 |
-| Bot-IoT | 2018 | 僵尸网络 | 高 |
-| TON_IoT | 2020 | 异构遥测 | 高 |
-| IoT-23 | 2020 | 恶意 IoT | 高 |
-| Edge-IIoT | 2022 | 工业向 | 高 |
-| CIC-IoT-2023 | 2023 | 智能家居多攻击类 | 很高 |
+为什么很多离线测试准确率 $99\%$ 的边缘 IDS 一接上企业 SIEM 平台，不到两天就被运维工程师手动关停？根源在于 Axelsson 早在入侵检测经典理论中指出的**基础率谬误（Base-Rate Fallacy）**[10]。
 
-CIC-IoT-2023 宣称覆盖上百种真实设备与数十类攻击，并提供流特征与原始抓包；训练前仍需处理类别不平衡与特征泄漏风险[1]。Edge-IIoT 更偏工业场景对照[4]。
+用真实边缘网关流量算一遍：
+- 设一台园区边缘网关每秒汇总 $1{,}000$ 条网络流（每天共 $86{,}400{,}000$ 条流）；
+- 其中 $99.9\%$ 为正常业务流（$P(y=0) = 0.999$，每天 $86{,}313{,}600$ 条），$0.1\%$ 为真实探测或恶意流（$P(y=1) = 0.001$，每天 $86{,}400$ 条，假设集中在 3 次突发扫描事件中）；
+- 部署一个离线指标看似极佳的模型：**攻击召回率 $\text{TPR} = 99\%$，误报率 $\text{FPR} = 1\%$**。
+- 一天下来网关触发的告警构成：
+    - 真阳性告警 $\text{TP} = 86{,}400 \times 0.99 = 85{,}536$ 条；
+    - **假阳性误报 $\text{FP} = 86{,}313{,}600 \times 0.01 = \mathbf{863{,}136\text{ 条/天}}$**（每秒钟向上级中心狂喷 $10$ 条假告警！）；
+    - 单条告警确实为真攻击的概率（精确率 PPV）仅为：
 
----
+        $$\text{PPV} = \frac{\text{TP}}{\text{TP} + \text{FP}} = \frac{0.001 \times 0.99}{0.001 \times 0.99 + 0.999 \times 0.01} = \frac{0.00099}{0.01098} \approx \mathbf{9.02\%}$$
 
-## 6. 对抗威胁
+    超过 **$90.98\%$ 的告警全是狼来了**！哪怕中心值班员只看聚合后的独立源 IP 告警，每天上万次误阻断也会让工厂产线彻底停摆。
 
-**逃逸（Evasion）**：保持攻击效果同时扰动特征（填充、时序抖动），使分类器判为正常。
-
-**投毒（Poisoning）**：联邦场景下恶意节点上传有害更新，削弱全局检测。
-
-公开研究显示，强对抗扰动可显著拉低深度学习 IDS 的有效检测率；具体降幅依赖威胁模型与是否对抗训练，引用单篇会议结果时不要写成"所有 DL-IDS 都会降到某固定 F1"[3]。防御方向：对抗训练、输入随机化、模型集成、联邦端异常更新检测。
+**边缘侧压降误报的三道工程闸门**：
+1. **以极低 FPR 为硬约束卡定工作点**：评估 ROC 曲线时严禁只看默认 $0.5$ 阈值下的宏 $F_1$，必须检视 **$\text{FPR} \le 10^{-4}$（万分之一）甚至 $10^{-5}$ 处的 $\text{TPR}$**；
+2. **时间窗多流证据累积（Sequential Alert Aggregation）**：单条流越界仅记为本地低优异常事件，只有同一源设备在窗口 $\Delta T$ 内连续触发 $k$ 次异常或同时命中“新目的端口 + 异常包长比”两个正交维度时，才升级为上送 SIEM 的高危事件（独立误报情况下，连续 3 次误触发概率从 $10^{-2}$ 骤降至 $10^{-6}$ 量级）；
+3. **按设备类型分群建模（Per-Device-Type Profiling）**：不要把高清 RTSP 视频流摄像头与每小时发 20 字节的烟感器塞进同一个无监督单分类器，按 MAC OUI / MUD 类型分桶维护独立阈值。
 
 ---
 
-## 7. 部署案例（公开材料量级）
+## 4. 联邦边缘 IDS、主流基准数据集与对抗逃逸边界
 
-**智慧园区边缘 IDS**：厂商白皮书常给出"万级包/秒 + 毫秒级延迟 + 高 F1"组合，需在相同流量镜像与标签定义下复测[10]。
+### 4.1 联邦入侵检测（Federated IDS）的收益与现实阻力
 
-**工业联邦 IDS**：多厂 FedAvg + 差分隐私（Differential Privacy, DP）预算时，全局模型相对本地常有几个百分点的提升报道，但 ε 与效用需按合规重估[2][5]。
+单台边缘网关捕获的攻击种类单一；联邦学习（FL）[2][5] 允许多个厂区网关在本地训练，仅向聚合服务器上传梯度或权重更新，避免原始抓包出域。但工程落地必须直面两项挑战：
+- **高度异构 Non-IID 导致的局部精度倒退**：工厂 A 全是 Modbus TCP 周期轮询，医院 B 全是 DICOM 医疗影像突发传输，简单跑 FedAvg 往往导致全局模型在两边的误报率同时飙升——需结合个性化本地编码层/分类头或按流量画像分簇聚合（Clustered FL）[5]；
+- **恶意客户端模型投毒（Model Poisoning）**：被攻破的一台边缘网关可在上传更新中翻转特定木马 C2 特征对应的梯度方向，需在服务端引入余弦相似度审计、更新范数裁剪与 Krum / 中位数鲁棒聚合。
 
----
+### 4.2 主流 IoT 入侵检测公开数据集选型避坑表
 
-## 8. 局限、挑战与可改进方向
+| 数据集 | 发布年份与出处 | 采集环境与规模特点 | 攻击覆盖重点 | 训练与评测必须规避的陷阱 |
+| :--- | :--- | :--- | :--- | :--- |
+| **NSL-KDD** [8] / **UNSW-NB15** | 2009 / 2015 | 传统 IT 仿真网，无现代 IoT 协议 | DoS, Probe, R2L, U2R / 9 类通用攻击 | 流量年代久远，**不能代表 MQTT/CoAP/工控设备分布**，仅可作算法健全性对照 |
+| **N-BaIoT** | Meidan et al., 2018 | 9 台真实商用消费 IoT 设备感染真实僵尸样本 | Mirai 与 BASHLITE 10 类子阶段 | 特征为预提取的 115 维时间衰减统计量，无原始多协议异构背景干扰 |
+| **Bot-IoT** [7] | Koroniotis et al., 2019 | 虚拟化 IoT 气象/智能家居服务 + 大规模僵尸流 | DDoS, DoS, OS/Service Scan, Keylogging, Data Exfiltration | **极端反向不平衡**（攻击样本超 7200 万条，正常流仅约 9500 条！），必须重采样还原真实低攻击先验评测 |
+| **TON_IoT** | Moustafa et al., 2020 | 融合网络流、Linux/Windows 日志与 7 类 IoT 传感器遥测 | Ransomware, Backdoor, Injection, MITM, Scanning, DoS | 必须剔除时间戳、源/目的 IP 与递增 Flow ID，否则树模型靠记时间段即可刷出 $99.9\%$ 假分 |
+| **Edge-IIoTset** [4] | Ferrag et al., 2022 | 七层工业/物联网实验床（含 Modbus, MQTT, 超声/温湿度等十余种真实传感器） | 14 类 IoT/IIoT 攻击（含 MITM, SQLi, 固件/恶意软件、DDoS） | 严禁把同一次连续攻击会话的相邻包随机散入训练集与测试集（须按会话/时间块切分防时间泄漏） |
+| **CICIoT2023** [1] | Neto et al., 2023 | **105 台真实智能家居 IoT 设备**构成的物理拓扑 | 7 大类 **33 种细分攻击**（DDoS, DoS, Recon, Web, BruteForce, Spoofing, Mirai） | 宏类别间样本数相差数千倍（DDoS 占绝对大头，Web/BruteForce 极少），只报总体 Accuracy 会掩盖小类崩溃 |
 
-### 1. 实验室指标 ≠ 线速产品
+### 4.3 问题空间对抗逃逸（Problem-Space Adversarial Evasion）
 
-**局限**：数据集离线 F1 很高，特征提取与缓冲一上线就成为瓶颈；镜像口丢包会制造盲区[1][7]。
-**改进**：以"特征管道+模型"联合压测；报告每秒流数、尾延迟与丢包率；规则层承担明确已知攻击。
-
-### 2. 概念漂移与设备变更
-
-**局限**：新设备入网、固件升级、班次变化会让基线失效，误报抬升。
-**改进**：漂移监测；影子模式验证新模型；按设备画像分模型而非全球一个头。
-
-### 3. 联邦 Non-IID 与投毒
-
-**局限**：跨域聚合可能伤害局部召回；恶意参与方威胁真实存在[2][3]。
-**改进**：鲁棒聚合（如范数裁剪、Krum 类）；参与方准入与更新审计；关键域保留本地专家模型。
-
-### 4. 可解释性不足
-
-**局限**：运维需要"为何告警"；黑盒 CNN/Transformer 难直接用于取证。
-**改进**：输出贡献特征与同类历史事件；规则命中与 ML 分数分栏展示。
-
-### 5. 标签与伦理
-
-**局限**：生产网难标攻击；红队流量与真实 APT 差大。
-**改进**：合成攻击+专家复核；与数字孪生联训；严格授权测试范围。
+与图像识别只改像素张量不同，针对网络 IDS 的逃逸攻击必须保证**篡改后的真实网络包仍能通过操作系统协议栈校验并成功执行恶意控制（Problem-Space Constraints）**[3]：攻击者无法直接把导出表里的“平均包大小”改成负数，但可以通过在恶意载荷尾部追加无害填充字节（Packet Padding）同时在两包之间插入随机毫秒延迟（Inter-Arrival Jitter），让提取出的流统计向量完美落入正常传感器心跳的置信椭球内。因此边缘防御绝不能把 100% 赌注押在单一流统计 ML 模型上，必须与**确定性协议白名单（MUD）、证书双向认证以及蜜罐诱饵陷阱**形成正交纵深防线。
 
 ---
 
 ## 参考文献
 
-[1] I. Sharafaldin / E. C. P. Neto et al., "CIC-IoT-2023" 相关数据集与论文, IEEE Access, 2023.
-[2] V. Mothukuri et al., "Federated-Learning-Based Intrusion Detection System: A Systematic Review," IEEE TIFS, 2024.
-[3] M. Hashemi et al., "Adversarial Robustness of DL-based Network Intrusion Detection," ACM CCS, 2024.
-[4] M. A. Ferrag et al., "Edge-IIoTset: A New Comprehensive Realistic Cyber Security Dataset of IoT and IIoT Applications," IEEE Access, 2022.
-[5] D. Li et al., "Federated Learning for IoT Intrusion Detection with Non-IID Data," IEEE Internet of Things Journal, 2024.
-[6] Y. Mirsky et al., "Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection," NDSS, 2018.
-[7] Z. Lin et al., "TinyML-Based Intrusion Detection for Resource-Constrained IoT Gateways," ACM SenSys, 2024.
-[8] M. Tavallaee et al., "A Detailed Analysis of the KDD Cup 99 Data Set," IEEE CISDA, 2009.
-[9] N. Koroniotis et al., "Towards the Development of a Realistic Botnet Dataset in the Internet of Things," Future Generation Computer Systems, 2019.
-[10] Huawei Technologies, "Atlas 500 AI Edge Station" 相关 IoT 安全方案白皮书, 2024.
-[11] Canadian Institute for Cybersecurity, IDS 数据集文档与特征说明, 近年更新.
-[12] R. Doshi et al., "Machine Learning DDoS Detection for Consumer Internet of Things Devices," IEEE S&P Workshops, 2018.
+[1] E. C. P. Neto, S. Dadkhah, R. Ferreira, A. Zohourian, R. Lu, and A. A. Ghorbani, "CICIoT2023: A Real-Time Dataset and Benchmark for Large-Scale Attacks in IoT Environment," *Sensors*, vol. 23, no. 13, p. 5941, 2023.
+[2] V. Mothukuri, P. Khare, R. M. Parizi, S. Pouriyeh, A. Dehghantanha, and G. Srivastava, "Federated-Learning-Based Anomaly Detection for IoT Security Attacks," *IEEE Internet of Things Journal*, vol. 9, no. 4, pp. 2545–2554, 2022.
+[3] F. Pierazzi, F. Pendlebury, J. Cortellazzi, and L. Cavallaro, "Intriguing Properties of Adversarial ML Attacks in the Problem Space," in *Proc. IEEE Symposium on Security and Privacy (SP)*, pp. 1332–1349, 2020.
+[4] M. A. Ferrag, O. Friha, D. Hamouda, L. Maglaras, and H. Janicke, "Edge-IIoTset: A New Comprehensive Realistic Cyber Security Dataset of IoT and IIoT Applications for Centralized and Federated Learning," *IEEE Access*, vol. 10, pp. 40281–40306, 2022.
+[5] T. D. Nguyen, S. Marchal, M. Miettinen, H. Fereidooni, N. Asokan, and A.-R. Sadeghi, "DÏoT: A Federated Self-learning Anomaly Detection System for IoT," in *Proc. IEEE 39th International Conference on Distributed Computing Systems (ICDCS)*, pp. 756–767, 2019.
+[6] Y. Mirsky, T. Doitshman, Y. Elovici, and A. Shabtai, "Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection," in *Proc. Network and Distributed System Security Symposium (NDSS)*, 2018.
+[7] N. Koroniotis, N. Moustafa, E. Sitnikova, and B. Turnbull, "Towards the Development of Realistic Botnet Dataset in the Internet of Things for Network Forensic Analytics: Bot-IoT Dataset," *Future Generation Computer Systems*, vol. 100, pp. 779–796, 2019.
+[8] M. Tavallaee, E. Bagheri, W. Lu, and A. A. Ghorbani, "A Detailed Analysis of the KDD CUP 99 Data Set," in *Proc. IEEE Symposium on Computational Intelligence for Security and Defense Applications (CISDA)*, pp. 1–6, 2009.
+[9] B. Claise, B. Trammell, and P. Aitken, *Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information*, IETF RFC 7011, Sept. 2013.
+[10] S. Axelsson, "The Base-Rate Fallacy and the Difficulty of Intrusion Detection," *ACM Transactions on Information and System Security (TISSEC)*, vol. 3, no. 3, pp. 186–205, 2000.
+[11] R. Doshi, N. Apthorpe, and N. Feamster, "Machine Learning DDoS Detection for Consumer Internet of Things Devices," in *Proc. IEEE Security and Privacy Workshops (SPW)*, pp. 29–35, 2018.

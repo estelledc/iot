@@ -17,252 +17,149 @@ tags:
   - 智慧城市
   - 声源识别
   - GB3096
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 环境噪声监测物联网
 
-> **难度**：🟡 中级 | **领域**：环境监测、智慧城市 | **阅读时间**：约 25 分钟
+城市夜间施工扰民与主干道交通噪声治理长期困在一个两难死结里：符合 **IEC 61672-1 1 级（Class 1）** 计量标准的传统精密声级计单台造价高达数万元且需定期返厂送检，一座千万人口大城市往往只在主干道旁布得起几十个固定国控/市控点，根本测不出隔了一条街的居民楼峡谷反射声场；而如果用数百元的工业数字微机电（MEMS）麦克风挂上路灯杆铺开千点传感网，一旦把原始音频录音传回云端，不仅单节点每天产生 **$8\text{ GB}$** 流量直接挤爆无线网，还会录下路人私密谈话触碰窃听与个人信息保护法律红线。
 
-## 日常类比
+环境噪声监测物联网（如纽约大学著名的 **SONYC 城市噪声传感网** [1]）的工程解法，是在路灯端微控制器内存里**当场完成频率均衡、IEC 61672 A/C 计权数字滤波、声能量对数等效积分（$L_{\text{Aeq}, T}$）与声源类别推理，原始语音波形在毫秒级环形缓冲区内即刻销毁、绝不落盘也绝不出网**。
 
-小区旁边修地铁，每天早上六点被打桩机吵醒。你想投诉，环保局说"需要噪声超标证据"。手机分贝计 APP 显示约 86 dB，但对方又说"手机测的不算数，要用专业设备在规定测点连续监测"。
+---
 
-这就是传统噪声监测的困境：**设备贵、测点少、数据断**。专业声级计昂贵，城市固定测点有限，数据往往只在检测时段有效。噪声污染却是动态的——交通早晚高峰、施工白天、夜间娱乐场所各有峰值。
+## 1 声学物理量纲、计权滤波与“分贝算术平均”致命误区
 
-环境噪声监测物联网（Internet of Things, IoT）用低成本微机电系统（Micro-Electro-Mechanical Systems, MEMS）麦克风节点大规模布点，实时采集、传输、分析，生成动态噪声地图，辅助识别噪声来源并在超标时告警——既服务市民维权，也为道路设计、绿化带与建筑隔声提供数据支撑。
+### 1.1 声压级（SPL）与频率计权物理意义
 
-## 一句话总结
+人耳可感知的声压幅值跨度超过 $10^6$ 倍，声学以空气中 $1\text{ kHz}$ 听阈基准声压 $p_0 = 20\,\mu\text{Pa} = 2.0 \times 10^{-5}\text{ Pa}$ 定义瞬时/均方根声压级 $L_p$（单位 $\text{dB}$）：
 
-MEMS 噪声节点在边缘完成 A 加权与等效连续声级（Equivalent Continuous Sound Level, Leq）等指标计算，经低功耗广域网上报后插值成噪声地图，并可叠加声源分类；精度足以支撑地图与趋势，执法取证仍需可溯源校准设备 [1][3][5]。
+$$
+L_p = 20\log_{10}\!\left(\frac{p_{\text{rms}}}{p_0}\right) = 10\log_{10}\!\left(\frac{p_{\text{rms}}^2}{p_0^2}\right)
+$$
 
-## 1 噪声测量基础
+人耳耳蜗对 $1\text{–}4\text{ kHz}$ 中高频最敏感，对百赫兹以下低频迟钝。**IEC 61672-1:2013** 定义了模拟人耳等响曲线的 **A 计权（dBA）** 与平直低频响应的 **C 计权（dBC）** 传递函数 [2]：
+- 在 $1000\text{ Hz}$ 基准点：A 计权与 C 计权增益均为 **$0.0\text{ dB}$**；
+- 在 $2500\text{ Hz}$ 敏感区：A 计权增益为 **$+1.27\text{ dB}$**；
+- 在 $63\text{ Hz}$ 低频区（大型变压器工频倍频嗡鸣、重卡怠速、冷却塔低频共振）：A 计权大幅衰减 **$-26.2\text{ dB}$**，而 C 计权仅衰减 **$-0.8\text{ dB}$**！
+**工程诊断推论**：当居民投诉配电房或商业综合体冷却塔“震得脑仁疼睡不着”，而纯 dBA 读数却只有 $43\text{ dBA}$（看似未超《GB 3096-2008》1 类居住区夜间 $45\text{ dBA}$ 限值 [3]）时，只要边缘节点同步上报 **$\Delta L_{C-A} = L_{\text{Ceq}} - L_{\text{Aeq}} > 15\text{ dB}$** 及 $31.5\text{–}125\text{ Hz}$ 倍频程能量，就能一针见血锁定低频结构驻波噪声污染。
 
-### 1.1 分贝与加权
+### 1.2 算例一：为什么绝对不能对分贝做算术平均？（相差 $26\text{ dB}$ 的血泪 Bug）
 
-声压级（Sound Pressure Level, SPL）用分贝（dB）表示：\(\mathrm{SPL} = 20\log_{10}(p/p_0)\)，其中 \(p_0 = 20\,\mu\mathrm{Pa}\)（听阈）。人耳对约 1–4 kHz 更敏感，故常用 A 加权（dBA）近似主观响度：
+软件工程师编写噪声固件时最高发的致命错误，是每秒算出一个 dBA 值后，在一分钟结束时直接调 `mean(dba_list)` 求算术平均。分贝是声强（能量通量）的对数映射，物理守恒的是**声能量**而非分贝数。**IEC 61672-1** 规定的时间段 $T$ 内**等效连续 A 声级 $L_{\text{Aeq}, T}$** 必须在能量域积分后再取对数 [2]：
 
-| 频率 (Hz) | A 加权修正 (dB) |
-|-----------|----------------|
-| 63 | -26.2 |
-| 125 | -16.1 |
-| 250 | -8.6 |
-| 500 | -3.2 |
-| 1000 | 0 |
-| 2000 | +1.2 |
-| 4000 | +1.0 |
-| 8000 | -1.1 |
+$$
+L_{\text{Aeq}, T} = 10\log_{10}\!\left(\frac{1}{T}\int_0^T \frac{p_A^2(t)}{p_0^2}\,\mathrm{d}t\right) = 10\log_{10}\!\left(\frac{1}{N}\sum_{k=1}^{N} 10^{L_{A, k}/10}\right)
+$$
 
-低频（变压器嗡嗡、空调外机）被 A 加权大幅衰减——听感很吵但 dBA 未必超标，这是 A 加权的已知局限；部分场景需补充 C 加权或频谱分析。
+**用一组夜间工地打桩数据手算对比**：
+按《建筑施工场界环境噪声排放标准》（**GB 12523-2011**），夜间施工场界等效声级限值为 **$55.0\text{ dBA}$**（且夜间最大声级 $L_{\max}$ 超标幅度不得高于 $15\text{ dBA}$）[4]。设在某 $T = 60\text{ s}$ 监测窗口内：
+- 前 $54\text{ s}$（占时长 $90\%$）工地静默，环境背景噪声为 $45.0\text{ dBA}$；
+- 后 $6\text{ s}$（占时长 $10\%$）履带吊卸钢板产生冲击轰鸣，声级达 $85.0\text{ dBA}$。
 
-### 1.2 关键指标
+1. **错误代码（分贝直接算术平均）**：
 
-```python
-import numpy as np
+$$
+L_{\text{wrong}} = 0.90 \times 45.0 + 0.10 \times 85.0 = 40.5 + 8.5 = \mathbf{49.0\text{ dBA}} \quad (\text{错误判定 }\le 55\text{ dBA 未超标!})
+$$
 
-def calculate_noise_metrics(dba_samples):
-    """从连续 dBA 采样计算常用噪声指标"""
-    leq = 10 * np.log10(np.mean(10 ** (dba_samples / 10)))
-    lmax = np.max(dba_samples)
-    lmin = np.min(dba_samples)
-    l10 = np.percentile(dba_samples, 90)  # 约 10% 时间超过
-    l50 = np.percentile(dba_samples, 50)
-    l90 = np.percentile(dba_samples, 10)  # 背景噪声近似
-    return {
-        'Leq': round(leq, 1),
-        'Lmax': round(lmax, 1),
-        'Lmin': round(lmin, 1),
-        'L10': round(l10, 1),
-        'L50': round(l50, 1),
-        'L90': round(l90, 1),
-    }
+2. **物理正确积分（声能量平均）**：
+   先还原相对声能量比：$10^{45.0/10} = 10^{4.5} \approx 3.1623 \times 10^4$；$10^{85.0/10} = 10^{8.5} \approx 3.1623 \times 10^8$（$85\text{ dBA}$ 的瞬时声功率是 $45\text{ dBA}$ 的**整整一万倍**！）：
+
+$$
+E_{\text{avg}} = 0.90 \times 3.1623 \times 10^4 + 0.10 \times 3.1623 \times 10^8 = 2.846 \times 10^4 + 3.1623 \times 10^7 = 3.1651 \times 10^7
+$$
+
+$$
+L_{\text{Aeq}, 60\text{s}} = 10\log_{10}\!\left(3.1651 \times 10^7\right) \approx \mathbf{75.0\text{ dBA}}
+$$
+
+正确结果 **$75.0\text{ dBA}$** 比算术平均高出 **$26.0\text{ dB}$**，严重违反夜间 $55.0\text{ dBA}$ 法定红线！同时，节点必须同步上报统计百分位声级：**$L_{90} = 45.0\text{ dBA}$**（$90\%$ 时间超过的值，精准剥离出街道稳态本底噪声）与 **$L_{10} / L_{\max} = 85.0\text{ dBA}$**（精准捕获突发脉冲施工峰值）。
+
+---
+
+## 2 数字 MEMS 节点硬件标定与边缘隐私流水线（L1→L6）
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ L1 户外防风雨声学探头舱                                                      │
+│  90mm 疏水开孔聚氨酯防风球 ──► 透气防水 ePTFE 声学膜 ──► I2S 数字 MEMS 麦    │
+│  (如 ICS-43434: 24-bit PCM @ f_s=32 kHz, -26 dBFS @ 94 dB SPL, AOP=120 dB)  │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ DMA 双缓冲 (内存仅保留当前 1s 帧，算完即覆写清零)
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ L4/L5 边缘 MCU/SoC (ESP32-S3 / STM32H7) 纯本地声学处理管线                   │
+│  1. 频响补偿 FIR/IIR (拉平 MEMS 腔体高频谐振与声学膜衰减，对齐 Class 2 公差) │
+│  2. 双线性变换级联二阶 IIR (Biquad) 实现 A 计权与 C 计权实时时域滤波         │
+│  3. 125ms Fast 能量积分 ──► 1min L_Aeq, L_Ceq, L_max, L10/L50/L90 + 1/3倍频程│
+│  4. 仅当 L_Aeq > 阈值时触发 INT8 Log-Mel 2D-CNN 声源分类 (交通/打桩/鸣笛/人声)│
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ L2/L3 LoRaWAN / NB-IoT (每分钟仅发 48 Bytes 结构化摘要!)
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ L5/L6 城市声环境数字孪生平台                                                 │
+│  ISO 9613-2 三维建筑遮挡声传播物理场 + 实测点残差 Kriging 融合动态噪声地图   │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-欧盟环境噪声指令还使用日–晚–夜等效声级（Lden）等指标，晚间/夜间施加惩罚项 [2]。
+### 算例二：I2S 数字满度值（dBFS）到物理声压级（dB SPL）的定量标定与流量压缩账本
 
-### 1.3 典型噪声水平参考（示意）
+1. **数字声压级定标公式**：
+   以工业监测广泛采用的 **InvenSense ICS-43434** 24-bit I2S 数字麦克风为例 [5]：手册标称在 $1\text{ kHz}$、$94.0\text{ dB SPL}$（即 $1\text{ Pa}$ 有效值标准声校准器套入探头）激励下，数字输出均方根电平为 $S_{\text{ref}} = -26.0\text{ dBFS}$（相对 $2^{23}-1$ 满量程），声学过载点（AOP，$10\%\text{ THD}$）为 $120.0\text{ dB SPL}$（对应 $0.0\text{ dBFS}$），等效输入自噪声底（EIN）为 $29\text{ dBA}$。
+   将标准 $1\text{ kHz} / 94.0\text{ dB}$ 活塞发声器套在装好防水膜的整机探头上，若因 ePTFE 防水透气膜插入损耗实测数字有效值为 $x_{\text{rms}}$，计算出数字分贝电平 $L_{\text{dBFS}} = 20\log_{10}(x_{\text{rms}} / 2^{23}) = -27.4\text{ dBFS}$，则该节点写入 Flash 的唯一硬件校准常数 $K_{\text{cal}}$ 为：
 
-| 场景 | 声压级 (dBA) | 主观感受 |
-|------|-------------|---------|
-| 安静图书馆 | 约 30–40 | 很安静 |
-| 普通办公室 | 约 45–55 | 正常 |
-| 城市主干道旁 | 约 70–80 | 需提高嗓门 |
-| 建筑施工（近距离） | 约 85–95 | 长期暴露损伤听力风险高 |
-| 飞机起飞（近距离） | 可 >110 | 疼痛/瞬时损伤风险 |
+$$
+K_{\text{cal}} = 94.0 - (-27.4) = +121.4\text{ dB}
+$$
 
-WHO 欧洲区域环境噪声指南给出住宅区夜间与白天暴露的推荐阈值区间（如夜间 Lnight、白天 Leq 等），具体数值以正式文本为准 [1]。欧盟指令要求主要城市绘制噪声地图并周期性更新 [2]。
+   此后在线运行时，任意经频响均衡与 A 计权滤波后的时域采样序列 $y_A[n]$（长度 $M = 32{,}000$ 点，对应 $1\text{ s}$），其物理 A 声级直接由定点平方和解出：
 
-## 2 传感器硬件
+$$
+L_{A, 1\text{s}} = 10\log_{10}\!\left(\frac{1}{M}\sum_{n=0}^{M-1}\left(\frac{y_A[n]}{2^{23}}\right)^2\right) + 121.4\text{ dB}
+$$
 
-### 2.1 MEMS 麦克风 vs 传统声级计
+   注意节点有效线性测量下限受自噪声约束：当夜间极安静环境接近 $29\text{ dBA}$ 自噪声底时，实测值等于环境声能与麦克风热噪声能量之和（在真实 $29\text{ dBA}$ 环境中会读出 $29 + 3 = 32\text{ dBA}$），因此普通 MEMS 节点可靠测量区间为 **$35\text{–}118\text{ dBA}$**（完全覆盖城市 $0\text{–}4$ 类功能区昼夜监测，但不适用于 $<25\text{ dBA}$ 消声室计量）。
 
-| 参数 | I 类声级计（示意） | MEMS 节点（示意） |
-|------|-------------------|-------------------|
-| 价格 | 数万元量级 | 数百–两千元（含板卡） |
-| 精度 | 约 ±0.7 dB | 约 ±1.5–3 dB |
-| 频响 | 约 10 Hz–20 kHz | 约 50 Hz–20 kHz |
-| 动态范围 | 约 20–140 dBA | 约 35–120 dBA |
-| 自噪声 | 较低 | 较高（约二十多 dBA 量级） |
-| 校准 | 可溯源 | 出厂 + 现场校准 |
+2. **端侧压缩与零语音泄露带宽账本**：
+   - 若直接回传 $32\text{ kHz}$、$24\text{ bit}$（$3\text{ B}$）单声道 PCM 音频：每秒 $96\text{ KB}$，单节点每天产出 **$8.29\text{ GB}$**，千节点城市网每天高达 $8.3\text{ TB}$；
+   - 边缘流水线每 $1\text{ 分钟}$ 仅打包一帧二进制结构体：时间戳（$4\text{ B}$）+ $0.1\text{ dB}$ 精度 `uint16` 编码的 $\{L_{\text{Aeq}}, L_{\text{Ceq}}, L_{\max}, L_{10}, L_{50}, L_{90}\}$（$12\text{ B}$）+ $8$ 个关键倍频程频带能量 `uint8 × 8`（$8\text{ B}$）+ TinyML Top-3 声源类别 ID 与置信度（$6\text{ B}$）+ 箱温/风速门控标志/电池/CRC（$6\text{ B}$）= **$36\text{ B/min}$（每天仅 $51.8\text{ KB}$）**。
+   **数据量压缩 $160{,}000\times$**，单帧轻松装入 LoRaWAN 或 NB-IoT 小包，且从物理源头上消除了还原人声语义的任何可能性 [1]。
 
-对噪声地图（精度需求常约 ±3 dB），MEMS 通常够用；执法取证（更严精度）需 II 类及以上或经溯源校准的系统 [5][6]。
+---
 
-### 2.2 节点硬件设计
+## 3 从稀疏离散点到城市三维峡谷噪声地图（L5）
 
-```
-MEMS 麦克风 (如 ICS-43434) ×2
-    ↓ I2S
-MCU (STM32L4 / ESP32-S3)
-    ↓ A 加权 → FFT → Leq
-通信: LoRaWAN 或 NB-IoT
-供电: 太阳能 + 锂电池
-外壳: IP65 + 防风罩
-```
+在每平方公里仅布设 $3\text{–}10$ 个路灯节点的稀疏条件下，若直接对经纬度点位做二维距离反比插值或普通 Kriging 插值，会把临街第一排高楼背后的安静内院错误涂成 $75\text{ dBA}$ 红区（忽略了建筑物高达 $15\text{–}25\text{ dB}$ 的声绕射屏障衰减！）。
 
-防风罩至关重要：风速较高时气流冲击可引入显著低频误差（数 dB 至十余 dB 量级，视风速与罩型而定）。常用多孔泡沫球包裹麦克风。
+工程级城市动态噪声地图采用**物理传播先验 + 传感器数据同化（Data Assimilation）**两步法：
+1. **ISO 9613-2 户外声传播物理底图** [6]：结合城市道路实时车流速度与重型车占比估算道路线声源功率级 $L_W$，沿三维建筑 GIS 矢量网格计算各接收点的倍频程衰减项：
 
-## 3 噪声源识别
+$$
+L_{fT}(\text{DW}) = L_W + D_c - \left(A_{\text{div}} + A_{\text{atm}} + A_{\text{gr}} + A_{\text{bar}} + A_{\text{misc}}\right)
+$$
 
-### 3.1 边缘 AI 分类
+   其中包含几何发散 $A_{\text{div}}$、空气温湿吸收 $A_{\text{atm}}$、地面软硬反射吸收 $A_{\text{gr}}$ 以及**建筑物/声屏障菲涅尔数绕射衰减 $A_{\text{bar}}$**。
+2. **边缘传感网残差修正**：将路灯 MEMS 节点实测 $L_{\text{Aeq}}$ 与物理模型预测值的残差（特别是物理模型算不准的突发打桩工地、夜间改装车炸街、临街商铺高音喇叭）实时反演修正局部声源强度，实现街区级分钟更新地图。
 
-仅知道"75 dBA"不够，管理需要区分交通、施工、娱乐等来源。基于 Mel 频谱 + 卷积神经网络（Convolutional Neural Network, CNN）是常见路径 [7][9]：
+---
 
-```python
-import librosa
-import numpy as np
+## 4 真实失效边界与工程运维代价
 
-class NoiseSourceClassifier:
-    CLASSES = [
-        'traffic', 'construction', 'aircraft', 'rail',
-        'entertainment', 'industrial', 'nature', 'human_voice',
-    ]
+1. **阵风湍流伪声与防风罩鸟啄损毁**：
+   风吹过裸麦克风声孔产生的局部气压湍流脉动（并非传播声波！）在 $5\text{ m/s}$（三级微风）下就会在低频段制造高达 **$65\text{–}80\text{ dB}$ 的虚假风噪**；即便套上 $90\text{ mm}$ 聚氨酯防风海绵球，当台风/寒潮阵风超过 $5\text{ m/s}$ 时（《GB 3096-2008》明确规定**风速 $>5\text{ m/s}$ 时应停止室外环境噪声测量** [3]），测量数据仍会失真，且户外海绵球经紫外线暴晒一年后会粉化碎裂或被喜鹊啄破。工程上必须在每个街区主站联动超声波微风速雨量计：一旦检测到雨滴敲击声或风速 $>5.0\text{ m/s}$，自动将该时段全片区噪声帧标记为 `METEO_INVALID` 剔除出超标考核统计。
+2. **墙面反射导致 $+3\text{ dB}\text{ 至 }+6\text{ dB}$ 系统性偏高**：
+   若施工人员图省事把探头紧贴路灯粗铁杆或建筑外墙面安装，入射声波与刚性壁面反射波同相叠加，会使声压幅值翻倍（声压级虚高 $+3\text{ dB}$ 乃至墙角 $+6\text{ dB}$）。探头支臂必须伸出灯杆/外墙反射面至少 **$0.5\text{–}1.0\text{ m}$**（或按自由场-反射场修正曲线实测标定扣除）。
+3. **计量法定溯源边界（监测哨兵 $\ne$ 直接罚单依据）**：
+   低成本 MEMS 节点经温度与频响数字补偿后通常可达到 **IEC 61672-1 2 级（Class 2，$\pm 1.4\text{ dB}$ 公差）** 近似水平 [7]，但其麦克风振膜受城市油烟粉尘沉降与湿热老化影响，年均灵敏度漂移约 $0.5\text{–}1.5\text{ dB}$。因此 MEMS 物联网的定位是“7×24 小时精准锁定夜间哪条街、哪个工地、几点几分在超标施工并识别出打桩机特征”，随即自动派单调度持有年检合格证的法定计量声级计或执法记录仪到场固定行政处罚证据，同时每 6 个月用 $94\text{ dB} / 1\text{ kHz}$ 声校准器对路灯节点做一次巡检原位重标定。
 
-    def classify(self, audio_segment, sr=16000):
-        mel_spec = librosa.feature.melspectrogram(
-            y=audio_segment, sr=sr, n_mels=128, fmax=8000
-        )
-        mel_db = librosa.power_to_db(mel_spec, ref=np.max)
-        mel_norm = (mel_db - mel_db.min()) / (mel_db.max() - mel_db.min() + 1e-8)
-        probs = self.model.predict(mel_norm[np.newaxis, ..., np.newaxis])[0]
-        idx = int(np.argmax(probs))
-        return self.CLASSES[idx], float(probs[idx])
-```
-
-在 ESP32-S3 等平台用 TensorFlow Lite 推理数秒音频，延迟与功耗需按模型大小实测；公开材料中常见数百毫秒、数十 mW 量级增量，不能当作保证值。
-
-### 3.2 声源定位（阵列）
-
-- **2 麦**：到达时间差（Time Difference of Arrival, TDOA）估一维角
-- **4 麦正方形**：二维方位
-- 分辨率依赖间距与频率；小间距阵列在中高频更有利，具体以标定为准
-
-## 4 噪声地图
-
-### 4.1 从稀疏测点到连续地图
-
-城市节点密度常为每平方公里数个量级。填充方法：
-
-**物理模型插值**：基于 ISO 9613-2 等户外声传播模型，考虑声源、遮挡、地面与气象，用监测点校准参数 [8]。
-
-**数据驱动插值**：克里金（Kriging）或深度学习（如 U-Net）从稀疏观测推断分布——对建筑三维模型依赖较低，但对测点密度更敏感 [5][7]。
-
-### 4.2 可视化示意
-
-```python
-import folium
-from folium.plugins import HeatMap
-
-def create_noise_map(sensor_data, center_lat, center_lon):
-    m = folium.Map(location=[center_lat, center_lon], zoom_start=14)
-    heat_data = []
-    for lat, lon, leq in sensor_data:
-        weight = max(0, min(1, (leq - 40) / 45))
-        heat_data.append([lat, lon, weight])
-    HeatMap(heat_data, radius=25, blur=15).add_to(m)
-    return m
-```
-
-## 5 法规标准与合规
-
-### 5.1 中国标准（GB 3096-2008 摘要）
-
-| 类别 | 适用区域 | 昼间限值 | 夜间限值 |
-|------|----------|----------|----------|
-| 0 类 | 疗养区、高级别墅区等 | 50 dBA | 40 dBA |
-| 1 类 | 居住、文教区 | 55 dBA | 45 dBA |
-| 2 类 | 商住混合区 | 60 dBA | 50 dBA |
-| 3 类 | 工业区 | 65 dBA | 55 dBA |
-| 4a 类 | 交通干线两侧 | 70 dBA | 55 dBA |
-| 4b 类 | 铁路干线两侧 | 70 dBA | 60 dBA |
-
-昼间/夜间时段与施工噪声另有规定（如 GB 12523）；以现行有效标准文本为准 [3]。
-
-### 5.2 公众参与
-
-公民科学可扩大覆盖。欧盟 NoiseCapture 等项目收集大量众包测量，覆盖多国 [4]。手机麦克风灵敏度差异大，需用已知声级校准音修正；校准后精度常可到数 dBA 量级，仍难替代执法级设备。
-
-## 6 智慧城市集成
-
-噪声可与交通流量、空气质量、气象联动：夜间高 Leq 且车流量高 → 评估限速/屏障；噪声与颗粒物同升 → 可疑违规施工；噪声突降但流量正常 → 设备故障嫌疑。长期暴露与心血管、睡眠障碍等关联在 WHO 指南中有系统综述 [1]。
-
-公开报道中，部分城市已试点噪声监测与交通管控联动；具体道路数量与效果以地方生态环境部门材料为准 [10]。
-
-## 7 实践建议
-
-### 7.1 入门路径
-
-1. 用 NIOSH SLM / NoiseCapture 建立主观–客观对照
-2. ESP32 + INMP441 实现实时 dBA（关键是 A 加权滤波）
-3. 固定点连续 24 h，计算 Leq/L10/L90
-4. 小区布置数个节点做热力图
-5. 用 UrbanSound8K / ESC-50 训练分类并部署到边缘 [9]
-
-### 7.2 调优要点
-
-- **防风罩**：户外必装
-- **校准周期**：建议每数月用 94 dB/1 kHz 校准器现场校准；漂移可达数 dB
-- **采样率**：环境噪声主要能量多在约 20 Hz–10 kHz；16–20 kHz 采样通常够用
-- **勿传原始音频**：本地算指标与分类结果，每分钟级上报结构化小包（适配 LoRa）
-
-## 局限、挑战与可改进方向
-
-### 1. MEMS 精度与溯源不足
-
-**局限**：未定期校准的 MEMS 节点温漂与老化可达数 dB，不能直接用于行政处罚 [5][6]。
-**改进**：建立校准台账；关键测点混部 I/II 类声级计做锚点；地图产品标注不确定度。
-
-### 2. 风噪与安装条件主导误差
-
-**局限**：无防风罩或安装靠近墙面反射区时，低频误差可淹没真实超标信号。
-**改进**：强制防风罩与安装规范；风速计联动，高风时段标记数据质量；双麦一致性自检。
-
-### 3. 声源分类域偏移
-
-**局限**：UrbanSound8K 训练的模型在本地广场舞/方言环境误分高 [9]。
-**改进**：本地难例微调；输出置信度门槛；人工抽检闭环。
-
-### 4. 隐私与原始音频风险
-
-**局限**：上传原始音频可能录到谈话内容，触及个人信息保护。
-**改进**：默认只上传 Leq/频谱/类别；原始音频仅本地短缓冲；脱敏与访问审计。
-
-### 5. 地图插值在复杂街区失真
-
-**局限**：稀疏测点 + 简单插值无法刻画峡谷街道与屏障后的声影区 [8]。
-**改进**：优先 ISO 9613-2 类物理模型；在投诉热点加密布点；公开模型假设。
+---
 
 ## 参考文献
 
-[1] WHO, "Environmental Noise Guidelines for the European Region," WHO Regional Office for Europe, 2018.
-[2] European Commission, "Directive 2002/49/EC relating to the Assessment and Management of Environmental Noise," 2002.
-[3] GB 3096-2008, "声环境质量标准," 中国国家标准, 2008.
-[4] J. Picaut et al., "An Open-Science Crowdsourcing Approach for Producing Community Noise Maps Using Smartphones," Building and Environment, 2019.
-[5] C. Mydlarz et al., "The Life of a New York City Noise Sensor Network," Sensors, vol. 19, no. 6, 2019.
-[6] InvenSense, "ICS-43434 Multi-Mode Microphone with I2S Digital Output," Datasheet, 2023.
-[7] J. P. Bello et al., "SONYC: A System for Monitoring, Analyzing, and Mitigating Urban Noise Pollution," Communications of the ACM, vol. 62, no. 2, 2019.
-[8] ISO 9613-2, "Acoustics — Attenuation of Sound During Propagation Outdoors," 2024 revision.
-[9] J. Salamon et al., "A Dataset and Taxonomy for Urban Sound Research," ACM Multimedia, 2014.
-[10] 深圳市生态环境局, "深圳市噪声监测与交通管控联动系统建设报告," 2024.
-[11] GB 12523-2011, "建筑施工场界环境噪声排放标准," 中国国家标准, 2011.
-[12] IEC 61672-1, "Electroacoustics — Sound level meters — Part 1: Specifications," IEC, 2013.
+[1] J. P. Bello et al., "SONYC: A System for Monitoring, Analyzing, and Mitigating Urban Noise Pollution," *Communications of the ACM*, vol. 62, no. 2, pp. 68–77, Feb. 2019.
+[2] IEC 61672-1:2013, *Electroacoustics — Sound level meters — Part 1: Specifications*, Edition 2.0, International Electrotechnical Commission, 2013.
+[3] GB 3096-2008, *声环境质量标准*, 环境保护部 / 国家质量监督检验检疫总局, 2008.
+[4] GB 12523-2011, *建筑施工场界环境噪声排放标准*, 环境保护部 / 国家质量监督检验检疫总局, 2011.
+[5] TDK InvenSense, *ICS-43434: Multi-Mode Microphone with I2S Digital Output*, Datasheet DS-000069, Rev. 1.2, 2016.
+[6] ISO 9613-2:2024, *Acoustics — Attenuation of sound during propagation outdoors — Part 2: Engineering method for the prediction of sound pressure levels outdoors*, ISO, 2024.
+[7] C. Mydlarz, M. Sharma, Y. Lockerman, B. Steers, C. Silva, and J. P. Bello, "The Life of a New York City Noise Sensor Network," *Sensors*, vol. 19, no. 6, Art. no. 1415, Mar. 2019.
+[8] World Health Organization (WHO), *Environmental Noise Guidelines for the European Region*, WHO Regional Office for Europe, Copenhagen, 2018.

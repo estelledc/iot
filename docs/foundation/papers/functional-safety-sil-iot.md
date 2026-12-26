@@ -17,84 +17,87 @@ tags:
   - 安全仪表
   - IoT传感器
   - 诊断覆盖
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # 功能安全SIL等级在IoT传感器中的应用
 
-> **难度**：🔴 高级 | **领域**：功能安全 | **关键词**：SIL, IEC 61508, SFF, HFT, PFD | **阅读时间**：约 18 分钟
+在石油储罐可燃气体泄漏报警、锅炉超压紧急切断阀或自动化仓库防撞激光雷达中，传感器最可怕的故障**不是死机报故障码（安全失效，Safe Failure）**，而是**内部 ADC 基准漂移或固件卡死，导致现场明明已经超压爆炸边缘、传感器输出却依然稳稳停在“正常 12.0 mA”的假读数上（危险未检测失效，Dangerous Undetected, DU）**！
 
-## 日常类比
+**功能安全（Functional Safety，母标准 IEC 61508）**通过 **安全完整性等级（SIL 1 – SIL 4）** 将“系统在出现硬件随机失效或软件系统性失效时，依然能可靠进入安全状态”的能力严格量化为失效率不等式与硬件容错架构约束，而不是一句空洞的“产品很可靠”。
 
-火灾报警必须在该响时响——功能安全（Functional Safety）研究的是安全功能被需求时正确执行的能力。安全完整性等级（Safety Integrity Level, SIL）量化这种能力；物联网传感器若进入联锁回路，就要按 SIL 而不是“能上网”来设计[1][2]。
+---
 
-## 摘要
+## 1. SIL 1–4 定量失效率目标：低要求模式 vs 连续运行模式
 
-概述 IEC 61508/61511 语境下 SIL 分配、硬件故障裕度（Hardware Fault Tolerance, HFT）、安全失效分数（Safe Failure Fraction, SFF）与诊断覆盖，并划清消费监测与安全层边界。概率指标以标准表与认证报告为准[1][3]。
+IEC 61508 按安全功能的触发频度划分为两类运行模式，分别考核**按需失效平均概率 $\mathrm{PFD}_{\text{avg}}$**（如每年触发不到 1 次的化工紧急切断阀）与**每小时危险失效频率 $\mathrm{PFH}$**（如每秒持续动作的机械臂安全光幕或汽车线控底盘）：
 
-## 1. 概念与标准族
+| 安全完整性等级 | 低要求模式 $\mathrm{PFD}_{\text{avg}}$ | 对应风险降低系数 (RRF) | 高要求/连续模式 $\mathrm{PFH}$ ($\text{h}^{-1}$) | 典型工业物联网传感场景 |
+|----------------|-----------------------------------------|------------------------|--------------------------------------------------|------------------------|
+| **SIL 1** | $10^{-2} \le \mathrm{PFD}_{\text{avg}} < 10^{-1}$ | $10 \text{ – } 100$ | $10^{-6} \le \mathrm{PFH} < 10^{-5}$ | 普通楼宇消防联动、非致命产线联锁 |
+| **SIL 2** | $10^{-3} \le \mathrm{PFD}_{\text{avg}} < 10^{-2}$ | $100 \text{ – } 1{,}000$ | $10^{-7} \le \mathrm{PFH} < 10^{-6}$ | **主流工业安全传感器上限**（化工压力/液位变送器、可燃气体探测器、AGV 安全雷达） |
+| **SIL 3** | $10^{-4} \le \mathrm{PFD}_{\text{avg}} < 10^{-3}$ | $1{,}000 \text{ – } 10{,}000$ | $10^{-8} \le \mathrm{PFH} < 10^{-7}$ | 安全 PLC 主控、核电/石化高危急停闭环（通常需 1oo2 或 2oo3 冗余传感器组合达成） |
+| **SIL 4** | $10^{-5} \le \mathrm{PFD}_{\text{avg}} < 10^{-4}$ | $10{,}000 \text{ – } 100{,}000$ | $10^{-9} \le \mathrm{PFH} < 10^{-8}$ | 铁路轨旁信号联锁、核反应堆紧急停堆（极少由单颗 IoT 传感器承担） |
 
-| 概念 | 关注点 |
-|------|--------|
-| 功能安全 | 自动保护正确动作 |
-| 本质安全 | 限制能量防点燃 |
-| 信息安全 | 防篡改与未授权 |
+---
 
-基础标准 IEC 61508；过程工业常用 IEC 61511；汽车为 ISO 26262（ASIL）等。流程：危险分析 → 分配 SIL → 设计/验证 → 运行证明测试[1][2]。
+## 2. FMEDA 四象限失效率分解、SFF 与硬件架构约束手算
 
-## 2. 硬件指标与架构
+要证明一颗带 MCU 和 ADC 的智能变送器（IEC 61508 定义为复杂可编程 **Type B 元件**）达到 SIL 2，必须对其 BOM 里每一颗电阻、电容、基准与芯片执行 **FMEDA（失效模式、影响与诊断分析）**，将总失效率 $\lambda_{\text{total}}$（常用单位 **FIT** = $10^{-9}\text{ 次/小时}$）拆解为四个互斥分量：
+- $\lambda_{\text{SD}}$ / $\lambda_{\text{SU}}$：安全已检测 / 安全未检测失效率（故障后触发误报警或拉出 NAMUR NE43 $<3.6\text{ mA}$ 故障电流，虽然停产但绝不伤人）；
+- $\lambda_{\text{DD}}$：**危险已检测失效率**（发生危险失效但被片上自检如 RAM ECC、双看门狗、参考电压回读在安全时间内揪出并主动转入安全态！）；
+- $\lambda_{\text{DU}}$：**危险未检测失效率**（最致命的隐蔽失效，直接决定 $\mathrm{PFD}_{\text{avg}}$ 与 $\mathrm{PFH}$！）。
 
-低需求模式常用平均危险失效概率（PFDavg）等指标；架构受 HFT 与 SFF/诊断约束，决定能否宣称某 SIL[1][4]。手段：冗余（如 1oo2）、在线诊断、定期证明测试。
+由此定义两个决定架构能否过审的核心比率——**诊断覆盖率（DC）**与**安全失效分数（SFF）**：
 
-| 角色 | IoT 常见做法 |
-|------|----------------|
-| 安全层传感 | 认证变送器 + 硬线/安全总线 + 安全 PLC |
-| 监测层 IoT | 无线上云、预测维护，**不**承担联锁 |
+$$
+\mathrm{DC} = \frac{\lambda_{\text{DD}}}{\lambda_{\text{DD}} + \lambda_{\text{DU}}}, \qquad \mathrm{SFF} = \frac{\lambda_{\text{SD}} + \lambda_{\text{SU}} + \lambda_{\text{DD}}}{\lambda_{\text{SD}} + \lambda_{\text{SU}} + \lambda_{\text{DD}} + \lambda_{\text{DU}}}
+$$
 
-传感器 SIL 能力不应低于回路要求；无线与云依赖目前难单独支撑高 SIL 联锁[5][6]。
+### IEC 61508-2 Route $1_{\text{H}}$ 硬性架构红线（Type B 智能传感器）
+| 安全失效分数 $\mathrm{SFF}$ | 单通道无冗余 ($\mathrm{HFT} = 0$，如 1oo1) 最高允许 SIL | 双通道冗余 ($\mathrm{HFT} = 1$，如 1oo2 / 2oo3) 最高允许 SIL |
+|-----------------------------|------------------------------------------------------|-------------------------------------------------------------|
+| $< 60\%$ | 不允许用于任何 SIL 级 | SIL 1 |
+| $60\% \text{ – } < 90\%$ | SIL 1 | **SIL 2** |
+| **$90\% \text{ – } < 99\%$** | **SIL 2** | **SIL 3** |
+| $\ge 99\%$ | SIL 3 | SIL 4 |
 
-## 3. 挑战边界
+### 不跳步手算算例：单通道 1oo1 智能压力变送器能否拿到 SIL 2？
+设某带 MCU 的工业压力变送器经 FMEDA 统计：$\lambda_S = 180\text{ FIT}$，$\lambda_D = 120\text{ FIT}$（其中内置自诊断覆盖 $\mathrm{DC} = 85\%$，即 $\lambda_{\text{DD}} = 102\text{ FIT}$、$\lambda_{\text{DU}} = \mathbf{18\text{ FIT}}$），现场检验测试周期 $T_I = 1\text{ 年} = 8{,}760\text{ h}$：
+1. **校核 SFF 架构门槛**：
 
-消费类环境监测通常不需要 SIL。可燃气体联锁、紧急停机等必须走安全仪表系统（Safety Instrumented System, SIS）路径。混合架构：安全层独立，监测层失效不得削弱保护[2][7]。
+    $$
+    \mathrm{SFF} = \frac{180 + 102}{180 + 102 + 18} = \frac{282}{300} = \mathbf{94.0\%} \in [90\%, 99\%)
+    $$
 
-## 4. 局限、挑战与可改进方向
+    满足单通道 $\mathrm{HFT} = 0$ 申报 **SIL 2** 的硬件架构约束！
+2. **校核 $\mathrm{PFD}_{\text{avg}}$ 概率目标**（对于单通道 1oo1 系统，近似 $\mathrm{PFD}_{\text{avg,1oo1}} \approx \lambda_{\text{DU}} \cdot \frac{T_I}{2}$）：
 
-### 1. 把联网传感器当安全器件
+    $$
+    \mathrm{PFD}_{\text{avg}} \approx 18 \times 10^{-9}\text{ h}^{-1} \times \frac{8{,}760\text{ h}}{2} = \mathbf{7.88 \times 10^{-5}} \ll 10^{-3}
+    $$
 
-**局限**：无认证、无诊断覆盖数据却宣称“智能安全”。
-**改进**：安全功能只用认证通道；IoT 仅旁路监测[2]。
+    该变送器仅占用了整条 SIL 2 安全仪表回路总 $\mathrm{PFD}_{\text{avg}}$ 预算（$10^{-3}$，通常按经验分配：传感器 $35\%$、安全 PLC $15\%$、执行阀门 $50\%$）的不到 $8\%$，顺利通过 SIL 2 认证！
 
-### 2. 无线通信与共因失效
+---
 
-**局限**：干扰、网关宕机、软件远程变更引入共因。
-**改进**：联锁本地硬线；变更走功能安全变更流程[1][6]。
+## 3. 冗余设计中的“共因失效（$\beta$-Factor）”与无线 IoT 安全红线
 
-### 3. 证明测试难执行
+1. **为什么简单并联两颗一模一样的传感器无法把失效率平方缩减？**
+    在 1oo2 双通道冗余架构中，若不考虑共因失效，双通道同时坏的概率是微小的 $(\lambda_{\text{DU}} T_I)^2 / 3$；但现实中两颗通道共用同一套电源、同一块 PCB 结露环境或跑同一份有 Bug 的固件，总会存在比例为 $\beta$（典型 $\beta = 2\%\text{–}10\%$）的**共因失效（CCF, Common Cause Failure）**同时击倒两路：
 
-**局限**：现场难定期全功能测试，PFD 恶化。
-**改进**：设计可测试性；用部分行程/自诊断缩短有效间隔[4]。
+    $$
+    \mathrm{PFD}_{\text{avg,1oo2}} \approx \frac{\left[(1 - \beta)\lambda_{\text{DU}} T_I\right]^2}{3} + \underbrace{\beta \cdot \lambda_{\text{DU}} \cdot \frac{T_I}{2}}_{\text{往往占总失效概率 95\% 以上的主导项!}}
+    $$
 
-### 4. 安全与信息安全割裂
+    因此做 SIL 2/3 冗余设计时，必须采用**异构多样性（独立供电、隔离布线、甚至不同厂商芯片）**压低 $\beta$ 因子。
+2. **“黑色通道（Black Channel）”原则——无线通信协议栈绝不直接纳入安全认证**：
+    LoRaWAN / Wi-Fi / 5G 无线链路随时可能丢包、乱序或被电磁阻塞，本身不可能通过 SIL 2 认证。IEC 61508 / IEC 61784-3 允许将底层无线或以太网视为不可信的**黑色通道**，而在端到端安全应用层（如 PROFIsafe / OpenSAFETY）叠加四项防错机制：**递增序列号（防重放/丢包）+ 严格心跳看门狗超时（防延迟卡死）+ 源/目的安全地址（防路由错发）+ 独立强安全 CRC32（防比特翻转）**——只要在规定安全时间内收不到合法校验帧，执行端立刻自动跳闸进入安全停机态！
 
-**局限**：网络攻击可禁用保护逻辑。
-**改进**：按 IEC 62443 等与功能安全协同；密钥与权限最小化[8]。
-
-## 总结
-
-SIL 是安全回路的准入语言，不是物联网营销标签。先定危险与安全功能，再分配 SIL 并分离安全层与监测层；无线 IoT 默认不进高完整性联锁。
+---
 
 ## 参考文献
 
-[1] IEC 61508, Functional safety of E/E/PE safety-related systems.
-[2] IEC 61511, Safety instrumented systems for the process industry.
-[3] ISA-TR84.00.04, Guidance on ISA-84 / IEC 61511 应用.
-[4] exida, Safety Equipment Reliability Handbook.
-[5] H. L. Cheddie, SIS Verification: Practical Probabilistic Calculation, ISA.
-[6] IEC, 无线在安全相关应用中的限制性指导（选篇/技术报告对照）.
-[7] ISO 26262, 道路车辆功能安全（跨行业对照）.
-[8] IEC 62443, 工业自动化网络安全（与功能安全协同）.
-[9] IEC 62061, 机械安全相关控制系统.
-[10] EN 50129, 轨道交通安全电子系统（对照）.
-[11] ISA, Gas detector SIS 应用实践文章.
-[12] TÜV / 功能安全认证流程公开说明.
+1. IEC 61508-1..7:2010. *Functional Safety of Electrical/Electronic/Programmable Electronic Safety-Related Systems* (Parts 1–3: General, Hardware & Software Requirements).
+2. IEC 61784-3:2021. *Industrial Communication Networks — Profiles — Functional Safety Fieldbuses (Black Channel Principle)*.
+3. Goble, W. M. (2010). *Control Systems Safety Evaluation and Reliability* (3rd ed., FMEDA, SFF & Beta-Factor Modeling). ISA.
+4. Smith, D. J., & Simpson, K. G. L. (2020). *The Safety Critical Systems Handbook: A Straightforward Guide to Functional Safety (IEC 61508)* (5th ed.). Butterworth-Heinemann.

@@ -17,121 +17,87 @@ tags:
   - 频谱数据库
   - GAA
   - DSA
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # IoT动态频谱共享与频谱数据库
 
-> **难度**：🔴 高级 | **领域**：频谱管理 | **阅读时间**：约 22 分钟
+工业企业想自建 5G/LTE 私有物联网专网时，头号拦路虎并不是基站设备贵，而是**买不起专属授权频谱**（运营商全国 3.5 GHz 频谱拍卖动辄数十亿美元）；反观免授权的 2.4 GHz / 5 GHz ISM 频段，又因为没有任何准入协调、谁都能架 AP 抢信道，无法满足港口岸桥、自动化矿区和智慧工厂的确定性 QoS。同时，大量归属海军雷达、卫星固定业务地面站（FSS）和广电部门的优质中低频段，在 $90\%$ 以上的地理面积与时间里其实处于空置状态。
 
-## 日常类比
+**基于频谱数据库的动态频谱共享（Database-Driven Dynamic Spectrum Sharing, DSS）** 放弃了早期认知无线电“全靠终端盲扫感知频谱（易受隐藏节点失效）”的纯学术路线，改由**云端集中式频谱访问系统（SAS / AFC）结合环境感知传感器网（ESC）**，在严格保护主用户（Incumbent）不受有害干扰的前提下，把闲置授权频段按地理坐标、天线高度与时间窗动态租借给企业物联网基站——代表性工业落地为美国 **CBRS（3.55–3.70 GHz，150 MHz 宽带）**、欧洲 **LSA（2.3–2.4 GHz）** 与全球 6 GHz 标准功率 Wi-Fi 的 **AFC（自动频率协调）**。
 
-城市车道若永久分给个别车主，多数时间空置，而免费路段堵死。动态频谱共享（Dynamic Spectrum Sharing, DSS）像智能导航：查哪些授权“车道”空闲，临时借用，主人回来立刻让出[1][2]。
+---
 
-## 摘要
+## 1. 美国 CBRS 三层共享架构（FCC Part 96）与 SAS 闭环协议
 
-动态频谱接入（Dynamic Spectrum Access, DSA）含感知、数据库与混合三类。美国公民宽带无线电服务（CBRS）三层 + 频谱接入系统（SAS）是成熟实践；欧洲授权共享接入（LSA）偏两层、对免许可物联网不太友好。利用率与丢包改善数字高度场景化，**不可外推为普遍 KPI**[2][5]。
+美国 FCC 在 $3550\sim 3700\text{ MHz}$（3GPP Band 48 / n48，共 $150\text{ MHz}$）建成了全球最成熟的动态频谱商业样板，将用户按绝对抢占优先级分为三层：
 
-## 1. 稀缺与空洞
+```text
+第 1 层 [Incumbent 主用户]: 海军舰载雷达、固定卫星地面站 ──► 绝对最高优先，ESC 沿海传感器一旦听见雷达，SAS 60s 内强清场!
+         │ (干扰保护门限: 聚合干扰功率密度 I_agg ≤ -144 dBm / 10 MHz)
+第 2 层 [PAL 优先接入牌照]: 县级拍卖的 10 MHz 信道 (单县最多 70 MHz，10年租期) ──► 付费独享防干扰，面向港口/矿区/运营商
+         │ (保护轮廓边界内受到 SAS 保护)
+第 3 层 [GAA 通用授权接入]: 剩余全部空闲信道 (含未使用的 PAL 信道!) ──► 零频谱牌照费，但受 SAS 集中分配信道与发射功率!
+```
 
-工业科学医疗（ISM）2.4 GHz 等承载 Wi-Fi/BLE/Zigbee 等，密集区易饱和；部分授权频段时空利用率波动大，存在频谱空洞。物联网规模化需要额外可靠频谱，DSS 是路径之一——**设备总量预测随来源变化，作趋势理解即可**。
+### 1.1 CBSD 基站接入 SAS 的 WINNF 心跳状态机
+不同于 Wi-Fi 买来插电就能发，任何 CBRS 基站（**CBSD**，分为室内低功率 Category A $\text{EIRP} \le 30\text{ dBm}/10\text{ MHz}$ 与室外高功率 Category B $\text{EIRP} \le 47\text{ dBm}/10\text{ MHz}$）都必须通过专业安装认证（CPI）锁死精准经纬度与挂高，并执行 **WINNF TS-0016 SAS-CBSD 协议**：
+1. **注册（Registration）**：CBSD 携带 X.509 硬件证书、FCC ID、GPS 坐标与天线 3D 方向图向云端 SAS 注册；
+2. **频谱查询与授权（Spectrum Inquiry & Grant Request）**：SAS 计算该点位对周边所有雷达/卫星保护点及现存 PAL 用户的电磁聚合干扰，下发带有效期的频段与最大 EIRP 授权（Grant）；
+3. **强制周期心跳（Heartbeat，典型 $60\sim 240\text{ s}$）**：CBSD 必须按时向 SAS 续约心跳——一旦沿海 ESC 传感器检测到军舰雷达开机，或者 CBSD 与云端 SAS 断网失联超过心跳宽限期（如 $60\text{ s}$），**基站固件必须在 $60\text{ s}$ 内硬关断射频功放停止发射**！
 
-| 频段（示意） | 主要用途 | 拥挤观感 |
-|--------------|----------|----------|
-| Sub-GHz ISM | LoRa 等 | 中–高（地区差） |
-| 2.4 GHz | Wi-Fi/BLE/Zigbee | 常极高 |
-| 5/6 GHz | Wi-Fi | 较高且在演变 |
-| CBRS 3.55–3.7 GHz | 共享蜂窝/专用 | 受 SAS 协调 |
+---
 
-## 2. DSA 模型与数据库
+## 2. 聚合干扰预算数学模型与不跳步手算算例
 
-| 模型 | 做法 | IoT 适用 |
-|------|------|----------|
-| 频谱感知 | 终端自听空闲 | 耗电、隐藏终端 |
-| 地理数据库 | 报位置换频道/功率 | 较省电、可审计 |
-| 混合 | 库给候选 + 本地确认 | 可靠但复杂 |
+为什么 SAS 必须做全局集中计算，而不能让每台企业基站自己算？因为**干扰是线性功率叠加（Aggregate Interference）**！哪怕单台企业基站到达保护点的信号远低于红线，方圆 $30\text{ km}$ 内同时开机的 $50$ 台工厂小基站累加起来照样会击穿主用户接收机门限！
 
-流程：设备报位置与能力 → 库结合现有用户保护规则算可用频道与等效全向辐射功率（EIRP）上限与有效期 → 到期前重查[2][5]。
+设第 $k$ 台 CBSD（$k = 1,\dots,N$）的等效全向辐射功率为 $P_k$（线性瓦特），沿地形传播至保护点（如海岸 DPA 移动点或卫星地面站）的路径损耗（按 ITM Longley-Rice 地形模型计算）为 $L_k$，雷达/卫星接收天线指向该方向的增益为 $G_{r,k}$。SAS 必须强制保证全部 $N$ 台基站的**聚合干扰功率**严守主用户保护门限 $I_{\text{th}}$：
 
-## 3. CBRS 三层与 SAS
+$$I_{\text{agg}} = \sum_{k=1}^{N} \frac{P_k \cdot G_{r,k}}{L_k} \le I_{\text{th}}$$
 
-| 层 | 名称 | 要点 |
-|----|------|------|
-| 1 | Incumbent | 海军雷达等，最高保护 |
-| 2 | PAL | 拍卖优先许可，让位于 1 |
-| 3 | GAA | 免许可机会接入，物联网常用 |
+### 手算算例：保护点聚合红线反推单台工厂 CBSD 功率上限（Move List 退避）
 
-| 设备类 | 功率量级（规则上限） | 覆盖观感 |
-|--------|----------------------|----------|
-| Category A | 较低（室内向） | 短距 |
-| Category B | 较高（室外向） | 更远但约束多 |
+**场景参数**：某沿海工业区距离海岸动态保护区（DPA）监测点 $d = 25\text{ km}$，区域内计划部署 **$N = 20$ 台**相同参数的 Category B 室外私有 5G n48 基站（均使用同一 $10\text{ MHz}$ 信道），卫星/雷达主用户在该 $10\text{ MHz}$ 信道上的总聚合干扰红线为 **$I_{\text{th}} = -104.0\text{ dBm}$**（换算线性功率 $I_{\text{th}} = 10^{-10.4}\text{ mW} = \mathbf{3.981\times 10^{-11}\text{ mW}}$）。经 ITM 地形绕射计算，每台基站到保护点的路径损耗均为 $L_k = 148.0\text{ dB}$，主用户接收天线旁瓣增益为 $G_{r,k} = 0\text{ dBi}$。
 
-SAS 注册、算干扰、分配频道、在现有用户活动时命令退避；环境感知能力（ESC）检测雷达等。动态保护区响应有监管时限要求，设计需能缓存与切频道[1][5]。
+1. **多站聚合惩罚（Aggregate Interference Margin）**：
+    $N = 20$ 台基站功率等权线性叠加，相比单台基站多产生了：
 
-## 4. LSA 对比
+    $$\Delta I_{\text{agg}} = 10\log_{10}(20) = \mathbf{+13.01\text{ dB}}$$
 
-| 特性 | CBRS | LSA |
-|------|------|-----|
-| 典型频段 | 3.55–3.7 GHz | 如 2.3–2.4 GHz 框架 |
-| 层级 | 三层含 GAA | 两层为主 |
-| 管控 | SAS | LSA 仓库+控制器 |
-| IoT 友好 | GAA 较友好 | 多经运营商间接 |
+2. **均摊到每台 CBSD 的允许到达干扰功率**：
 
-## 5. 感知 vs 数据库
+    $$I_{\text{per-BS,max}} = I_{\text{th}} - 10\log_{10}(N) = -104.0 - 13.01 = \mathbf{-117.01\text{ dBm}}$$
 
-| 维度 | 感知 | 数据库 |
-|------|------|--------|
-| 基建 | 低 | 高 |
-| 能耗 | 持续听则高 | 周期查询较低 |
-| 隐藏终端 | 有 | 相对无 |
-| 监管审计 | 难 | 易 |
+3. **反解每台工厂基站允许的最大发射 EIRP**：
 
-物联网电池节点更倾向数据库或基站代理查询；时延敏感控制需评估查询与切换额外延迟（可达百毫秒量级），工业亚十毫秒级控制往往不适合纯机会共享[2]。
+    $$P_{\text{EIRP,max}} = I_{\text{per-BS,max}} + L_k - G_{r,k} = -117.01 + 148.0 - 0 = \mathbf{+30.99\text{ dBm}\ (\text{约 } 1.26\text{ W})}$$
 
-## 6. 案例要点（城市场景叙事）
+    虽然硬件标称 Category B 基站最大可发 $+47\text{ dBm}$（$50\text{ W}$），但为了不把 $25\text{ km}$ 外的 $20$ 站聚合干扰推过红线，SAS 会强行把每台基站的 Grant 功率压低 $16\text{ dB}$ 至 $+31\text{ dBm}$；如果后续又新进来 $80$ 台工厂基站（总数涨到 $100$ 台），聚合惩罚扩大到 $20\text{ dB}$，所有基站都会被 SAS 在下次心跳同步再砍 $7\text{ dB}$ 发射功率！
 
-密集 ISM 丢包升高时，可评估 CBRS GAA 小基站：带宽与协调更好，但功率与覆盖半径常小于 Sub-GHz LPWAN，基站密度上升。退避时段本地缓存、多候选频道可降低业务中断。对比表中的丢包率/速率为**案例叙事量级，非保证值**。
+---
 
-## 7. 局限、挑战与可改进方向
+## 3. 6 GHz Wi-Fi AFC 与欧洲 LSA 对比
 
-### 1. 可用性不确定
+| 动态共享体制 | 频段与带宽 | 主用户类型 | 协调架构与 IoT 商业化成熟度 |
+|---|---|---|---|
+| **美国 CBRS (SAS)** | $3550\sim 3700\text{ MHz}$ ($150\text{ MHz}$) | 海军雷达、FSS 卫星 | **全球最成熟**：超 $35\text{ 万}$ 台 CBSD 商用，赋能港口/仓储/矿区免牌照私有 5G/LTE 专网 |
+| **美国/多国 6 GHz AFC** | $5925\sim 6425$ & $6525\sim 6875\text{ MHz}$ | 固定点对点微波回传链路（FS） | 专为**室外/高功率 Standard Power Wi-Fi 6E/7 AP（$36\text{ dBm}$ EIRP）** 开放，AP 每日查一次 AFC 数据库拿可用信道与功率表 |
+| **欧洲 LSA / eLSA** | $2300\sim 2400\text{ MHz}$ / $3.8\sim 4.2\text{ GHz}$ | 无线摄像回传（PMSE）、遥测、卫星 | 双层长期契约式共享（无 GAA 免费层），欧洲正演进至本地低/中功率工业专网频段审批 |
 
-**局限**：GAA 无干扰保护，高层用户出现必须退避[1]。
-**改进**：多候选频道；ISM 回退；非关键业务优先上 GAA。
+---
 
-### 2. 查询与切换时延
+## 4. 真实失效边界与企业专网落地避坑
 
-**局限**：唤醒、建链、查库、切频累加延迟。
-**改进**：有效期缓存；空闲预刷新；基站代理 SAS。
-
-### 3. 数据库误差
-
-**局限**：传播模型与登记信息不准导致误分配。
-**改进**：混合短感知确认；上报异常；选成熟 SAS 运营商。
-
-### 4. 终端复杂度
-
-**局限**：定位、多频、SAS 协议抬高成本。
-**改进**：能力下沉到关口/小站；终端只做简单客户端。
-
-## 8. 实践要点
-
-1. 先判业务能否接受退避与秒级（或亚秒）额外时延。
-2. CBRS 部署算清 Category 与站址密度，勿用 LoRa 站距硬套。
-3. 始终保留 ISM 或授权锚备份通道。
+1. **“GAA 免费层无同层防撞保证”导致的园区邻区互扰**：
+    在 CBRS 的免费 GAA 层，SAS 只严格保证不干扰主用户和付费 PAL 用户，却**不承诺阻止隔壁仓库也架设一套 GAA 基站和你抢同一段频谱**！高密度工业园区若全挤在 GAA 层，邻厂之间依然会爆发 TDD 上下行时隙不对齐引发的剧烈基站间跨链路干扰（CLI）。关键产线要么拍下本地 PAL 牌照，要么联合邻厂接入同一家 SAS 运营商做 GAA 协同分频。
+2. **云端 SAS 断网引发的“心跳超时集体停服”**：
+    若工厂唯一一条外网光纤被挖断导致本地所有 CBSD 连续 $60\sim 240\text{ s}$ 连不上云端 SAS，哪怕厂房内部局域网和核心网 UPF 完好无损，基站也必须按 FCC 法规强制关断射频！**工业防断铁律**：接入 SAS 的企业私有专网必须为 SAS 域名网关配备**有线宽带 + 异网公网 4G/5G 双路冗余外网心跳通道**，防止外网断线牵连厂内专网全灭。
+3. **动态撤频（Relinquishment）打断硬实时工业闭环**：
+    沿海港口部署 CBRS 时，军舰雷达演习触发 DPA 清场，SAS 会命令基站在 $60\text{ s}$ 内切频或降功率。切换频点瞬间终端需要重新接入（中断数百毫秒至数秒），因此**不能把生命安全急停回路孤注一掷押在可能被主用户随时征用的动态共享信道上**，必须保留跨频段备份信道或双连接兜底。
 
 ## 参考文献
 
-[1] FCC, 47 CFR Part 96, Citizens Broadband Radio Service.
-[2] Sohul, M. et al., "Spectrum Access System for the Citizen Broadband Radio Service," IEEE Commun. Mag., 2015.
-[3] ETSI, Licensed Shared Access (LSA) related TS (e.g. TS 103 235 family).
-[4] Ghosh, A. et al., "5G Evolution..." IEEE Access, 2019 (spectrum context).
-[5] Wireless Innovation Forum, SAS functional architecture (WINNF-TS-0112 et al.).
-[6] FCC materials on ESC and DPA for CBRS incumbents.
-[7] ITU reports on spectrum occupancy and sharing frameworks.
-[8] Dynamic spectrum access survey literature (IEEE/Elsevier surveys).
-[9] 6 GHz AFC / unlicensed sharing related FCC materials (adjacent topic).
-[10] CBRS Alliance / OnGo deployment guides for enterprise and IoT.
-[11] ETSI RRS (Reconfigurable Radio Systems) overview documents.
-[12] Vendor SAS provider technical overviews (Google, Federated Wireless, etc.).
+[1] Federal Communications Commission (FCC), *Code of Federal Regulations, Title 47, Part 96 — Citizens Broadband Radio Service*, 2024.
+[2] Wireless Innovation Forum (WInnForum), *Signaling Protocols and Procedures for Citizens Broadband Radio Service (CBRS): Spectrum Access System (SAS) – Citizens Broadband Radio Service Device (CBSD) Interface Technical Specification*, WINNF-TS-0016, V1.2.6, 2021.
+[3] M. M. Sohul, M. Yao, T. Yang, and J. H. Reed, "Spectrum access system for the citizen broadband radio service," *IEEE Communications Magazine*, vol. 53, no. 7, pp. 18–25, July 2015.
+[4] Wi-Fi Alliance, *Automated Frequency Coordination (AFC) System to AFC Device Interface Specification*, Version 1.4, 2023.
+[5] ETSI, *Reconfigurable Radio Systems (RRS); System requirements for operation of Mobile Broadband Systems in the 2 300 MHz - 2 400 MHz band under Licensed Shared Access (LSA)*, TS 103 154, V1.1.1, 2014.

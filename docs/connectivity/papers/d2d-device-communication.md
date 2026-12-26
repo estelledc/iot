@@ -15,105 +15,74 @@ tags:
   - 邻近发现
   - 干扰管理
   - PC5
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # D2D 设备直连通信
 
-> **难度**：🟡 中级 | **领域**：蜂窝旁路通信 | **阅读时间**：约 20 分钟
+## 1. 工程痛点：相距 5 米的两辆车为什么要绕道 2 公里外的基站和核心网传急刹警报？
 
-## 日常类比
+在传统蜂窝网络（4G LTE / 5G NR）中，即使两台物联网设备或两辆紧挨着行驶的汽车物理距离只有 5 米，数据也必须沿 **`UE 1 → 上行空口 Uu → 基站 gNB → 核心网 UPF → 基站 gNB → 下行空口 Uu → UE 2`** 走一个大回环：
+1. **双倍空口频谱消耗**：同一份消息白白占用了 1 次上行和 1 次下行授权频谱；
+2. **绕行时延高且有盲区死穴**：走核心网端到端延迟常达 $20 \sim 60\text{ ms}$；更致命的是，一旦车辆驶入没有蜂窝基站信号的地下隧道、偏远高速或地震断电灾区，所有依赖基站中转的安全预警立刻彻底失灵！
 
-同办公室传文件却先上传公司服务器再下载，等于绕路。设备到设备（Device-to-Device, D2D）让邻近终端直传，降低时延并卸载基站。工厂里传感器旁路控制器、车联网（Vehicle-to-Everything, V2X）安全消息走侧行链路（Sidelink），都是同一直觉[1][5]。
+为此，3GPP 从 Rel-12 ProSe（近距离服务）起步，经 Rel-14 LTE-V2X 到 **Rel-16/17 5G NR Sidelink（TS 38.211 / TS 38.300）**，正式定义了授权频段与 ITS 专用频段上的 **PC5 侧行链路（Sidelink）设备直连（D2D）**接口，使邻近设备不经基站中转即可在毫秒内直接单播、组播或广播交互。
 
-## 摘要
+---
 
-本文说明带内复用/覆盖与带外 D2D、邻近发现、资源分配与干扰场景，概述第三代合作伙伴计划（3GPP）邻近服务（Proximity Services, ProSe）与新空口（NR）Sidelink 模式，并讨论中继与能效。时延、可靠性与能耗倍数为标准目标或仿真/试点量级，部署须按频谱与功率约束复核[3][4][6]。
+## 2. PC5 侧行链路双模式资源调度架构（Mode 1 vs Mode 2）
 
-## 1. 频谱与模式
+```text
+[有基站覆盖区: Mode 1 基站集中调度]                  [无基站覆盖区 / 独立 ITS 频段: Mode 2 自主感知]
+              ┌──────────────┐
+              │ 5G 基站 gNB  │ (经 Uu 下发 DCI Format 3_0
+              └──────┬───────┘  精确指派无碰撞时频资源块)
+                     ▼
+   [UE 1 / 车辆 A] ══════════ PC5 Sidelink 直连空口 ══════════► [UE 2 / 车辆 B]
+     • 信道: PSCCH (控制信道, 载 SCI 指示时频位置) + PSSCH (数据信道) + PSFCH (Rel-16 新增 HARQ 反馈!)
+     • Mode 2 下: UE 自主监听过去 100~1100 ms 窗口，剔除被邻车预约占用的高 RSRP 资源，做半持续调度 (SPS)
+```
 
-| 类型 | 频谱 | 优点 | 缺点 |
-|------|------|------|------|
-| 带内 Underlay | 复用蜂窝资源 | 谱效高 | 干扰管理难 |
-| 带内 Overlay | 划出专用资源 | 隔离较好 | 占用蜂窝容量 |
-| 带外 | 免授权等 | 不影响牌照谱 | 拥挤、难控 |
+| 对比维度 | NR Sidelink Mode 1（基站集中调度） | NR Sidelink Mode 2（终端自主感知 SPS） |
+|----------|------------------------------------|----------------------------------------|
+| **依赖蜂窝覆盖** | 必须处于 gNB 覆盖内（RRC_CONNECTED） | **完全脱离基站覆盖亦可独立工作（隧道/地下/灾区）** |
+| **资源分配机制** | gNB 通过动态授权（DG）或配置授权（CG）全局排班 | 终端基于 **Sensing-Based SPS（感知半持续调度）** 自主挑干净时频块 |
+| **密集碰撞概率** | **极低（基站全局无碰撞正交排布）** | 高密度路口（$>150$ 辆车）下存在隐藏终端碰撞与半双工漏收 |
+| **端到端空口延迟** | 需先向 gNB 发调度请求（SR）再获授权（约 $4\sim 10\text{ ms}$） | 预约周期内直接发射，单跳直连低至 **$1 \sim 3\text{ ms}$** |
 
-模式选择通常综合距离、D2D 信干噪比（SINR）、业务可靠性与蜂窝负载：太远或信道差则回落蜂窝中转；蜂窝拥塞且链路够好则直连[1][2]。
+---
 
-## 2. 邻近发现
+## 3. 定量手算算例：PC5 蜂窝复用（Underlay）干扰约束与 Uu 绕行频谱/时延账本
 
-网络辅助：基站据测量/位置提示可连对端。直接发现：终端广播/查询，类似低功耗蓝牙通告，不依赖覆盖但耗电耗谱。
+### 算例 A：频谱复用（In-band Underlay）下的 D2D 最大允许发射功率推导
 
-| 模型 | 含义 | 场景例 |
-|------|------|--------|
-| Model A（I am here） | 主动通告存在 | 社交/广告 |
-| Model B（Who is there?） | 查询特定对象 | V2X、IoT 组 |
+当 D2D 对（$D_{\text{tx}} \to D_{\text{rx}}$，相距 $15\text{ m}$）复用小区内普通蜂窝用户（CUE）正在使用的上行频段时，必须保证 D2D 发射信号到达基站 gNB 的干扰功率不超过基站干扰红线 $I_{\text{th}} = -105\text{ dBm}$（以保住 CUE 正常上行解调）：
+- 设 D2D 发射终端距基站 $d_{\text{D2B}} = 300\text{ m}$，在 $2.6\text{ GHz}$ 城市场景下的路径损耗实测为 $\text{PL}_{\text{D2B}} = 122\text{ dB}$（收发天线增益合计 $G = +5\text{ dBi}$）；
+- 反推 D2D 终端在不干扰基站前提下的**最大合法发射功率 $P_{D, \max}$**：
 
-发现周期在物联网可放宽到秒级省电，在 V2X 则需更短以跟踪相对运动[3]。
+    $$P_{D, \max} + G - \text{PL}_{\text{D2B}} \le I_{\text{th}} \implies P_{D, \max} \le -105 - 5 + 122 = \mathbf{+12\text{ dBm}}\ (15.8\text{ mW})$$
 
-## 3. 干扰与资源
+- 检查 $+12\text{ dBm}$ 是否够 $15\text{ m}$ 外直连伙伴 $D_{\text{rx}}$ 高速接收（$15\text{ m}$ 视距损耗 $\text{PL}_{\text{D2D}} \approx 64\text{ dB}$）：
 
-带内常复用**上行**资源：便于功率控制扩展，基站侧干扰处理相对成熟。需同时约束：D2D 发射对基站、蜂窝用户对 D2D 接收等链路[2][7]。
+    $$P_{r, \text{D2D}} = +12 - 64 = \mathbf{-52\text{ dBm}}$$
 
-| 方法 | 复杂度倾向 | 适用规模倾向 |
-|------|------------|--------------|
-| 穷举 | 极高 | 极小 |
-| 图着色/启发式 | 中 | 中 |
-| 匈牙利等匹配 | 中高 | 中 |
-| 分布式博弈/学习 | 训练或迭代成本 | 大 |
+    相比接收噪底 $-100\text{ dBm}$ 仍拥有高达 **$+48\text{ dB}$ 的超高信噪比**！也就是说：**只要蜂窝用户与 D2D 对空间距离足够远，D2D 仅用极低功率就能白赚一条超高吞吐的复用信道，实现系统总频谱效率翻倍（Reuse Gain）**。
 
-中继/多跳可延长覆盖，但时延与可靠性随跳数恶化，工程上常限制跳数[1]。
+### 算例 B：5G NR-V2X Mode 2 半持续调度（SPS）高密碰撞与半双工约束
 
-## 4. V2X 与 NR Sidelink
+在 $5.9\text{ GHz}$ ITS 专频（$20\text{ MHz}$ 带宽，$30\text{ kHz}$ 子载波间隔，每时隙 $0.5\text{ ms}$，划分为 $4$ 个频域子信道）上，每辆车以 $10\text{ Hz}$（周期 $100\text{ ms} = 200$ 时隙）广播基础安全消息 BSM：
+- 单周期内总正交时频资源块数 $M = 200 \times 4 = \mathbf{800\text{ 个资源块}}$；
+- 但由于终端采用半双工射频（**同一 $0.5\text{ ms}$ 时隙内发射时绝对无法接收其他 3 个频域子信道上其他车辆发来的消息！**），哪怕零频域碰撞，只要两辆车恰巧挑中了同一时隙的不同子信道，彼此就会互相漏收（Half-Duplex Blindness）——在 $K = 100$ 辆邻车场景下，每辆车发包时约有 $1/200 = 0.5\%$ 的概率与另一特定车辆同时隙盲区；且当信道繁忙率（CBR）超过 $65\%$ 时，3GPP 拥塞控制（CR Limit）强制降低发包频率或发射功率以防 Mode 2 崩溃。
 
-蜂窝 V2X：Uu 经基站，PC5/Sidelink 直连。NR Sidelink 相对长期演进（LTE）V2X 在时延、可靠性、混合自动重传请求（HARQ）与服务质量（QoS）框架上增强[4][6]。
+---
 
-| 项目 | LTE V2X 倾向 | NR V2X 倾向 |
-|------|--------------|-------------|
-| 时延 | 数十毫秒量级 | 更低（场景相关） |
-| 可靠性目标 | 较低 | 更高 |
-| 资源模式 | Mode 3/4 | Mode 1（基站调度）/ Mode 2（感知+预约自主选） |
+## 4. 失效边界与工程落地局限
 
-Mode 2 通过传感窗口排除强占用资源并周期性预约，在无覆盖时仍可工作，但对隐藏节点与高密度仍敏感[6]。
+1. **普通消费 IoT 模组缺乏 PC5 射频支持**：目前 3GPP PC5 Sidelink 芯片几乎集中在车规级 C-V2X 模组（如高通 SA515M、华为巴龙、移远 AG55x）和特种应急对讲终端，普通十几元的 Cat.1 / NB-IoT 模组并不支持 PC5 直连；园区近距低功耗直连仍以 BLE / Wi-Fi Direct / Thread 占绝对主流。
+2. **Mode 2 脱离基站时的安全凭证吊销难题**：无基站覆盖时，车辆或终端只能依赖预置在 HSM 内的本地假名证书池验签，无法实时联网拉取最新证书吊销列表（CRL），需结合本地异常行为检测（Misbehavior Detection）剔除伪造位置广播的恶意节点。
 
-## 5. ProSe 与能效
-
-ProSe 功能实体负责授权与发现参数；终端经 PC5 传数[3]。近距直连缩短路径损耗、变两跳为一跳，每比特能量可显著下降——“十倍到百倍”仅在短距低功率假设下的示意，须用链路预算校准[1][8]。系统级上，近距流量卸载或降低基站负荷，试点增益因地而异，不宜引用单一运营商百分比作全球结论[10]。
-
-## 6. 局限、挑战与可改进方向
-
-### 1. Underlay 干扰难保证蜂窝 SLA
-
-**局限**：D2D 密度一升，蜂窝上行质差投诉增加。
-**改进**：严格功率上限与保护资源块；准入控制；优先 Overlay/专用谱给安全业务。
-
-### 2. 发现与直连的隐私/安全
-
-**局限**：广播存在性暴露轨迹；伪造发现消息。
-**改进**：匿名标识轮换、相互认证与完整性保护；与证书体系衔接（尤其 V2X）。
-
-### 3. 无覆盖 Mode 2 的资源碰撞
-
-**局限**：高速高密度下感知过时，包碰撞上升。
-**改进**：拥塞控制、地理分区资源池、路侧单元辅助。
-
-### 4. IoT 能效 vs 发现开销
-
-**局限**：为维持可发现性周期性发射，抵消直连省电。
-**改进**：事件触发发现、网络辅助按需唤醒、固定供电节点做中继。
+---
 
 ## 参考文献
 
-[1] A. Asadi, Q. Wang, and V. Mancuso, "A Survey on Device-to-Device Communication in Cellular Networks," IEEE Communications Surveys & Tutorials, 2014.
-[2] D. Feng et al., "Device-to-Device Communications Underlaying Cellular Networks," IEEE Trans. Communications, 2013.
-[3] 3GPP TS 23.303, "Proximity-based services (ProSe); Stage 2."
-[4] 3GPP TS 38.300, "NR; Overall description; Stage-2."
-[5] G. Fodor et al., "Design Aspects of Network Assisted Device-to-Device Communications," IEEE Communications Magazine, 2012.
-[6] S. A. A. Shah et al., "5G NR V2X Sidelink" 相关综述, IEEE Access, 2021.
-[7] Z. Ding / 资源分配类 D2D 综述, IEEE Communications Surveys & Tutorials, 2018.
-[8] L. Wei et al., "Enable Device-to-Device Communications Underlaying Cellular Networks," IEEE 相关工作.
-[9] L. Liang et al., "Spectrum sharing in vehicular networks based on multi-agent reinforcement learning," IEEE JSAC, 2019.
-[10] 运营商/研究机构, "5G D2D / Sidelink" 白皮书与试点报告（区域性数据，慎外推）.
-[11] 3GPP TS 36.300, "E-UTRA and E-UTRAN; Overall description"（LTE Sidelink 基础）.
-[12] 3GPP TS 38.321 / 38.331, NR MAC/RRC 中 Sidelink 过程相关条款.
+[1] 3GPP TS 38.300 & TS 38.211, *NR; Overall Description & Physical Channels and Modulation (Release 16/17 Sidelink / PC5)*, 2022–2023.  
+[2] M. H. C. Garcia et al., "A Tutorial on 5G NR V2X Communications," *IEEE Communications Surveys & Tutorials*, vol. 23, no. 3, pp. 1972–2026, 2021.  
+[3] A. Asadi, Q. Wang, and V. Mancuso, "A Survey on Device-to-Device Communication in Cellular Networks," *IEEE Communications Surveys & Tutorials*, vol. 16, no. 4, pp. 1801–1819, 2014.

@@ -17,228 +17,111 @@ tags:
 - 感知通信
 - IoT
 - 波形设计
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 6G 通感一体化（ISAC）与 IoT
 
-> **难度**：🟠 进阶 | **领域**：6G 通信 × 感知 | **阅读时间**：约 30 分钟
+在智慧交通路口、自动化立体仓库与无人机巡检空域里，传统架构必须同时架设两套射频设备：一套蜂窝或 Wi-Fi 基站负责收发数据包，另一套毫米波/激光雷达负责探测车辆、行人与AGV的位置速度。这不仅造成射频前端、天线孔径与供电布线的双重硬件开销，更在日益拥挤的 Sub-6GHz（FR1/FR3，如 $7\sim 24\text{ GHz}$ 新中频）与毫米波（FR2）频段引发严重的频谱争抢。
 
-## 一句话总结
+**通感一体化（Integrated Sensing and Communication, ISAC）** 旨在用同一套天线阵列、同一段频谱甚至同一帧无线波形同时完成信息传输与无源目标雷达探测（即目标本身无需佩戴电子标签，直接靠散射回波测距、测速、测角）。ITU-R 在 IMT-2030（6G 总体框架建议书 M.2160）中已正式将“通信与感知融合”确立为 6G 六大核心场景之一，3GPP Rel-18（TR 22.837）与 Rel-19、IEEE 802.11bf（WLAN Sensing）也同步启动了标准化进程。但把“传比特的波形”拿去当“测目标的尺子”，在物理层上必须直面分辨率极限、克拉美-罗下界（CRB）功率折中以及超过 $100\text{ dB}$ 的全双工自干扰死墙。
 
-通感一体化（Integrated Sensing and Communication, ISAC）让同一套无线信号既能传数据又能"看世界"，是 6G 时代 IoT 感知能力的核心底座。
+---
 
-## 从"各干各的"到"一心二用"
+## 1. 系统演进层级与基站感知拓扑
 
-### 日常类比
+按射频硬件与基带波形的耦合深度，ISAC 分为三个工程阶段，每升一级对现网射频链路改造的要求截然不同：
 
-想象你在黑暗的房间里，手里有一个手电筒。传统做法是：用手电筒照路（通信），然后再换一个雷达扫描周围环境（感知）——两套设备、两种信号、两段时间。
+| 融合阶段 | 频谱与波形关系 | 硬件与协议耦合方式 | 工程改造成本与瓶颈 |
+|---|---|---|---|
+| **Level 1：频谱共存** | 同频段、两套独立波形 | 通信基站与独立雷达各自收发，靠时分/空分零陷做互干扰抑制 | 零硬件复用收益，仅缓解频谱紧缺，跨系统实时干扰协调开销大 |
+| **Level 2：互助协作** | 物理波形分立、信息面互通 | 雷达测出的障碍物方位辅助毫米波通信快速对准波束（免盲扫）；通信网回传雷达点云 | 保留双套射频，适用于车路协同 RSU 先期试点 |
+| **Level 3：波形硬件一体** | **单一双功能波形（DFRC）** | 共用同一套数字基带、DAC/ADC、功放与大规模天线阵，一次发射兼顾下行解调与回波提取 | 节省一套硬件与频谱，但单站同频收发面临剧烈**自干扰饱和** |
 
-ISAC 的思路是：让手电筒的光既能照亮前方（通信），同时根据光的反射判断周围物体的位置和形状（感知）。一束光，两个用途。
+在拓扑选型上，单站感知（Monostatic：同一台 gNB 既发又收自身回波）时钟天然完全同步，不需要复杂的跨站相位校准，但发射信号直接漏入本机接收机；双站/多站感知（Bistatic/Multistatic：A 站发、B 站或终端收散射波）彻底规避了同站自干扰，却把难题转移到了**纳秒级跨站时钟/载波相位同步**（$1\text{ ns}$ 同步偏差即带来 $0.3\text{ m}$ 双程/单程测距漂移）。
 
-### 技术背景
+---
 
-在 5G 及之前的系统中，通信和雷达感知是完全独立的系统：
+## 2. 核心信号模型：OFDM 二维 FFT 测距测速与物理分辨率公式
 
-| 维度 | 传统通信 | 传统雷达 | ISAC |
-|------|---------|---------|------|
-| 目的 | 传输信息 | 探测目标 | 同时完成两者 |
-| 频段 | Sub-6GHz / mmWave | 专用雷达频段 | 共享频段 |
-| 波形 | OFDM / SC-FDMA | 线性调频脉冲 | 统一波形设计 |
-| 硬件 | 基站天线 | 雷达天线阵 | 共用天线阵列 |
-| 频谱效率 | 仅通信 | 仅感知 | 两者复用 |
-| 成本 | 分开部署 | 分开部署 | 一套系统 |
+现网 4G/5G NR 与 Wi-Fi 均以 **OFDM（正交频分复用）** 为基础波形。理解 ISAC 无需推倒重造波形，先看一帧标准 OFDM 通信信号打在散射目标上反射回来时，接收机是如何把“通信调制符号”剥掉、直接提纯出距离和速度的。
 
-ISAC 的核心价值在于**频谱共享**和**硬件复用**，在频谱日益稀缺的 6G 时代尤为关键。
+### 2.1 OFDM 回波矩阵与符号除法（Element-wise Division）
 
-## ISAC 的三种融合层级
+设基站发射一帧含 $M$ 个连续 OFDM 符号、每个符号含 $N$ 个正交子载波的信号，子载波间隔为 $\Delta f$（总带宽 $B = N\Delta f$），单个含循环前缀（CP）的完整符号总时长为 $T_{\text{sym}} = \frac{1}{\Delta f} + T_{\text{CP}}$，载波中心频率为 $f_c$（波长 $\lambda = c/f_c$）。记第 $m \in \{0,\dots,M-1\}$ 个符号、第 $n \in \{0,\dots,N-1\}$ 个子载波上承载的已知通信调制符号（如 QAM 数据或导频）为 $X_{n,m}$。
 
-### Level 1：共存（Coexistence）
+若空间中存在 $K$ 个散射目标，第 $k$ 个目标距离单站基站为 $R_k$（双程往返时延 $\tau_k = \frac{2 R_k}{c}$）、径向相对速度为 $v_k$（双程多普勒频移 $f_{D,k} = \frac{2 v_k f_c}{c} = \frac{2 v_k}{\lambda}$）。只要往返时延不超过循环前缀长度（$\tau_k \le T_{\text{CP}}$），接收端去掉 CP 做常规 FFT 后，第 $(n,m)$ 个资源格上的回波频域观测 $Y_{n,m}$ 为：
 
-通信和感知使用相同频段但相互独立，通过干扰管理避免冲突。类似于两个人在同一个房间各做各的事，但约定不要互相打扰。
+$$Y_{n,m} = \sum_{k=1}^{K} \alpha_k\, X_{n,m}\, e^{-j 2\pi n \Delta f \tau_k}\, e^{j 2\pi m T_{\text{sym}} f_{D,k}} + W_{n,m}$$
 
-### Level 2：协作（Cooperation）
+式中 $\alpha_k$ 为包含双程路径损耗与雷达散射截面积（RCS）的复衰减系数，$W_{n,m}$ 为加性高斯白噪声。由于单站基站**完全知道自己刚才发出去的通信符号 $X_{n,m}$**，只需在频域逐格除以 $X_{n,m}$（对高阶 QAM 可加正则项防零点放大噪声），就能彻底剥离随机通信数据带来的波形起伏，得到纯净的信道感知矩阵 $H_{n,m}$：
 
-通信和感知系统共享信息辅助对方。通信系统利用感知信息优化波束方向；感知系统利用通信链路传输感知结果。
+$$H_{n,m} = \frac{Y_{n,m}}{X_{n,m}} = \sum_{k=1}^{K} \alpha_k\, \underbrace{e^{-j 2\pi n \Delta f \left(\frac{2 R_k}{c}\right)}}_{\text{沿子载波维 } n \text{ 线性相移}} \cdot \underbrace{e^{j 2\pi m T_{\text{sym}} \left(\frac{2 v_k f_c}{c}\right)}}_{\text{沿符号时间维 } m \text{ 线性相移}} + \tilde{W}_{n,m}$$
 
-### Level 3：深度一体化（Deep Integration）
+对矩阵 $H \in \mathbb{C}^{N \times M}$ 的列（子载波维 $n$）做 $N$ 点 **IFFT**、对行（慢时间符号维 $m$）做 $M$ 点 **FFT**，峰值落点直接给出目标的距离与径向速度，再经恒虚警率（CFAR）门限检测输出点云！
 
-同一个信号同时承载通信数据和感知功能，硬件完全共用。这是 ISAC 的终极形态，也是当前研究的主要方向。
-
-从工程落地看，Level 1→2→3 并非一次性跃迁：运营商往往先在现网做共存干扰协调，再引入感知结果回传与波束辅助，最后才在波形与射频前端上做深度一体化。每一级都对应不同的标准化成熟度与硬件改造成本。
-
-## 波形设计：ISAC 的核心技术
-
-### OFDM-based ISAC
-
-OFDM（Orthogonal Frequency Division Multiplexing，正交频分复用）是 4G/5G 的核心波形，天然适合扩展为 ISAC 波形：
-
-**通信角度**：子载波正交，抗多径干扰，频谱效率高
-**感知角度**：通过分析接收回波的时延和多普勒频移，可估计目标距离和速度
-
-```
-OFDM ISAC 信号结构：
-├── 数据子载波：承载通信数据
-├── 导频子载波：辅助信道估计 + 感知参考
-└── 保护间隔（CP）：吸收多径 + 提供感知模糊度
+```text
+发射基带 X[n,m] ──► IFFT + 插 CP ──► PA 天线发射 ──► 照射无源目标 (R_k, v_k)
+       │                                                    │
+       │ (本地已知发射符号)                                  ▼
+       └──────────► 频域逐格相除 Y[n,m]/X[n,m] ◄── 去 CP + FFT ◄── LNA 接收散射回波
+                               │
+                     ┌─────────┴─────────┐
+                     ▼                   ▼
+              沿子载波 n 做 IFFT    沿符号 m 做 FFT
+                     └─────────┬─────────┘
+                               ▼
+                 距离-多普勒谱 (Range-Doppler Map) ──► 2D-CFAR 检测 ──► (R_k, v_k)
 ```
 
-距离分辨率：Δr = c / (2B)，其中 B 为带宽
-速度分辨率：Δv = c / (2f_c · T_frame)，其中 T_frame 为帧长
+### 2.2 四大硬核物理极限公式与 NR FR2 毫米波手算算例
 
-感知处理链路通常为：匹配滤波/相关 → 距离-多普勒二维 FFT → CFAR（Constant False Alarm Rate，恒虚警率）检测 → 多目标关联跟踪。通信侧仍按常规信道估计与解调进行；关键在于导频与数据子载波的功率、密度如何在通感之间分配——这直接决定 Pareto 折中曲线的位置。
+上述二维傅里叶变换把感知性能死死锚定在四个通信帧结构参数上：
+1. **距离分辨率**（能把前后两个相邻目标分开的最小间距）：$\Delta R = \dfrac{c}{2 B}$
+2. **CP 无失真最大测距上限**（超过则破坏子载波正交性引发符号间干扰 ISI）：$R_{\max,\text{CP}} = \dfrac{c \cdot T_{\text{CP}}}{2}$
+3. **速度分辨率**（取决于一帧相参积累总时长 $T_f = M T_{\text{sym}}$）：$\Delta v = \dfrac{c}{2 f_c T_f} = \dfrac{\lambda}{2 M T_{\text{sym}}}$
+4. **最大不模糊测速上限**（符号采样率奈奎斯特极限）：$v_{\max} = \pm \dfrac{\lambda}{4 T_{\text{sym}}}$
 
-### ISAC 专用波形设计
+代入一套真实的 **5G-Advanced / 6G 毫米波基站参数**手算一遍，工程优劣一目了然：
+设中心载频 $f_c = 28\text{ GHz}$（波长 $\lambda \approx 1.071\times 10^{-2}\text{ m}$），采用 NR 标准子载波间隔 $\Delta f = 120\text{ kHz}$，分配连续带宽 $B = 400\text{ MHz}$；此时有效符号时长 $T_u = 1/\Delta f \approx 8.33\,\mu\text{s}$，常规循环前缀 $T_{\text{CP}} \approx 0.59\,\mu\text{s}$，完整符号周期 $T_{\text{sym}} \approx 8.92\,\mu\text{s}$。取 $10\text{ ms}$ 无线帧（共 $M = 1120$ 个连续符号）做一次相参积累：
+- **距离分辨率**：$\Delta R = \frac{3\times 10^8}{2 \times 400\times 10^6} = \mathbf{0.375\text{ m}}$（足以在园区道路级分辨行人、叉车与轿车；若上探 6G 亚太赫兹 $B = 4\text{ GHz}$，则精细至 **$3.75\text{ cm}$**）；
+- **速度分辨率**：$\Delta v = \frac{1.071\times 10^{-2}}{2 \times 0.01\text{ s}} \approx \mathbf{0.536\text{ m/s}}$（约 $1.93\text{ km/h}$，可清晰分辨慢步行人与静止路牌）；
+- **最大不模糊速度**：$v_{\max} = \pm \frac{1.071\times 10^{-2}}{4 \times 8.92\times 10^{-6}} \approx \mathbf{\pm 300\text{ m/s}}$（高速车联网绰绰有余）；
+- **CP 测距死穴暴露**：$R_{\max,\text{CP}} = \frac{3\times 10^8 \times 0.59\times 10^{-6}}{2} = \mathbf{88.5\text{ m}}$！
 
-| 波形方案 | 通信性能 | 感知性能 | 复杂度 | 适用场景 |
-|---------|---------|---------|--------|---------|
-| OFDM-ISAC | ★★★★☆ | ★★★☆☆ | 低 | 通用室内/城市 |
-| OTFS | ★★★☆☆ | ★★★★★ | 高 | 高速移动 |
-| FMCW-comm | ★★☆☆☆ | ★★★★★ | 中 | 车载雷达通信 |
-| OCDM | ★★★★☆ | ★★★★☆ | 中 | 水下/恶劣信道 |
-| Pulsed-OFDM | ★★★☆☆ | ★★★★☆ | 中 | 远距离感知 |
+最后一行手算直接暴露了复用通信帧做雷达的硬伤：**现网 5G NR 毫米波的常规循环前缀只够无失真探测 $88.5\text{ m}$ 以内的目标**！要想测 $200\text{ m}$ 外的路口来车，就必须专门插入加长版 CP（Extended CP），而拉长 CP 会直接白白吃掉 $15\%\sim 25\%$ 的下行通信有效吞吐率。在超高机动双选信道下，**OTFS（正交时频空间调制）** 将符号直接调制在时延-多普勒（Delay-Doppler）域，抗多普勒频偏更稳健，但三维联合检测译码复杂度远高于标准 OFDM。
 
-**OTFS（Orthogonal Time Frequency Space，正交时频空间）**在时延-多普勒域调制信号，特别适合高速场景（如车联网），但实现复杂度较高。**FMCW**（Frequency Modulated Continuous Wave，调频连续波）源自车载雷达，通信扩展能力有限；**OCDM**（Orthogonal Chirp Division Multiplexing，正交啁啾分复用）在恶劣信道下鲁棒性较好。
+---
 
-## RIS 辅助的 ISAC
+## 3. 通感固有折中：香农容量与感知克拉美-罗下界（CRB）
 
-### 为什么 RIS + ISAC 是"天作之合"
+在发射总功率 $P_T$ 与阵列孔径固定时，“传得快”与“看清准”在数学上争夺同一份功率与空间波束资源：
+- **通信追求香农速率最大化**：$R_c = B \log_2\!\left(1 + \frac{|\mathbf{h}_c^H \mathbf{w}|^2}{\sigma_c^2}\right)$，要求发射协方差矩阵对准**通信接收机**信道主特征方向，并在频域按注水定理分配功率；
+- **感知追求参数估计方差的克拉美-罗下界（CRB）最小化**：例如单目标时延（测距）估计方差下界反比于接收回波信噪比与**均方根有效带宽 $\beta_{\text{rms}}^2$** 的乘积：
 
-RIS（Reconfigurable Intelligent Surface，可重构智能超表面）可以智能调控无线信号的反射方向。在 ISAC 场景中，RIS 带来独特优势：
+$$\text{Var}(\hat{R}) \ge \text{CRB}(R) = \frac{c^2}{32 \pi^2 \cdot \text{SNR}_{\text{echo}} \cdot \beta_{\text{rms}}^2}, \qquad \beta_{\text{rms}}^2 = \frac{\int f^2 |S(f)|^2\,df}{\int |S(f)|^2\,df}$$
 
-1. **扩展覆盖**：将 ISAC 信号反射到非视距（Non-Line-of-Sight, NLoS）区域
-2. **增强感知**：创造额外的感知路径，提高目标检测概率
-3. **通感解耦**：通过不同反射方向同时服务通信用户和感知目标
-4. **波束赋形增益**：被动反射增强信号强度，无需额外有源发射功耗
+这组对比揭示了两处不可兼得的物理拉锯：
+1. **空间子空间冲突**：通信终端在路口东侧，待监测的无标签横穿行人在北侧斑马线。波束能量往北侧感知方向多分一毫瓦，东侧通信用户的接收 SINR 就实打实掉一分，形成一条非凸的 **Rate–CRB Pareto 边界**（常用半正定松弛 SDR 或交替流形优化求解双功能发射预编码矩阵 $\mathbf{W}$）；
+2. **频域功率分布冲突**：为了把 $\text{CRB}(R)$ 压到最小，公式里的 $f^2$ 加权项偏爱**把功率往频带左右两端边缘推（U 型频谱）**以拉大均方根带宽 $\beta_{\text{rms}}$；而通信信道编码与低峰均比（PAPR）往往要求频带中间平坦填充。
 
-### RIS-ISAC 系统模型
+---
 
-```
-        通信用户
-         ↑
-    直射路径 + RIS反射路径
-         |
-基站 ──→ RIS面板 ──→ 感知目标
- ↑        (N个元素)        ↓
- └───── 回波接收 ──────────┘
-```
+## 4. 真实失效边界与现网落地四大硬槛
 
-基站发射 ISAC 信号，同时：
-- 直射路径服务通信用户
-- RIS 反射路径照射感知目标
-- 目标回波被基站接收，提取感知信息
-
-### 联合优化问题
-
-RIS-ISAC 的核心优化问题：
-
-**目标**：最大化感知信噪比（或最小化 CRB，Cramér-Rao Bound，克拉美-罗下界）
-**约束**：通信 SINR（Signal-to-Interference-plus-Noise Ratio，信干噪比）≥ 阈值；RIS 相位 ∈ [0, 2π)；发射功率 ≤ P_max
-
-这是一个非凸优化问题，常用求解方法：
-- 交替优化（Alternating Optimization, AO）：交替优化基站波束和 RIS 相位
-- 半正定松弛（Semidefinite Relaxation, SDR）
-- 深度学习端到端优化
-
-## IoT 感知应用场景
-
-### 场景 1：智能交通
-
-- **车辆检测与跟踪**：基站同时为车辆提供通信服务和感知周围车辆位置
-- **行人检测**：毫米波（mmWave）ISAC 在十字路口检测行人，据公开资料端到端时延可做到约数十毫秒量级（具体取决于帧结构与处理链路）
-- **交通流量估计**：通过多普勒谱分析车流密度
-
-### 场景 2：室内定位与活动识别
-
-- **WiFi 感知**：利用 WiFi 信号（本质是 OFDM 通信信号）实现手势识别、跌倒检测
-- **精度对比**：据公开资料与实验报道，ISAC/通感定位精度可达约亚米级（约 0.1–0.5 m），通常优于纯 WiFi RSSI（Received Signal Strength Indicator，接收信号强度指示，约 2–5 m）
-
-### 场景 3：工业 IoT
-
-- **设备状态监测**：5G 基站在提供数据回传的同时，通过回波分析设备振动
-- **入侵检测**：利用 ISAC 信号的环境变化检测非授权进入
-
-### 场景 4：无人机网络
-
-- **避障 + 通信**：无人机利用 ISAC 波形同时感知障碍物和与地面站通信
-- **集群协同**：多无人机通过 ISAC 信号实现相互定位和数据共享
-
-## 性能指标与理论极限
-
-### 感知性能指标
-
-| 指标 | 定义 | 典型值（mmWave ISAC，量级参考） |
-|------|------|---------------------|
-| 距离分辨率 | 区分两个目标的最小距离 | 约 3.75 cm（4 GHz 带宽，按 Δr=c/(2B)） |
-| 速度分辨率 | 区分两个目标的最小速度差 | 约 0.5 m/s（28 GHz, 10 ms 帧，公式量级） |
-| 角度分辨率 | 区分两个目标的最小角度差 | 约 2°（64 天线阵列，阵列孔径量级） |
-| 最大感知距离 | 可检测目标的最远距离 | 约百米级（与发射功率、RCS、杂波强相关） |
-| 检测概率 | 正确检测目标的概率 | 高 SNR 条件下可 >95%（需结合虚警率约束） |
-
-### 通感性能折中
-
-ISAC 系统存在固有的通感性能折中——增强感知性能可能损害通信质量，反之亦然。
-
-**Pareto 前沿**描述了在给定资源约束下，通信速率和感知精度的最优折中曲线。据公开综述与仿真研究，相比独立部署的通信+雷达系统，ISAC 有望在感知性能损失较小（约个位数百分比量级）的情况下，提升通信频谱效率；具体增益高度依赖场景、波形与功率分配，不宜当作普适工程承诺。
-
-## 标准化进展
-
-### 3GPP 标准化
-
-| 版本 | 时间线 | ISAC 相关内容 |
-|------|--------|-------------|
-| Rel-18 | 2024 完成 | SI（Study Item，研究项目）：ISAC 场景和需求定义 |
-| Rel-19 | 2025–2026 进行中 | WI（Work Item，工作项目）：ISAC 信道模型、KPI 框架 |
-| Rel-20 | 约 2026–2027 | 预期：ISAC 系统设计规范 |
-| 6G 标准 | 约 2028+ | 预期：ISAC 作为原生能力纳入 |
-
-### ITU-R IMT-2030
-
-ITU（International Telecommunication Union，国际电信联盟）在 IMT-2030（6G 愿景）中将 Sensing 列为 6G 六大使用场景之一，与通信并列。这标志着 ISAC 从研究走向标准化的里程碑。
-
-### IEEE 802.11bf（WiFi Sensing）
-
-IEEE 正在制定 802.11bf 标准，定义基于 WiFi 信号的感知功能。这是 ISAC 在非蜂窝领域的重要标准化努力，进度以工作组最新草案为准。
-
-## 局限、挑战与可改进方向
-
-### 1. 杂波抑制不足
-
-**局限**：感知回波中包含大量来自墙壁、地面、家具的杂波，静态杂波与慢速目标在距离-多普勒域易重叠，导致虚警或漏检。
-**改进**：引入自适应杂波图 + 多帧相参积累；在边缘侧用轻量 ML 做杂波/目标分类；部署前用场地标定建立环境基线。
-
-### 2. 全双工自干扰
-
-**局限**：发射与接收同时进行时，自干扰可达约 100 dB 量级（据公开全双工研究），远超常规 ADC 动态范围，是单站 ISAC 的硬瓶颈。
-**改进**：射频域模拟消除 + 数字域残余消除级联；优先评估双站/多站感知拓扑以规避同站自干扰；在协议层用时分通感作为过渡方案。
-
-### 3. 多基站协同感知的同步与融合
-
-**局限**：单基站覆盖与角度分辨有限；多基站协同可提升精度，但时钟同步误差、回传带宽与数据融合延迟会抵消协同增益。
-**改进**：采用 GNSS/PTP 混合授时并量化同步误差对测距的影响；感知特征在边缘压缩后再回传；先做"软协同"（共享检测列表）再演进到"硬协同"（原始 IQ 融合）。
-
-### 4. 隐私与安全治理缺失
-
-**局限**：基站级感知可推断用户位置与活动模式，现有通信隐私框架（如加密）无法直接覆盖"被动感知"风险。
-**改进**：在标准中明确感知数据最小化与用途限制；对原始感知张量做本地特征化后再上传；提供用户可关闭的感知服务开关与审计日志。
-
-### 5. 通感资源分配缺乏可运营 KPI
-
-**局限**：实验室 Pareto 曲线难以直接映射为运营商可计费、可保障的 SLA。
-**改进**：定义通感联合 KPI（如"在给定通信吞吐下的检测概率/定位 RMSE"）；在 Rel-19/20 试验网中做场景化基线测试并公开测量方法。
+1. **单站全双工自干扰高达 $100 \sim 120\text{ dB}$（首要硬件拦路虎）**：
+   传统脉冲雷达发完短脉冲就关断发射机听回波（存在近距盲区）；而 OFDM 连续帧发送时长达数毫秒，发射天线一边以 $+43\text{ dBm}$（$20\text{ W}$）大功率发下行信号，紧挨着的接收链路一边要听 $100\text{ m}$ 外雷达散射截面积 $\sigma_{\text{RCS}} = 1\,\text{m}^2$ 目标反射回来的微弱回波。按双程雷达方程 $P_r = \frac{P_t G^2 \lambda^2 \sigma_{\text{RCS}}}{(4\pi)^3 R^4}$ 计算，$28\text{ GHz}$（天线增益 $25\text{ dBi}$）在 $100\text{ m}$ 处的回波功率仅为 **$-85.4\text{ dBm}$**，与发射端相差近 **$128\text{ dB}$**！如果没有“天线物理隔离 + 射频模拟对消 + 数字非线性残余对消”三级联手压掉 $100\text{ dB}$ 以上泄漏，直达泄漏信号在第一级低噪放（LNA）和 ADC 处就已经彻底饱和削顶。
+2. **强静态环境杂波淹没慢速 IoT 目标**：
+   室内货架、厂房金属龙门架与地面反射的零多普勒静态强杂波功率往往比呼吸起伏的卧床老人或缓行 AGV 高出 $40\sim 60\text{ dB}$。一旦微风吹动树枝或风扇叶片产生微多普勒杂波展宽，慢速目标在距离-多普勒谱上极易被杂波旁瓣吞没，必须维护动态背景杂波底图（MTI / 杂波抑制滤波）。
+3. **多基站相参感知的纳秒级时钟壁垒**：
+   現网 5G TDD 基站间空口同步要求仅为 $\pm 1.5\,\mu\text{s}$（对应 $450\text{ m}$ 光程差！）。这个精度对通信保护间隔绰绰有余，拿来做双站/多站联合 ToA 测距则完全不可用——要把双站定位误差压进亚米级，站点间必须升级至亚纳秒级白兔（White Rabbit）/ 增强型 IEEE 1588v2 光纤精密授时或视线参考信标校准。
+4. **“无标签被动监控”引发的物理层隐私合规真空**：
+   通信隐私靠 TLS/AES 加密比特载荷即可保护；但 ISAC 照射空间电磁波获取呼吸心率、步态轨迹时，被感知对象甚至没有开机联网，完全无法在协议层“拒绝连接”。在家庭 Wi-Fi Sensing（IEEE 802.11bf）与公共蜂窝网落地前，必须在边缘基带强制执行原始 IQ 回波就地销毁、仅上报脱敏占用统计的硬隔离机制。
 
 ## 参考文献
 
-[1] F. Liu et al., "Integrated Sensing and Communications: Toward Dual-Functional Wireless Networks for 6G and Beyond," IEEE Journal on Selected Areas in Communications, 2024.
-[2] A. Liu et al., "A Survey on Fundamental Limits of Integrated Sensing and Communication," IEEE Communications Surveys & Tutorials, 2024.
-[3] W. Yuan et al., "OTFS-ISAC: Joint Communication and Radar Sensing in Delay-Doppler Domain," IEEE Transactions on Signal Processing, 2024.
-[4] X. Mu et al., "RIS-Assisted ISAC: Joint Beamforming and Phase Shift Design," IEEE Transactions on Wireless Communications, 2024.
-[5] 3GPP, "Study on Integrated Sensing and Communication," TR 22.837, 2024.
-[6] Z. Wei et al., "Multi-Functional RIS-Assisted Integrated Sensing and Communication," IEEE Communications Magazine, 2024.
-[7] C. Xu et al., "ISAC for IoT: From Theory to Practice," IEEE Internet of Things Journal, 2024.
-[8] ITU-R, "Framework and Overall Objectives of the Future Development of IMT for 2030 and Beyond," Recommendation M.2160, 2023.
-[9] J. A. Zhang et al., "Perceptive Networks: A New Paradigm for Future Wireless Networks," IEEE Wireless Communications, 2024.
-[10] Y. Cui et al., "Near-Field ISAC: Sensing and Communication in the Fresnel Region," IEEE Transactions on Communications, 2024.
-[11] IEEE 802.11bf Task Group, "WLAN Sensing," IEEE Standards Association, 2024.
-[12] C. Sturm and W. Wiesbeck, "Waveform Design and Signal Processing Aspects for Fusion of Wireless Communications and Radar Sensing," Proceedings of the IEEE, 2011.
+[1] F. Liu, Y. Cui, C. Masouros, J. Xu, T. X. Han, Y. C. Eldar, and S. Buzzi, "Integrated Sensing and Communications: Toward Dual-Functional Wireless Networks for 6G and Beyond," *IEEE Journal on Selected Areas in Communications*, vol. 40, no. 6, pp. 1728–1767, June 2022.
+[2] A. Liu et al., "A Survey on Fundamental Limits of Integrated Sensing and Communication," *IEEE Communications Surveys & Tutorials*, vol. 24, no. 2, pp. 994–1034, 2022.
+[3] C. Sturm and W. Wiesbeck, "Waveform Design and Signal Processing Aspects for Fusion of Wireless Communications and Radar Sensing," *Proceedings of the IEEE*, vol. 99, no. 7, pp. 1236–1259, July 2011.
+[4] J. A. Zhang et al., "Enabling Joint Communication and Radar Sensing in Mobile Networks—A Survey," *IEEE Communications Surveys & Tutorials*, vol. 24, no. 1, pp. 306–345, 2022.
+[5] 3GPP, "Feasibility Study on Integrated Sensing and Communication," Technical Report TR 22.837, V19.4.0, 2024.
+[6] ITU-R, "Framework and Overall Objectives of the Future Development of IMT for 2030 and Beyond," Recommendation ITU-R M.2160-0, Nov. 2023.
+[7] IEEE Standard for Information Technology—Telecommunications and Information Exchange Between Systems Local and Metropolitan Area Networks—Specific Requirements—Part 11: Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications Amendment: Enhancements for Wireless Local Area Network (WLAN) Sensing, *IEEE Std 802.11bf*, 2024.

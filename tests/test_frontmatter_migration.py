@@ -23,12 +23,11 @@ class MigrateFrontmatterTests(unittest.TestCase):
         self.assertEqual(meta["title"], "传感器节点占空比策略与寿命估算")
         self.assertEqual(meta["difficulty"], "intermediate")
         self.assertEqual(meta["reading_time"], 18)
-        self.assertEqual(meta["source_status"], "UNVERIFIED")
-        self.assertEqual(meta["review_status"], "UNREVIEWED")
         self.assertEqual(meta["content_type"], "UNKNOWN")
         self.assertEqual(meta["prerequisites"], "UNKNOWN")
-        self.assertNotIn(meta["source_status"], {"VERIFIED"})
-        self.assertNotIn(meta["review_status"], {"HUMAN_APPROVED"})
+        self.assertNotIn("source_status", meta)
+        self.assertNotIn("review_status", meta)
+        self.assertNotIn("last_reviewed", meta)
 
     def test_insert_preserves_body_sha256(self) -> None:
         original = (

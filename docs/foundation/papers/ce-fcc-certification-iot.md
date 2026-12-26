@@ -16,109 +16,97 @@ tags:
   - 认证
   - 模块认证
   - 合规
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # CE/FCC认证对IoT硬件设计的要求
 
-> **难度**：🟢 初级 | **领域**：产品认证合规 | **阅读时间**：约 15 分钟
+## 1. 工程痛点：为什么功能完美、量产备好货的 IoT 产品一进电波暗室就被打回，单次 EMC/RF 整改竟烧掉数万美元并延误上市 3 个月？
 
-## 日常类比
+任何销往欧洲（**CE 标志**）、北美（**FCC 认证**）或中国（**SRRC / CCC**）的联网硬件，依法必须在上市前通过强制性的射频频谱合规、电磁兼容（EMC）以及电气安全认证。许多中小团队直到试产前夕才把样机送进第三方实验室，结果一上暗室转台就全面崩盘：
+1. **时钟与开关电源辐射超标 10–18 dB**：$24\text{ MHz}$ MCU 主晶振或 $50\text{ MHz}$ RMII/SPI 时钟的高次谐波（如 $120\text{ MHz}, 240\text{ MHz}$）通过未滤波的 USB/电源线束像天线一样向外猛烈辐射，直接刺穿 **FCC Part 15B Class B / CISPR 32 Class B** 限值红线；
+2. **静电放电（ESD）测试一打就死机甚至烧口**：欧盟 CE EMC（EN 301 489）要求整机外壳承受 $\pm 8\text{ kV}$ 空气放电与 $\pm 4\text{ kV}$ 接触放电；裸露的按键缝隙或金属 USB 外壳一挨静电枪，MCU 立刻跑飞复位或彻底损坏；
+3. **误以为“买了预认证模组 = 整机免认证”**：发往欧洲海关的货物因拿不出符合 **EU RED 2014/53/EU** 指令的技术文档（DoC + EMC/安规/射频测试报告）被整批扣关罚款。
 
-餐厅没有卫生许可就不能合法营业。CE（Conformité Européenne）与美国联邦通信委员会（Federal Communications Commission, FCC）认证类似电子产品的市场“卫生许可”：功能再好，缺合规就不能在目标市场销售。物联网（Internet of Things, IoT）还叠加无线电、电磁兼容（Electromagnetic Compatibility, EMC）与电气安全[1][4]。
+合规认证绝不是最后去实验室贴铜箔磁环“碰运气”，而是必须在立项与原理图阶段就把 **法规指令矩阵、预兼容近场摸底与 Class B 裕量预算** 写进硬件设计规范。
 
-## 摘要
+---
 
-梳理欧盟无线电设备指令（Radio Equipment Directive, RED）路径、FCC Part 15、测试项与预认证模块捷径。周期与限值为常见工程叙事，**以现行法规、协调标准与实验室报价为准**[2][5]。
+## 2. 北美 FCC 与欧盟 CE（RED）核心法规体系与测试项全景
 
-## 1. 为何必须做
+```text
+一款含 Wi-Fi/BLE/蜂窝的 IoT 产品合规认证三大支柱：
+  +------------------------------------------------------------------------------------+
+  | 1. 射频频谱合规 (RF Spectrum)                                                      |
+  |    US: FCC Part 15C (ISM 免许可) / Part 22/24/27 (蜂窝)                            |
+  |    EU: RED Directive 2014/53/EU Art. 3.2 (EN 300 328 2.4GHz / EN 300 220 Sub-GHz)  |
+  |    测: 发射功率(EIRP)、占用带宽、带外杂散、频偏、自适应性/占空比 (LBT / <= 1%)!    |
+  +------------------------------------------------------------------------------------+
+  | 2. 电磁兼容 (EMC: 既不能吵到别人 Emission，也不能被别人打死 Immunity!)             |
+  |    US: FCC Part 15B (仅强制测发射: 传导 0.15-30MHz + 辐射 30MHz-1GHz/5次谐波)      |
+  |    EU: EN 301 489-1/-17 + CISPR 32 (发射) + IEC 61000-4-2/3/4/5/6 (抗扰度必测!)    |
+  +------------------------------------------------------------------------------------+
+  | 3. 电气安全与比吸收率 (Safety & SAR / RoHS)                                        |
+  |    IEC/EN 62368-1 (信息技术安规) + 射频暴露评估 (距离人体 <20cm 且超功率门限需测 SAR)|
+  +------------------------------------------------------------------------------------+
+```
 
-| 因素 | 有认证 | 无认证 |
-|------|--------|--------|
-| 市场准入 | 可合法销售 | 禁售/下架风险 |
-| 平台与渠道 | 可上架 | 易被拒 |
-| 执法风险 | 合规经营 | 罚款/召回 |
+| 认证维度 | 美国 FCC（Federal Communications Commission） | 欧盟 CE（RED 2014/53/EU） | 关键差异与硬件应对重点 |
+|----------|-----------------------------------------------|---------------------------|------------------------|
+| **抗扰度测试（ESD/浪涌/EFT）** | 法律不强制（仅测发射） | **强制必测**（`IEC 61000-4-2` ESD、`-4-4` 群脉冲、`-4-5` 雷击浪涌） | 销往欧洲的板子所有外露接口必须配齐 TVS、共模电感与浪涌压敏电阻 |
+| **发射限值分级（Class A vs B）** | Class B（民用住宅，严苛 $10\text{ dB}$）；Class A（工业商用） | 同左（EN 55032 / CISPR 32 Class B） | IoT 硬件一律按更严苛的 **Class B 留足 $6\text{ dB}$ 工程裕量** 设计！ |
+| **预认证模组复用红利** | 允许沿用模组 FCC ID（需标注 `Contains FCC ID: ...`），整机仍须过 **Part 15B SDoC** | 允许引用模组传导报告，但整机仍须补测 **辐射杂散（RSE）+ 全套 EMC + 安规** | 绝不可更改模组天线型号/增益超过原证书上限，否则必须重做全套射频认证 |
 
-欧盟侧重 CE 自我声明 + 技术文件；美国对有意辐射体多走 Certification；中国另有 SRRC/CCC 等，本文聚焦 CE/FCC 设计含义[1][4][10]。
+---
 
-## 2. CE / RED 要点
+## 3. 核心限值换算、谐波辐射频率与链路测试裕量不跳步手算算例
 
-含无线的 IoT 常以 RED（2014/53/EU）为主导，并关联 EMC、低电压（Low Voltage Directive, LVD）与有害物质限制（RoHS）等[1][2]。
+### 3.1 算例一：FCC Part 15B Class B（3 米法）与 CISPR 32 Class B（10 米法）辐射限值精准换算
 
-| 指令/领域 | 关注 |
-|-----------|------|
-| RED | 射频、EMC、安全 |
-| EMC 指令 | 发射与抗扰 |
-| LVD | 电压范围适用时的电气安全 |
-| RoHS | 有害物质 |
+研发在对比中美欧两套标准或用 3 米暗室评估 10 米法欧盟标准时，必须掌握远场电场强度随距离反比衰减（$E \propto 1/d \implies \Delta E_{\text{dB}} = 20\log_{10}(d_2 / d_1)$）的精确换算关系：
+- **CISPR 32 / EN 55032 Class B 在 $30\text{–}230\text{ MHz}$ 频段的 10 米法限值**为 **$30.0\text{ dB}\mu\text{V/m}$**（准峰值 QP）；
+- 折算到常规 $d_1 = 3\text{ m}$ 暗室的等效电场限值增量为：
 
-射频：功率、杂散、占用带宽、频率容差等；EMC：辐射/传导发射与抗扰；安全：引用相关安全标准。未用协调标准或高风险时可能需公告机构（Notified Body）[2][6]。
+    $$\Delta E = 20\log_{10}\!\left(\frac{10\text{ m}}{3\text{ m}}\right) = 20 \times 0.52288 = \mathbf{+10.46\text{ dB}}$$
 
-## 3. FCC Part 15
+    因此 3 米暗室等效限值为 **$40.46\text{ dB}\mu\text{V/m}$**（与 FCC Part 15B Class B 在 $30\text{–}88\text{ MHz}$ 规定的 **$40.0\text{ dB}\mu\text{V/m}$** 几乎完全重合！）。
+- **量产一致性安全裕量（Design Margin）法则**：实验室单台样机测试绝不能压着 $39.5\text{ dB}\mu\text{V/m}$ 侥幸通过！由于批量贴片电容容差、屏蔽罩搭接弹片公差及暗室复测不确定度（约 $\pm 4\text{ dB}$），**工程签收红线必须把所有频点压在限值以下至少 $6.0\text{ dB}$（即 3 米法 $\le 34.0\text{ dB}\mu\text{V/m}$）**！
 
-| 设备类型 | 条款叙事 | 方式叙事 |
-|----------|----------|----------|
-| 无意辐射体（纯数字） | Subpart B | 供应商符合性声明（SDoC）常见 |
-| Wi-Fi/BLE 等有意辐射 | 15.247 等 | Certification + FCC ID |
-| 组合产品 | Subpart C 相关 | 按有意辐射路径 |
+### 3.2 算例二：小环形电流回路的远场辐射电场强度估算（证明为何必须把 Buck 热环路缩到极致）
 
-FCC ID = Grantee Code + Product Code，标签或电子标示。限值与频段细则以 Part 15 及实验室程序为准[4][5]。
+一小电流环（面积 $A$，流过频率为 $f$、幅值为 $I$ 的差模开关电流）在距离 $r = 3\text{ m}$ 处（含地面反射增强因子 $2\times$）产生的最大远场电场强度 $E$（单位 $\text{V/m}$）经典解析公式（H. Ott）为：
 
-## 4. 关键测试与模块路径
+$$E = 2.63 \times 10^{-14} \cdot \frac{f^2 \cdot A \cdot I}{r}$$
 
-| 类别 | 示例 | IoT 关注 |
-|------|------|----------|
-| 发射 | 辐射/传导、杂散 | 时钟谐波、开关电源、天线谐波 |
-| 抗扰 | ESD、RS、EFT、CS | 复位、误触、掉链 |
-| 射频 | 功率、带宽、占空比 | 天线增益与区域限值 |
+**代入数值对比**：某 Buck 转换器或 $25\text{ MHz}$ 时钟的 3 次谐波（$f = 75\text{ MHz}$）存在 $I = 2.0\text{ mA}$ 高频环流：
+- **糟糕布局**：回流地平面被割裂，迫使环路绕行形成面积 $A_1 = 4.0\text{ cm}^2 = 4 \times 10^{-4}\text{ m}^2$：
 
-使用已认证无线模块可大幅减少射频重测，但仍须：遵守布局/天线指南、不改匹配、换天线常触发重认证，且整机 EMC 仍要做[7][8]。
+    $$E_1 = 2.63 \times 10^{-14} \times \frac{(7.5 \times 10^7)^2 \times 4 \times 10^{-4} \times 2 \times 10^{-3}}{3} \approx 3.945 \times 10^{-5}\text{ V/m} = 39.45\ \mu\text{V/m}$$
 
-| 路径 | 周期叙事 | 适用 |
-|------|----------|------|
-| 模块 + 整机 EMC | 相对短 | 大多数 IoT |
-| 自研射频全测 | 更长更贵 | 定制天线/改模块 |
-| SDoC（无意） | 较短 | 无无线数字设备 |
+    换算分贝值：$20\log_{10}(39.45) \approx \mathbf{31.9\text{ dB}\mu\text{V/m}}$（如果环流达 $8\text{ mA}$ 则直接飙到 **$44.0\text{ dB}\mu\text{V/m}$，超标 $4\text{ dB}$ 惨遭打回！**）；
+- **优化布局**：提供完整紧贴信号层的参考地平面，将环路面积压缩 $20$ 倍至 $A_2 = 0.2\text{ cm}^2$，辐射场强同步直降 **$20\log_{10}(20) = \mathbf{26.0\text{ dB}}$**，彻底沉入本底噪声！
 
-## 5. 局限、挑战与可改进方向
+---
 
-### 1. 原型能连上就当能量产
+## 4. 低成本研发桌面预兼容测试（Pre-Compliance）闭环流程
 
-**局限**：认证失败才改板，成本爆炸。
-**改进**：概念阶段锁定市场与指令清单；预扫（pre-scan）进迭代。
+正式进入 $3\text{ m}$ 标准暗室（按小时收费约 `200–350 USD/小时`）之前，团队花不到 `1,500 USD` 搭建桌面近场摸底环境，即可提前消灭 $90\%$ 的硬伤：
+1. **频谱仪 + H/E 近场探头扫描**：用环形磁场探头贴近 MCU 晶振、DC-DC 电感、SPI 排线和 USB 接口，快速揪出 $30\text{–}300\text{ MHz}$ 强尖峰频点（如 $48\text{ MHz}, 96\text{ MHz}, 144\text{ MHz}$ 立即锁定 USB 时钟泄露！）；
+2. **电流卡钳（RF Current Probe）测外接电缆共模电流**：$30\text{–}200\text{ MHz}$ 辐射超标几乎永远是外接电源/传感线缆充当偶极子天线引起的——只需 **$\approx 5\ \mu\text{A}$** 的高频共模电流就能让 1 米长线缆超标 Class B！在线缆出口贴一颗共模扼流圈（CMC）立竿见影压低 $15\text{–}25\text{ dB}$；
+3. **必备出厂合规认证固件模式（RF Test Mode）**：所有无线产品必须预先内置由串口触发的定频发射（连续载波 CW + 满占空比调制包）与定频接收固件，实验室工程师否则根本无法测量你的发射功率谱密度与带外杂散。
 
-### 2. “用了认证模块=整机免测”
+---
 
-**局限**：改天线/净空不够/电源噪声仍挂。
-**改进**：严格按模块指南；变更控制；整机 EMC 预算。
+## 5. 真实失效边界与欧美法规隐形红线
 
-### 3. 文档与一致性缺失
+1. **欧洲 868 MHz / 433 MHz ISM 频段强制占空比（Duty Cycle）与 LBT 法规**：
+    根据 **ETSI EN 300 220-2**，欧盟 868.0–868.6 MHz（LoRaWAN EU868 主频段）法律强制规定单设备每小时总发射占空比严格 **$\le 1.0\%$（即每小时最多发 $36\text{ 秒}$！）**，且固件层面必须实现硬件级不可绕过的发包节流定时器；而美国 FCC Part 15.247 则要求 915 MHz 跳频或宽带 DTS 最小 6 dB 带宽 $\ge 500\text{ kHz}$。全球化硬件必须按目标国家区域码（Region Code）动态加载合法频表与功率上限。
+2. **EU RED 网络安全强制条款（EN 18031，2025 年 8 月全面生效）**：
+    欧洲 CE RED 认证已不再只查硬件射频与 EMC！Art. 3(3)(d)/(e)/(f) 强制要求联网 IoT 设备具备**禁止出厂通用弱口令、固件安全签名升级与用户隐私数据加密传输**，硬件选型若无安全启动与加密引擎将直接失去欧盟市场准入资格。
 
-**局限**：技术文件、DoC、标签与实机不一致。
-**改进**：版本冻结；BOM/天线/固件射频参数受控；保存测试报告年限按法规。
-
-### 4. 多国准入线性叠加被低估
-
-**局限**：只做 CE/FCC，忽略 SRRC 等。
-**改进**：按销售国列矩阵；射频参数取各国交集或分 SKU。
-
-## 6. 实践要点
-
-1. 优先选预认证模块 + 参考天线，减少射频变量。
-2. 电源与时钟布局按 EMC 设计，认证不是后期“贴补丁”。
-3. 提前约实验室做预合规，比正式失败后再改便宜。
+---
 
 ## 参考文献
 
-[1] EU, Radio Equipment Directive 2014/53/EU.
-[2] EU, EMC Directive 2014/30/EU; LVD 2014/35/EU; RoHS 2011/65/EU.
-[3] ETSI EN 300 328 / EN 301 893 (and related RED harmonised standards).
-[4] FCC, Title 47 CFR Part 15.
-[5] FCC, Supplier's Declaration of Conformity and Certification guidance.
-[6] CISPR 32 / IEC 61000-4-2/3/4/6 (EMC emission and immunity).
-[7] Module integrator guides (Espressif, Nordic, Silicon Labs examples).
-[8] FCC KDB modular approval and antenna change guidance.
-[9] ISO/IEC guides on technical documentation and DoC practices.
-[10] MIIT SRRC / CCC overview notes for China market access (context).
-[11] IEC 62368-1 safety standard family (where applicable).
+[1] Federal Communications Commission (FCC), *Code of Federal Regulations Title 47, Part 15 (Subpart B: Unintentional Radiators & Subpart C: Intentional Radiators)*, 2024.  
+[2] European Telecommunications Standards Institute (ETSI), *EN 300 328 V2.2.2 (2.4 GHz Wideband Transmission Systems)* & *EN 301 489-1/-17 (EMC Standard for Radio Equipment)*, 2019–2024.  
+[3] CISPR / IEC, *CISPR 32:2015+AMD1:2019 (EN 55032): Electromagnetic Compatibility of Multimedia Equipment — Emission Requirements*, 2019.  
+[4] H. W. Ott, *Electromagnetic Compatibility Engineering*, Wiley, 2009 (Chapter 10 & Chapter 11: Small-Loop Radiation & Common-Mode Cable Radiation).

@@ -15,103 +15,125 @@ tags:
   - 共模扼流圈
   - X电容
   - Y电容
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # 传导EMI滤波器设计：共模/差模抑制
 
-> **难度**：🟡 中级 | **领域**：EMI滤波设计 | **阅读时间**：约 15 分钟
+一台带 $400\text{ kHz}$ 同步降压电源（Buck）与以太网/RS-485 通信接口的工业物联网网关，实验室功能测试一切正常，送进 EMC 暗室跑 **CISPR 32 Class B（$150\text{ kHz–}30\text{ MHz}$）传导发射摸底测试**时，频谱仪屏幕在 $400\text{ kHz} / 800\text{ kHz} / 1.2\text{ MHz}$ 处和 $12\text{–}25\text{ MHz}$ 处双双飙出红线 $+18\text{ dB}\mu\text{V}$。盲目在电源入口焊一大堆电容不仅常常纹丝不动，甚至还会把原本稳定的 DC-DC 环路诱发成自激振荡。
 
-## 日常类比
+传导干扰（Conducted EMI）的根源是两类物理传播路径完全不同的高频电流：**在电源正负线（L–N 或 $+24\text{ V}$–GND）间往返的差模（DM）噪声**，以及**在两条电源线上同向流动、经寄生电容与大地/机壳返回的共模（CM）噪声**。传导 EMI 滤波器设计的核心，是先分离判定超标频段属于 DM 还是 CM，再在**安规 Y 电容漏电流红线**与**开关电源输入阻抗稳定判据（Middlebrook 准则）**的双重硬约束下完成差/共模独立衰减网络定型。
 
-铁路旁公寓：货车轰鸣像差模（Differential Mode, DM）——沿电源线“线间”传；整楼共振像共模（Common Mode, CM）——对地同向耦合。滤波器像双层隔音窗 + 减震地基：X 电容/差模电感管线间，共模扼流圈（CMC）+ Y 电容管对地[1][2]。
+---
 
-## 摘要
+## 1. LISN 测试基准、CISPR 32 限值与 DM / CM 物理成因
 
-梳理传导发射测量（LISN）、CISPR 限值叙事、DM/CM 分型、单级/多级拓扑与安全约束（漏电流、X/Y 等级），以及布局与迭代调试。衰减与案例数字为示意量级，**以实测与认证实验室为准**[1][3]。
+认证测试时，被测设备（EUT）不能直接插墙上电网，必须通过**线路阻抗稳定网络（LISN, Line Impedance Stabilization Network，标准等效 $50\text{ }\Omega \parallel 50\text{ }\mu\text{H}$）**取电，保证 $150\text{ kHz–}30\text{ MHz}$ 内电网侧呈现稳定的 $50\text{ }\Omega$ 高频阻抗，并由接收机在 $50\text{ }\Omega$ 端口读取噪声电压 $V_{\text{dB}\mu\text{V}} = 20\log_{10}(V_{\text{rms}} / 1\text{ }\mu\text{V})$。消费与住宅级物联网设备须满足 **CISPR 32 Class B** 准峰值（QP）/平均值（AV）限值：
+- $0.15\text{–}0.5\text{ MHz}$：QP 从 $66$ 线性降至 $56\text{ dB}\mu\text{V}$（AV 严 $10\text{ dB}$：$56 \to 46\text{ dB}\mu\text{V}$）；
+- $0.5\text{–}5\text{ MHz}$：QP $56\text{ dB}\mu\text{V}$ / AV **$46\text{ dB}\mu\text{V}$**（最苛刻频段！）；
+- $5\text{–}30\text{ MHz}$：QP $60\text{ dB}\mu\text{V}$ / AV $50\text{ dB}\mu\text{V}$。
 
-## 1. 噪声源与测量
+### 差模（DM）与共模（CM）噪声的等效电路与快速分离诊断
 
-IoT 常见源：开关电源（SMPS）开关边沿、电机 PWM、高速数字同步开关噪声。LISN（Line Impedance Stabilization Network）提供稳定阻抗并把噪声耦合到接收机[1][4]。
+```text
+[差模 DM 噪声路径: 低频 150kHz~2MHz 常主导]        [共模 CM 噪声路径: 中高频 5MHz~30MHz 常主导]
+  L/+V ──( I_DM ──► )──► [ SMPS 脉动输入电流 ]       L/+V ──( I_CM ──► )──► [ 开关管 SW 节点 dv/dt ]
+  N/0V ◄─( ◄── I_DM )─── [ (Buck/Flyback)    ]       N/0V ──( I_CM ──► )──►   │
+  * 应对元件: 差模电感 L_DM + 跨线 X 电容 C_X         PE/机壳 ◄──( ◄── 2*I_CM )─┴─ C_par (散热片/变压器寄生电容)
+                                                     * 应对元件: 共模扼流圈 L_CM + 线对地 Y 电容 C_Y
+```
 
-消费级多媒体/IT 设备常对标 CISPR 32 Class B（住宅）叙事；Class A（工业）通常更松。限值随频段与检波器（准峰值/平均值）变化，设计以现行标准文本为准[1]。
+在实验室用高频电流探头分别卡住单线与双线即可 10 秒定位病灶：
+- 同时把 **L 和 N 两根线一起穿进电流探头**：差模电流一去一回磁场完美抵消，测出的是纯 **$2 I_{\text{CM}}$**；
+- 若单卡一根线测得的频谱远高于双线同卡，则该频点由**差模 $I_{\text{DM}}$ 主导**；反之两者几乎重叠，则由**共模 $I_{\text{CM}}$ 主导**！
 
-| 关注 | DM | CM |
-|------|----|----|
-| 电流路径 | L–N 线间 | L/N 同向经地返回 |
-| 典型来源 | 输入脉动、负载突变 | 开关节点对地寄生、变压器跨接电容 |
-| 主元件 | 差模电感 + X 电容 | CMC + Y 电容 |
+---
 
-## 2. 分型与滤波拓扑
+## 2. 共模扼流圈（CMC）、安规 X/Y 电容与漏电流安全硬红线
 
-调试可用电流探头加减、DM/CM 分离器或临时拔 Y 电容观察变化；“低频偏 DM、高频偏 CM”仅为经验，**必须实测确认**[2][5]。
+完整的单级 $\Pi$/L 型复合传导 EMI 滤波器将差模与共模抑制复用在极紧凑的拓扑中：
 
-截止频率示意：\(f_c \approx 1/(2\pi\sqrt{LC})\)。单级 L 型约 20 dB/decade 量级叙事，Pi/T 更陡；两级用于更大衰减需求，但体积、压降与成本上升[3][6]。
+```text
+电网 / 24V 入口                                               去往内部 DC-DC 开关电源
+ L / +V ──┬───────[ CMC 共模扼流圈 (双线同向绕制) ]───┬───[ L_DM ]──┬──► V_IN+
+          │       │  对 CM 磁通叠加: 高感抗 L_CM      │ (可用CMC    │
+        [ C_X1 ]  │  对 DM 磁通抵消: 仅剩漏感 L_leak  │  漏感替代) [ C_X2 ]
+          │       │                                  C_Y1           │
+ N / 0V ──┴───────[ ============================= ]───┼───┬─────────┴──► V_IN-
+                                                      │  C_Y2
+                                                      └───┴───► 机壳保护地 PE (经独立短粗过孔)
+```
 
-| 需求倾向 | 拓扑叙事 | 场景 |
-|----------|----------|------|
-| 中等衰减、成本敏感 | 单级 L / Pi | 消费 IoT |
-| 大衰减 | 两级 | 工业/严苛余量 |
-| DM 主导 | L + X | 开关电源输入 |
-| CM 主导 | CMC + Y | 电机/高速数字 |
+### 2.1 安规 Y 电容的工频触电漏电流上限公式
 
-## 3. 元件与安全
+跨接在火线/零线与机壳保护地（PE）之间的 **Y1/Y2 安规电容** 是压制 $5\text{–}30\text{ MHz}$ 共模噪声最有效的低阻旁路；但它直接把 $230\text{ V}_{\text{rms}} / 50\text{ Hz}$ 市电交流电耦合到用户可能触摸的金属机壳上！IEC 62368-1 对漏电流设定了绝对安规红线（无接地双绝缘 **Class II 设备 $\le 0.25\text{ mA}$**，手持接地 Class I $\le 0.75\text{ mA}$，固定接地 Class I $\le 3.5\text{ mA}$）。单线接地的工频漏电流为：
 
-CMC：共模磁通叠加、差模抵消（剩漏感可兼作差模）；看目标频段阻抗曲线，额定电流留裕量防饱和。X 电容跨 L–N（常用 X2 安全类）；Y 电容线–地，容值受漏电流上限约束（I/II 类设备不同）[3][7]。
+$$
+I_{\text{leak}} = 2\pi f_{\text{line}} \, V_{\text{line,rms}} \, C_Y
+$$
 
-| 约束 | 要点 |
-|------|------|
-| 漏电流 | \(I \propto fVC_Y\)，II 类更严 |
-| X/Y 等级 | 须安全认证件，禁普通电容替代 |
-| 放电 | 断电后电容残留电压需泄放路径 |
+**安全容值上限手算**：在最严苛电网过压 $V_{\text{line,rms}} = 264\text{ V}_{\text{rms}}$（$240\text{ V} + 10\%$）、$f_{\text{line}} = 60\text{ Hz}$ 下，对于不带地线的 Class II 消费级电源适配器（上限 $0.25\text{ mA}$，留 $20\%$ 安全裕量取 $0.20\text{ mA}$）：
 
-AC 入口常串保险丝、并 MOV（压敏）再进滤波器；额定与钳位按电网与浪涌规范选型[7][8]。
+$$
+C_{Y,\max} = \frac{0.20 \times 10^{-3}\text{ A}}{2\pi \times 60\text{ Hz} \times 264\text{ V}} \approx \mathbf{2.01\text{ nF}} \quad (\text{故 Class II 设备 Y 电容普遍封顶在 } 1.0\text{ nF–}2.2\text{ nF!})
+$$
 
-## 4. 布局与迭代
+且必须使用通过 UL/ENEC/CQC 认证的 **Y1/Y2 认证电容**（故障模式保证开路绝不短路触电）；跨接在 L–N 间的 **X2 安规电容**容量超过 $0.1\text{ }\mu\text{F}$ 时，必须在两端并联泄放电阻 $R_{\text{bleed}}$（保证拔掉插头 $1\text{ s}$ 内残余电压跌至 $< 60\text{ V}$ 安全电压，即 $\tau = R_{\text{bleed}} C_X \le 0.7\text{ s}$）。
 
-滤波器放电源入口；输入/输出隔离，避免耦合绕过；Y 电容接地短而多过孔。脏地/净地可单点或磁珠隔离，避免噪声电流灌入信号地[2][4]。
+---
 
-流程：裸机测 → 分型 → 针对性加件 → 再测 → 对照限值。一次堆满元件会掩盖因果；理论衰减远好于实测时先查布局耦合与 CMC 寄生电容[5][6]。
+## 3. 不跳步手算算例：$24\text{ V}$ Buck 网关差/共模滤波定型与 Middlebrook 稳定校验
 
-## 5. 局限、挑战与可改进方向
+**工程场景**：一台 $24\text{ V}_{\text{DC}}$、满载输入电流 $I_{\text{in}} = 1.5\text{ A}$（$P_{\text{in}} = 36\text{ W}$）的物联网边缘网关，内部 Buck 开关频率 $f_{\text{sw}} = 400\text{ kHz}$。裸板摸底测得 $400\text{ kHz}$ 基波差模传导超标 $+18\text{ dB}$，$15\text{ MHz}$ 共模传导超标 $+22\text{ dB}$。目标留出 $10\text{ dB}$ 量产余量，即要求 **$400\text{ kHz}$ 处差模衰减 $\ge 28\text{ dB}$**、**$15\text{ MHz}$ 处共模衰减 $\ge 32\text{ dB}$**。
 
-### 1. 盲目堆元件
+### 第 1 步：差模二级 LC 滤波器参数计算
+1. 二阶 LC 滤波器在远高于谐振频率 $f_{c,\text{DM}}$ 处的衰减为 $A_{\text{DM}}(f) \approx 40\log_{10}(f / f_{c,\text{DM}})$。要求在 $400\text{ kHz}$ 处提供 $\ge 28\text{ dB}$ 衰减（保守按 $32\text{ dB}$ 设计）：
 
-**局限**：未分 DM/CM 就加电容/电感，认证反复失败。
-**改进**：先分型再选型；记录每步频谱变化。
+    $$
+    f_{c,\text{DM}} \le \frac{400\text{ kHz}}{10^{32 / 40}} = \frac{400\text{ kHz}}{6.31} \approx \mathbf{63.4\text{ kHz}}
+    $$
 
-### 2. Y 电容与安规冲突
+2. 选用额定电流 $\ge 2.5\text{ A}$ 的共模扼流圈（例如 $L_{\text{CM}} = 2.2\text{ mH}$），若再串联一颗独立铁粉芯差模电感 $L_{\text{DM}} = 10\text{ }\mu\text{H}$，配低 ESR 差模电容 $C_X = 2.2\text{ }\mu\text{F}$（$50\text{ V}$ X7R 陶瓷，注意直流 $24\text{ V}$ 偏压降容后有效容值按 $C_{X,\text{eff}} \approx 1.2\text{ }\mu\text{F}$ 计！）：
 
-**局限**：为压 CM 加大 Y，漏电流超标或触电风险。
-**改进**：按设备类算上限；优先降源端 dv/dt、优化寄生与 CMC。
+    $$
+    f_{c,\text{DM}} = \frac{1}{2\pi \sqrt{L_{\text{DM}} C_{X,\text{eff}}}} = \frac{1}{2\pi \sqrt{10 \times 10^{-6} \times 1.2 \times 10^{-6}}} = \mathbf{45.9\text{ kHz}}
+    $$
 
-### 3. 高频旁路电感
+    验算 $400\text{ kHz}$ 处衰减：$40\log_{10}(400 / 45.9) = \mathbf{37.6\text{ dB}} > 28\text{ dB}$（完全达标！）。
 
-**局限**：CMC 绕组寄生电容使高频阻抗塌陷，>10 MHz 难压。
-**改进**：看阻抗–频率曲线；必要时多级、布局屏蔽或源端软开关。
+### 第 2 步：共模滤波验算（$L_{\text{CM}} = 2.2\text{ mH}$ + 两颗对机壳 $C_Y = 2.2\text{ nF}$）
+在共模等效电路中，两颗 $C_Y$ 并联（$C_{Y,\text{tot}} = 4.4\text{ nF}$），共模谐振拐点为：
 
-### 4. 布局绕过
+$$
+f_{c,\text{CM}} = \frac{1}{2\pi \sqrt{L_{\text{CM}} \cdot (2 C_Y)}} = \frac{1}{2\pi \sqrt{2.2 \times 10^{-3} \times 4.4 \times 10^{-9}}} = \mathbf{51.2\text{ kHz}}
+$$
 
-**局限**：滤波器居中、进出线平行，噪声耦合绕过滤波。
-**改进**：入口放置、隔离带、短接地；复测验证。
+（注：在 $15\text{ MHz}$ 高频处，受共模扼流圈绕组间寄生分布电容 $C_w \approx 5\text{ pF}$ 限制，理想感抗会进入自谐振下降区，但只要选用的铁氧体磁芯在该频段呈高损耗阻性阻抗 $|Z_{\text{CM}}(15\text{ MHz})| \ge 1.5\text{ k}\Omega$，配合 $4.4\text{ nF}$ 电容约 $2.4\text{ }\Omega$ 的低容抗，分压衰减仍可达 $20\log_{10}(1500 / 2.4) \approx \mathbf{55\text{ dB}}$！）。
 
-## 6. 实践要点
+### 第 3 步：必须校验的 **Middlebrook 输入阻抗稳定判据（防 LC 谐振引爆 DC-DC 振荡！）**
+由于恒功率闭环 DC-DC 开关电源在小信号低频段呈现**负输入阻抗**（输入电压跌落时为了维持恒定输出功率反而抽取更大输入电流）：
 
-1. 以 CISPR/产品标准限值为目标，预留数 dB 余量叙事，最终以实验室为准。
-2. X/Y 必须安全认证料号；BOM 替代要重做安规评估。
-3. DC 输入设备同样有传导路径，勿默认“无交流就无滤波”。
+$$
+|Z_{\text{in,Buck}}| = \frac{V_{\text{in,min}}^2}{P_{\text{in}} / \eta} = \frac{21.6^2}{36 / 0.90} = \frac{466.56}{40} = \mathbf{11.66\text{ }\Omega}
+$$
+
+而我们刚设计的无阻尼差模滤波器在谐振点 $45.9\text{ kHz}$ 处的特征阻抗为 $Z_0 = \sqrt{L_{\text{DM}} / C_{X,\text{eff}}} = \sqrt{10 / 1.2} = 2.89\text{ }\Omega$。若陶瓷电容 ESR 仅 $20\text{ m}\Omega$，品质因数 $Q = Z_0 / \mathrm{ESR}$ 高达 $144$，谐振峰处滤波器输出阻抗飙升至 $|Z_{\text{out,peak}}| = Q \cdot Z_0 \approx \mathbf{416\text{ }\Omega} \gg 11.66\text{ }\Omega$！这会彻底违反 Middlebrook 稳定条件 **$|Z_{\text{out,filter}}(f)| \ll |Z_{\text{in,Buck}}|$**，导致电源通电瞬间剧烈啸叫振荡！
+- **标准阻尼解法**：在 $C_X$ 两端并联一节 **$R_d\text{–}C_d$ 阻尼支路**（取 $C_d \ge 4 \, C_{X,\text{eff}} = 4.7\text{ }\mu\text{F}$ 电解或陶瓷电容，串联阻尼电阻 $R_d \approx Z_0 = \mathbf{2.7\text{–}3.3\text{ }\Omega}$），把谐振峰阻抗死死压平在 $< 3.5\text{ }\Omega \ll 11.66\text{ }\Omega$，彻底根除振荡隐患。
+
+---
+
+## 4. PCB 版图决定成败：三大让完美理论失效的物理串扰
+
+在 $10\text{–}30\text{ MHz}$ 频段，**超过 70% 的整改失败不是元件算错了，而是高频噪声直接通过空间近场磁耦合与地弹绕过了 EMI 滤波器**：
+1. **输入/输出走线并行挨在一起（空间越狱）**：滤波器的“脏侧（连接外部线束）”与“净侧（去往 DC-DC）”必须严格一字排开紧贴电源插座布局，中间留出 $\ge 3\text{ mm}$ 禁布隔离带；绝不可把 $L_{\text{DM}}$ 和高 $dv/dt$ 的 Buck 电感背靠背紧挨放置，否则两颗电感直接变成空气芯变压器，把噪声隔空耦合回电源线！
+2. **共模电感下方铺设完整地铜皮**：如果在 CMC 正下方保留大面积连续铜皮，脏侧与净侧绕组会通过铜皮寄生电容直接形成旁路短接，令 $15\text{ MHz}$ 以上的共模抑制暴跌 $20\text{ dB}$。**共模扼流圈本体正下方所有板层必须掏空挖铜（Keep-Out）**。
+3. **Y 电容接地引线细长引入寄生电感**：一根仅 $10\text{ mm}$ 长的细接地走线就有约 $10\text{ nH}$ 寄生电感，在 $30\text{ MHz}$ 下感抗高达 $1.9\text{ }\Omega$，并与 $2.2\text{ nF}$ Y 电容在 $34\text{ MHz}$ 发生串联自谐振失效！Y 电容接地焊盘必须直接打双过孔就近落入低阻抗机壳接地点（金属螺钉孔）。
+
+---
 
 ## 参考文献
 
-[1] CISPR 32, Electromagnetic compatibility of multimedia equipment — Emission requirements.
-[2] Ott H. W., *Electromagnetic Compatibility Engineering*, Wiley.
-[3] Würth Elektronik, EMI filter design application notes for power supplies.
-[4] Schaffner / filter vendors, Conducted EMI filter design for SMPS application notes.
-[5] Texas Instruments, Common-mode filter design guides (e.g. SNVA-class notes).
-[6] IEC / CISPR LISN and conducted emission measurement practice guides.
-[7] IEC 60950/62368-class leakage current and Y-capacitor safety discussions.
-[8] MOV and fuse coordination application notes for AC inlet protection.
-[9] CMC impedance vs frequency and saturation guidance (magnetics vendors).
-[10] PCB layout for EMI filters: input/output isolation best practices.
-[11] DM/CM separator and current-probe diagnostic methods (EMC lab notes).
+1. CISPR 32:2015 / EN 55032. *Electromagnetic Compatibility of Multimedia Equipment — Emission Requirements*. International Electrotechnical Commission.
+2. Ott, H. W. (2009). *Electromagnetic Compatibility Engineering* (Chapter 13: Switch-Mode Power Supplies & Chapter 15: Power-Line Filters). Wiley.
+3. Middlebrook, R. D. (1976). *Input Filter Considerations in Design and Application of Switching Regulators*. IEEE Industry Applications Society Annual Meeting (IAS), pp. 366–382.
+4. Würth Elektronik. (2018). *ANP028: EMI Filter Design Guide for Power Supplies* & *Trilogy of Magnetics*.
+5. Hegarty, T. / Texas Instruments. (2018). *SNVA810: An Engineer's Guide to Designing Conducted EMI Filters for DC/DC Converters*. Application Report.

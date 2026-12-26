@@ -16,166 +16,148 @@ tags:
   - Matter
   - DODAG
   - IEEE 802.15.4
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # IPv6/6LoWPAN/RPL：物联网 IP 化协议栈
 
-> **难度**：🟡 中级 | **领域**：低功耗 IP 网络 | **阅读时间**：约 26 分钟
+## 1. 物理帧长硬冲突：127 字节无线短帧装不下 1280 字节 IPv6 MTU
 
-## 日常类比
+让低功耗无线传感节点直接拥有端到端 IPv6 地址，可以彻底摆脱私有现场总线网关的协议割裂（这也是智能家居 Matter over Thread 与工业智能电网 Wi-SUN 的共同技术路线）。但在把标准 IPv6 架到 **IEEE 802.15.4**（2.4 GHz 速率 $250\text{ kbps}$）物理层之上时，首先撞上一道硬算术墙：
 
-把每台物联网（Internet of Things, IoT）设备当成一户人家，互联网协议（Internet Protocol, IP）地址就是门牌号。互联网协议第四版（IPv4）门牌不够，靠网络地址转换（Network Address Translation, NAT）凑合，邻居直访变难。互联网协议第六版（IPv6）门牌近乎用不完，但“门牌牌匾”（40 字节报头）对 IEEE 802.15.4 这种“窄门”（最大帧约 127 字节）太宽——需要 6LoWPAN 把牌匾压薄，再用 RPL 在易丢包的小路上指路[1][2][3]。
+1. **MTU 差了整整 10 倍**：IPv6 规范（RFC 8200）强制要求下层链路最小支持 **1280 B MTU**；而 IEEE 802.15.4 物理层 PSDU 最大长度仅有 **127 B**。
+2. **报头挤占殆尽有效净荷**：拆开一帧开启链路层安全的 802.15.4 单播帧（64-bit 扩展 MAC 地址 + AES-CCM*-128 加密与 16 B MIC 校验）：
 
-## 摘要
+    $$127\text{ B (PHY)} - 2\text{ B (FCS)} - 23\text{ B (MAC Hdr)} - 21\text{ B (Link Security)} = \mathbf{81\text{ B}}$$
 
-说明 IPv6 在受限无线上的适配：6LoWPAN 头部压缩与分片、RPL 的 DODAG 与目标函数、Thread/Matter 工程化打包，以及互操作与安全现实。压缩率、收敛时间等为 RFC 机制与实验量级，**随拓扑与实现变化**[2][9]。
+    留给网络层以上的空间只剩 **81 B**！如果直接放进未压缩的 **40 B IPv6 基本头 + 8 B UDP 头（共 48 B）**，协议头瞬间吞掉 **59.3%** 的可用帧空间，应用层连一条 36 B 的带签名传感器报文都要被迫跨帧分片。
+3. **有损多跳拓扑的路由难题**：低功耗有损网络（LLN）节点通信半径仅数十米，需多跳网格中继；链路误包率随环境实时剧变，传统基于周期全网洪泛的路由协议会迅速榨干终端电池。
 
-## 1 为何需要适配层
+为此，IETF 6LoWPAN 与 ROLL 工作组构建了两层关键机制：**位于数据链路层与 IPv6 之间的 6LoWPAN 适配层（RFC 4944 / RFC 6282）负责报头极限无损压缩与帧分片**；**位于网络层的 RPL（RFC 6550）负责在有损网格中按链路质量动态维护有向无环图（DODAG）路由**。
 
-802.15.4 有效载荷常仅约数十～百字节量级；裸 IPv6（40B）+ 用户数据报协议（User Datagram Protocol, UDP，8B）占比过高。6LoWPAN 负责压缩/分片/网状头；RPL 为低功耗有损网络（Low-Power and Lossy Network, LLN）提供 IPv6 路由[1][3][8]。
+---
 
-## 2 IPv6 对 IoT 有用的能力
+## 2. 6LoWPAN 适配层：IPHC/NHC 如何把 48 B 报头压到 6 字节？
 
-| 能力 | 作用 | 受限设备现实 |
-|------|------|--------------|
-| SLAAC（RFC 4862） | 无状态自动配置，利规模部署 | 仍需可靠路由器通告 |
-| 端到端地址 | 减少 NAT 穿透负担 | 防火墙与隐私策略仍在 |
-| IPsec 框架 | 规范要求支持 | 现场多用 DTLS/OSCORE 等更轻方案 |
-| 固定基本头 | 简化转发逻辑 | 仍需 6LoWPAN 才能塞进短帧 |
+### 2.1 LOWPAN_IPHC（RFC 6282）与 UDP NHC 逐位映射机制
 
-## 3 6LoWPAN
+RFC 6282 的压缩核心思想是**消除跨层冗余与利用高频默认常量**：例如 IPv6 `Version` 永远是 `6`；`Payload Length` 可直接由 802.15.4 MAC 帧总长度反推；而链路本地地址（`fe80::/64`）或基于 SLAAC 生成的 64-bit 接口标识符（IID），本来就已经写在紧贴着的外层 802.15.4 MAC 源/目的地址里，完全可以 **0 字节省略（Elided）**！
 
-### 3.1 头部压缩（RFC 6282）
+```text
+[LOWPAN_IPHC 基础 2 字节控制头 (Dispatch = 011b)]
+  0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
++---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+| 0 | 1 | 1 |   TF  |NH | HLIM  |CID|SAC|  SAM  | M |DAC|  DAM  |
++---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+  │           │       │     │     │   │     │     │   │     └── 目的地址压缩模式 (11b=全省略由MAC推导)
+  │           │       │     │     │   │     │     │   └──────── 目的地址是否基于上下文前缀 (Context)
+  │           │       │     │     │   │     │     └──────────── 是否为多播目的地址 (0=单播)
+  │           │       │     │     │   │     └────────────────── 源地址压缩模式 (11b=全省略由MAC推导)
+  │           │       │     │     │   └──────────────────────── 源地址无状态(0:fe80::) 还是有状态上下文(1)
+  │           │       │     │     └──────────────────────────── 是否追加 1B 上下文标识符扩展 (CID)
+  │           │       │     └────────────────────────────────── Hop Limit: 01=1, 10=64, 11=255 (0字节内联!)
+  │           │       └──────────────────────────────────────── Next Header: 1=紧跟 LOWPAN_NHC 压缩传输层头
+  │           └──────────────────────────────────────────────── Traffic Class & Flow Label: 11b=全为0，0字节!
+  └──────────────────────────────────────────────────────────── IPHC 固定分派码 011b
 
-IPHC 利用链路地址与上下文推断字段：
+[紧随其后的 LOWPAN_NHC UDP 压缩头 (前5位固定 11110b)]
++---+---+---+---+---+---+---+---+-------------------------------+-------------------+
+| 1 | 1 | 1 | 1 | 0 | C |   P   | 压缩后源/目的端口 (1B ~ 4B)   | UDP Checksum (2B) |
++---+---+---+---+---+---+---+---+-------------------------------+-------------------+
+                      │     └── P=11b: 若双端端口均在 61616..61631 (0xF0B0..0xF0BF), 压成 4b+4b = 1 字节!
+                      └──────── C=0: 保留 2B UDP 校验和 (IPv6 强制完整性保护，通常不省)
+```
 
-| IPv6 字段 | 原始（B） | 压缩后（量级） | 思路 |
-|-----------|----------|----------------|------|
-| 版本/TC/Flow | 4 | 0–1 | 常为 0 可省 |
-| Payload Length | 2 | 0 | 由链路帧长推导 |
-| Next Header | 1 | 0–1 | 常见协议编码 |
-| Hop Limit | 1 | 0–1 | 常见值短码 |
-| 源/目的地址 | 16+16 | 0–8 各 | 链路地址/上下文 |
+### 2.2 压缩账本逐字节手算对照
 
-最好情况下 IPv6+UDP 可从 48B 压到约数字节量级；跨子网、带 RPL Hop-by-Hop 时压缩收益下降[2]。
+我们精确核对从 **48 B（40 B IPv6 + 8 B UDP）** 到不同路由场景下的压缩后字节数：
 
-### 3.2 分片与网状头
+| 通信场景 | IPv6 压缩后字节拆解 | UDP NHC 字节拆解 | 总报头大小（原 48 B） | 节省比例 |
+|----------|---------------------|------------------|-----------------------|----------|
+| **场景 A：单跳链路本地通信**（`fe80::IID` 均由 64b MAC 推导，`HopLimit=64`，`TC/FL=0`，端口 `61616=0xF0B0`） | `IPHC` 基础头 **2 B**（地址 0 B，长度 0 B，HLIM 0 B） | `NHC` 控制 **1 B** + 双 4-bit 端口 **1 B** + 校验和 **2 B** = **4 B** | **$2 + 4 = 6\text{ B}$** | **87.5%** |
+| **场景 B：全网可路由全局单播地址**（共享同一 6LoWPAN Context 0 前缀 `2001:db8:1::/64`，源 IID 由 MAC 推导，目的节点用 16-bit 短地址内联，标准 CoAP 端口 `5683`） | `IPHC` **2 B** + 目的 16b 短地址 **2 B** = **4 B**（默认 Context 0 可省 CID 字节） | `NHC` 控制 **1 B** + 双 16-bit 端口 **4 B** + 校验和 **2 B** = **7 B** | **$4 + 7 = 11\text{ B}$** | **77.1%** |
+| **场景 C：跨外网访问任意公网云主机**（源全局前缀用 Context 压缩 + MAC 推导 IID = 0 B；公网目的 IPv6 无上下文需完整内联 **16 B**，并附带 RPL Hop-by-Hop Option **6 B**） | `IPHC` **2 B** + 公网目的 IP **16 B** + RPL HBH **6 B** = **24 B** | `NHC` + 标准双端口 + 校验和 = **7 B** | **$24 + 7 = 31\text{ B}$** | **35.4%** |
 
-超 MTU 时按 Datagram Tag/Offset 分片；一片丢失会导致整包失败，高丢包链路很伤。业界在推进片段恢复类机制以降低重传整包成本——以当时 IETF 文档状态为准[1]。Mesh Header 允许在 802.15.4 网格多跳转发时减轻每跳完整 IPv6 路由负担。
+### 2.3 分片传输（FRAG1 / FRAGN）与丢包指数放大陷阱
 
-## 4 RPL（RFC 6550）
+一旦压缩后的 IPv6 包加上应用层载荷超过 802.15.4 单帧剩余的 $\sim 81\text{ B}$，RFC 4944 就会把数据报切为首片 `FRAG1`（含 4 B 分片头：`11000` + 11-bit `datagram_size` + 16-bit `datagram_tag`）和后续片 `FRAGN`（含 5 B 分片头，多 1 B 以 8 字节为单位的 `datagram_offset`）。
 
-### 4.1 DODAG 与控制消息
+**为什么工程上极力避免触发 6LoWPAN 分片？** 因为经典 RFC 4944 分片**没有单分片选择性重传机制**——只要丢失其中任意 1 片，接收端重组超时（最长 60 秒占着宝贵的重组 RAM 槽位！）就会丢弃整个 IPv6 包！
+设一个 $500\text{ B}$ 的 DTLS 证书握手包被切成 $k = 7$ 个 802.15.4 分片，经过 $H = 3$ 跳到达边界路由器，若每跳单帧残余丢包率（MAC 重传后）为 $p = 5\%$：
+- 单片跨越 3 跳存活概率为 $(1 - 0.05)^3 = 0.8574$；
+- 全部 7 片一齐成功到达并重组的整包投递成功率骤跌至：
 
-面向目的地的有向无环图（Destination Oriented Directed Acyclic Graph, DODAG）以边界路由器为根。
+    $$\text{PDR}_{\text{reasm}} = \big[(1 - p)^H\big]^k = (0.8574)^7 \approx \mathbf{34.1\%}$$
 
-| 消息 | 作用 |
-|------|------|
-| DIO | 根/父广播 DODAG 信息与 Rank |
-| DIS | 新节点请求快速发现 |
-| DAO | 子节点通告可达，支撑下行 |
+超过 **65.9% 的整包失败率**会触发上层超时整包重发，瞬间引发信道死锁（为此 IETF 后续补充了 RFC 8930 虚拟重组转发与 RFC 8931 选择性分片恢复 SFR，但最稳健的防线仍是在应用层用 CoAP `Block` 控制单包不超 64 B）。
 
-### 4.2 目标函数
+---
 
-| 目标函数 | 优化 | 优点 | 代价 |
-|----------|------|------|------|
-| OF0 | 跳数 | 简单、收敛快 | 忽略链路质量 |
-| MRHOF（ETX） | 期望传输次数 | 更可靠路径 | 未必能量均衡 |
-| 自定义（能量/混合） | 寿命或多目标 | 可贴场景 | 实现与互通难 |
+## 3. RPL 低功耗有损网络路由（RFC 6550）与 MRHOF/ETX 算例
 
-ETX≈1 表示近乎一次成功；ETX 升高表示链路差。迟滞避免父节点抖动[4][5]。
+### 3.1 DODAG 构建、Trickle 抑制与三类 ICMPv6 控制消息
 
-### 4.3 Storing vs Non-Storing
+RPL 将多跳传感网组织成以**边界路由器（6LBR）为根节点（Root）**的**面向目的地有向无环图（DODAG）**：
 
-| 模式 | 路由表位置 | 下行路径 | 内存 |
-|------|------------|----------|------|
-| Storing | 中间节点也存 | 可较直接 | 高 |
-| Non-Storing | 主要在根 | 源路由经根 | 叶节点省内存 |
+```text
+                [ 6LBR 边界路由器 (Root, Rank = 256) ]
+                     /                         \
+      ETX = 1.10    /  DIO 向下广播 Rank         \  ETX = 1.50
+                   v                             v
+         [ 路由节点 A (Rank = 396) ]     [ 路由节点 B (Rank = 448) ]
+                   \                             /
+      ETX = 1.25    \   DAO 向上汇报子孙可达    /  ETX = 1.05
+                     \                         /
+                  [ 叶节点 C: 候选父集 {A, B}, 选最优父节点 ]
+```
 
-混模互通是已知痛点[10]。Thread 等工程配置常固定 Non-Storing 等参数以换互操作[6]。
+- **`DIO`（DODAG Information Object）**：自顶向下由 Trickle 定时器控制广播，携带 `RPLInstanceID`、`DODAGID`、`Version`、目标函数代码及发送者自身的 **`Rank`（离根的逻辑单调递增距离，严格防止路由环路）**。拓扑稳定期 Trickle 发送周期从 $I_{\min}$（如 $8\text{ ms}\sim 1\text{ s}$）倍增至 $I_{\max}$（数十分钟），将稳态控制开销压至接近零；一旦检测到环路或新节点发出 **`DIS`（Solicitation）**，Trickle 立即重置回 $I_{\min}$ 快速修复。
+- **`DAO`（Destination Advertisement Object）**：子节点向上汇报自身前缀以建立**下行路由**，分两种互斥模式：
+    1. **Storing Mode（存储模式）**：每个中间路由器都在 RAM 中维护整棵子树的下行路由表——点到点转发路径更短，但靠近根部的一跳主干节点容易因设备规模增长而爆掉几 KB 的路由表内存；
+    2. **Non-Storing Mode（非存储模式）**：所有中间节点**零下行路由表（$\mathcal{O}(1)$ 内存）**，DAO 直达 6LBR 根部汇总出全网拓扑树；下行发包时由 6LBR 在 IPv6 扩展头中压入 **SRH（Source Routing Header，源路由头）** 逐跳指路——代价是树越深，下行源路由报头越长，越容易撑爆 81 B 帧上限触发分片。
 
-## 5 Thread 与 Matter
+### 3.2 MRHOF（RFC 6719）与 ETX 路径代价及迟滞防抖手算
 
-Thread ≈ 802.15.4 + 6LoWPAN + RPL（工程参数）+ MLE + UDP/CoAP/DTLS。Matter 应用层可跑在 Thread 或 Wi-Fi：低功耗件走 Thread，高带宽件走 Wi-Fi；Border Router 提供 IPv6 桥接[6][7]。
+如果只按最少跳数选路（OF0），节点极易挑中距离最远、处于通信边缘（高丢包）的一跳长链路。生产中最常用的是基于 **ETX（Expected Transmission Count，期望传输次数）** 的 **MRHOF（带迟滞的最小秩目标函数，RFC 6719）**：
 
-| 特性 | 量级/说明（示意） |
-|------|-------------------|
-| 路由器规模 | 约数百路由器量级上限叙事（以规范/认证为准） |
-| 空口速率 | 802.15.4 常见 250 kbps 量级 |
-| 多跳延迟 | 数十～百 ms 量级视跳数与负载 |
-| 安全 | 强制网络密钥与设备凭证等（相对裸 RPL） |
+设单跳前向投递率为 $d_f$、反向确认成功率为 $d_r$，则单跳一次成功拿到 MAC ACK 的期望发包次数 $\text{ETX} = \frac{1}{d_f \cdot d_r} \ge 1.0$。在 RFC 6550/6719 定点整数表示中，基准步长取 `MinHopRankIncrease = 128`（即理想无损单跳 $\text{ETX}=1.0$ 对应增量 $128$，根初始 $\text{Rank}(\text{Root}) = 256$），节点 $N$ 经候选父节点 $P$ 的路径秩计算式为：
 
-## 6 性能与协议对比（量级）
+$$\text{Rank}(N \mid P) = \text{Rank}(P) + \lfloor 128 \times \text{ETX}(N, P) \rfloor$$
 
-| 场景 | 压缩后 IPv6+UDP（量级） |
-|------|-------------------------|
-| 同子网 | 约数～十余 B |
-| 全局地址跨子网 | 更高（上下文不足） |
-| 含 RPL 扩展 | 再抬升 |
+**手算选父与迟滞（Hysteresis）防抖推演**：
+设上图叶节点 $C$ 当前绑定首选父节点 $A$，收到 $A$ 与 $B$ 的 `DIO` 及实测链路质量如下：
+- 经父节点 $A$：$\text{Rank}(A) = 396$，当前 $C \leftrightarrow A$ 实测 $\text{ETX}(C, A) = 1.25$：
 
-| 协议 | IPv6 | 多跳自愈 | 备注 |
-|------|------|----------|------|
-| RPL | 原生 | DODAG 修复 | IETF LLN 标准 |
-| AODV 等 | 需适配 | 路由发现 | 控制开销模式不同 |
-| Thread | 原生 | 有 | RPL 工程化 + 认证 |
-| 专有 WSN | 常无 | 视实现 | 难进全球 IP |
+    $$\text{PathCost}(C \to A) = 396 + \lfloor 128 \times 1.25 \rfloor = 396 + 160 = \mathbf{556}$$
 
-Trickle 使稳定期 DIO 变稀，控制开销下降；故障时加密发送以加快收敛[3][9]。
+- 经邻居节点 $B$：$\text{Rank}(B) = 448$，当前 $C \leftrightarrow B$ 距离极近，实测 $\text{ETX}(C, B) = 1.05$：
 
-## 7 部署现实
+    $$\text{PathCost}(C \to B) = 448 + \lfloor 128 \times 1.05 \rfloor = 448 + 134 = \mathbf{582}$$
 
-- **实现碎片**：Contiki-NG、Zephyr、RIOT、OpenThread 互通不完美；OF/模式不一致即“同叫 RPL、难组网”。
-- **规模**：单 DODAG 过大时延迟与控制开销上升；可多根/多实例分区（工程权衡）。
-- **安全**：规范有安全模式，许多实验栈默认不安全；版本号攻击、黑洞等需认证与监控。Thread 强制安全栈是重要差异[3][6]。
+由于 $556 < 582$，$C$ 保持 $A$ 为首选父节点。
 
-## 8 局限、挑战与可改进方向
+紧接着，有人走过遮挡了 $C \leftrightarrow A$ 链路，使 $\text{ETX}(C, A)$ 短暂劣化至 $1.50$，此时：
+- 新代价 $\text{PathCost}'(C \to A) = 396 + \lfloor 128 \times 1.50 \rfloor = 396 + 192 = \mathbf{588} > \text{PathCost}(C \to B) = 582$。
+- **$C$ 会立刻切向 $B$ 吗？不会！** MRHOF 规定了迟滞阈值 `PARENT_SWITCH_THRESHOLD = 192`（即 $1.5 \times 128$）：只有当新候选父节点比当前首选父节点的路径代价至少小 `192` 时才触发切换：
 
-### 1. 分片在高丢包下脆弱
+    $$\text{PathCost}'(C \to A) - \text{PathCost}(C \to B) = 588 - 582 = 6 < 192$$
 
-**局限**：多片报文任一片丢失即整包失败，能量与时延双杀。
-**改进**：应用层控制报文尺寸；启用/跟踪片段恢复；能走上下文压缩就避免分片[1][2]。
+因此 $C$ 按兵不动，成功过滤掉人员走动造成的瞬态多径阴影抖动，避免了无谓的 `DAO` 更新风暴；只有当 $C \leftrightarrow A$ 持续恶化至 $\text{ETX} > 2.95$（代价差超过 $192$）时才真正执行父节点切换。
 
-### 2. RPL 目标函数与互通
+---
 
-**局限**：自定义 OF 优化单网，却破坏多厂商组网；Storing/Non-Storing 混部有病理行为[10]。
-**改进**：园区/家居优先 Thread 认证配置；自研网固定一种模式与 OF，并做互通测试矩阵。
+## 4. 工程化收敛与失效边界：裸 RPL vs Thread / Wi-SUN
 
-### 3. 安全默认值过弱
+1. **Storing 与 Non-Storing 混网路由黑洞**：RFC 6550 留下大量可选参数组合，若同一 DODAG 内混入了 Storing 与 Non-Storing 固件节点，下行报文会在模式交界处直接因为缺路由表且无源路由头而静默黑洞丢弃；不同开源栈（Contiki-NG、Zephyr、RIOT）若 OF 参数不对齐也无法互通。
+2. **Thread 对裸协议栈的工程收敛**：智能家居 **Thread（支撑 Matter）** 保留了 `IEEE 802.15.4 + 6LoWPAN IPHC + UDP`，但在路由层果断弃用了复杂的通用 RPL，改用针对最多 32 台活跃路由器紧耦合定制的距离矢量协议（MLE + 类 RIPng 链路代价同步）并**强制全网开启链路层与入网 Commissioning 加密**，换取了跨厂商开箱认证互操作；而大规模公用事业抄表（数千节点长距离多跳）则由 **Wi-SUN FAN** 采用严格 Profile 化的 `6LoWPAN + RPL Non-Storing + 802.15.4g/e TSCH 跳频` 规模落地。
+3. **非对称链路与 LPWAN 错配边界**：6LoWPAN + RPL 依赖双向链路 ACK 测算 ETX 且支持百字节帧；在单包仅十几字节、严格占空比限制的星型 **LoRaWAN** 上绝不能生搬 6LoWPAN/RPL，必须换用 **SCHC（Static Context Header Compression，RFC 8724）** 靠预置静态规则表把 IPv6/UDP/CoAP 头压成 1~2 字节 Rule ID。
 
-**局限**：实验室 RPL 常明文；恶意 Rank/版本号可搅动全网。
-**改进**：预共享或认证模式；边界路由监控异常 DIO；生产优先 Thread/Wi-SUN 等有密钥管理的 Profile[6][9]。
-
-### 4. 与 LPWAN 的错配
-
-**局限**：经典 6LoWPAN 面向 802.15.4；LoRaWAN 等更适合 SCHC 静态上下文压缩。
-**改进**：按链路选 6LoWPAN vs SCHC；不要把 Thread 经验直接套到运营商 LPWAN[8]。
-
-## 9 总结
-
-6LoWPAN 解决“IPv6 塞进短帧”，RPL 解决“有损多跳怎么走”，Thread/Matter 把二者做成可认证产品路径。开发者需掌握压缩与 DODAG 机制，再用认证栈规避裸协议的互通与安全坑。
+---
 
 ## 参考文献
 
-[1] N. Kushalnagar et al., "6LoWPANs: Overview, Assumptions, Problem Statement, and Goals," RFC 4919, IETF, 2007.
-
-[2] J. Hui and P. Thubert, "Compression Format for IPv6 Datagrams over IEEE 802.15.4-Based Networks," RFC 6282, IETF, 2011.
-
-[3] T. Winter et al., "RPL: IPv6 Routing Protocol for Low-Power and Lossy Networks," RFC 6550, IETF, 2012.
-
-[4] P. Thubert, "Objective Function Zero for RPL," RFC 6552, IETF, 2012.
-
-[5] O. Gnawali and P. Levis, "The Minimum Rank with Hysteresis Objective Function," RFC 6719, IETF, 2012.
-
-[6] Thread Group, "Thread Specification," Thread Group, 2023–2024.
-
-[7] Connectivity Standards Alliance, "Matter Specification," CSA, 2024.
-
-[8] C. Bormann et al., "Terminology for Constrained-Node Networks," RFC 7228, IETF, 2014.
-
-[9] T. Watteyne et al., "Industrial IEEE 802.15.4e Networks: Performance and Trade-offs," IEEE ICC, 2015.
-
-[10] H. Kim et al., "RPL Routing Pathology in a Network with a Mix of Storing and Non-Storing Modes," IETF Internet-Draft, 2024.
-
-[11] IETF 6lo Working Group, "IPv6 over Low Power WPAN documents," https://datatracker.ietf.org/wg/6lo/
+[1] J. Hui and P. Thubert, "Compression Format for IPv6 Datagrams over IEEE 802.15.4-Based Networks," IETF RFC 6282, Sep. 2011.  
+[2] G. Montenegro, N. Kushalnagar, J. Hui, and D. Culler, "Transmission of IPv6 Packets over IEEE 802.15.4 Networks," IETF RFC 4944, Sep. 2007.  
+[3] T. Winter et al., "RPL: IPv6 Routing Protocol for Low-Power and Lossy Networks," IETF RFC 6550, Mar. 2012.  
+[4] O. Gnawali and P. Levis, "The Minimum Rank with Hysteresis Objective Function," IETF RFC 6719, Sep. 2012.  
+[5] P. Thubert, Ed., "An Architecture for IPv6 over the TSCH Mode of IEEE 802.15.4," IETF RFC 9030, May 2021; "6LoWPAN Selective Fragment Recovery," IETF RFC 8931, Nov. 2020.  
+[6] A. Minaburo, L. Toutain, C. Gomez, D. Barthel, and J. C. Zuniga, "SCHC: Generic Framework for Static Context Header Compression and Fragmentation," IETF RFC 8724, Apr. 2020.  
+[7] Thread Group, "Thread 1.3.0 / 1.4 Specification," Technical Specification, 2023–2024.

@@ -17,90 +17,118 @@ tags:
   - 可见光
   - IEEE 802.11bb
   - 混合RF
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 光无线通信OWC在IoT中的应用场景
 
-> **难度**：🔴 高级 | **领域**：光通信 | **阅读时间**：约 18 分钟
+在医院 3.0T 核磁共振（MRI）屏蔽机房、特高压直流换流阀厅、航空电子舱以及石化防爆车间中，传统 2.4 GHz / Sub-GHz 射频（RF）连接面临两难死局：要么射频发射产生的交变电磁场直接耦合进高灵敏度医疗线圈或引爆合规红线，要么现场数千安培晶闸管开关与变频电弧辐射的宽带强电磁脉冲（EMI）把射频接收前端彻底阻塞。
 
-## 日常类比
+光无线通信（Optical Wireless Communication, OWC）将载波直接上移至 $300\text{ GHz}\sim 1500\text{ THz}$ 的光学波段——涵盖近红外（IR）、可见光（VLC/LiFi）与日盲紫外（UV-C），以发光二极管（LED）或垂直腔面发射激光器（VCSEL）替代射频功放，以光电二极管（PD）替代金属天线 [1, 2]。由于光子与射频电路不存在电磁感应耦合且完全无法穿透不透明墙体，OWC 天然具备**绝对抗射频电磁干扰、无需频谱牌照以及房间级物理防窃听边界**，但必须直面**强度调制平方律衰减、强环境太阳光散粒噪声饱和以及视距（LOS）硬遮挡**三大物理约束（点对点红外与室内定位专篇参见 [红外通信 IrDA](infrared-communication-irda-iot.md) 与 [可见光室内定位](visible-light-communication-lifi.md)）。
 
-台灯以人眼不可见的高速闪烁传数据：亮≈1、暗≈0。光无线通信（Optical Wireless Communication, OWC）把照明或红外光源当发射机，光电探测器当接收机。像“只在本房间能听见的对讲”——光不穿墙，天然隔离，也易被人体/家具挡住[1][2]。
+---
 
-## 摘要
+## 1. 红外 / 可见光 / 紫外三谱系与 IM/DD 物理链路
 
-OWC 覆盖可见光通信（Visible Light Communication, VLC）、LiFi、红外与紫外。相对射频（Radio Frequency, RF）：无电磁干扰、免许可光频谱、房间级物理隔离。代价是视距（Line of Sight, LOS）依赖与环境光干扰。医院 MRI、防爆车间等 RF 受限场景价值最高；实用部署多为 OWC+RF 混合[3][5]。
+物联网低成本光收发机不具备光纤相干通信所需的窄线宽外差本振激光器，统一采用**强度调制 / 直接检测（Intensity Modulation / Direct Detection, IM/DD）** 架构：发送端调制瞬时辐射光功率 $P_{\text{opt,TX}}(t) \ge 0$（实数且非负！），接收端光电二极管直接将入射光子通量线性转换为光电流 $I_{\text{PD}}(t)$。
 
-## 1. 技术分类
+```text
+ [基带数字调制] ──► 加直流偏置 I_DC 保证非负 ──► LED / VCSEL 驱动器 (斜率效率 η_EO, 带宽 f_3dB)
+ (OOK/VPPM/DCO-OFDM)                                        │
+                                                            ▼ 瞬时发射光功率 P_opt,TX(t) [单位: W]
+                                              [自由空间朗伯光信道 H_DC(0)] ◄── 太阳/灯具背景光 P_bg
+                                                            │
+                                                            ▼ 光学带通滤光片 T_s(ψ) + 半球聚光镜 g(ψ)
+ [时钟恢复与判决] ◄── 隔直电容 + 均衡 ◄── 跨阻放大器 TIA (热噪声 i_th) ◄── PIN/APD 光电二极管 (响应度 R_λ, 散粒噪声 i_shot)
+```
 
-| 类型 | 波长/要点 | 标准化倾向 | IoT 角色 |
-|------|-----------|------------|----------|
-| VLC | 约 380–780 nm，照明兼下行 | IEEE 802.15.7 等 | 定位、下行广播 |
-| LiFi | 网络化双向 VLC | IEEE 802.11bb | 室内接入 |
-| 红外 | 约 850/1550 nm 常见 | IrDA 等历史生态 | 上行、工业短距 |
-| 紫外 UV-C | 强散射、可 NLOS | 研究/专用 | 户外短距，需眼/肤安全约束 |
+### 1.1 OWC 三大光学波段物理特性与标准边界
 
-白光 LED 调制带宽常仅数 MHz 量级；蓝光滤波或 micro-LED 可显著抬高——**实验室 Gbps 级峰值不可直接当现场 SLA**[1][4]。
+| 光谱分支 | 波长窗口 | 核心器件对 | 传播机理与视距要求 | 关键工程约束与代表标准 |
+| :--- | :--- | :--- | :--- | :--- |
+| **近红外（IR）** | $850\text{ nm}$ / $940\text{ nm}$ / $1550\text{ nm}$ | GaAs IR LED / VCSEL + Si/InGaAs PIN | 严格视距或天花板漫反射；人眼不可见，夜间免亮灯运行 | 受 IEC 62471 视网膜激光/红外热损伤限值约束；常作 LiFi **隐蔽上行回传**（IEEE 802.11bb）[5] |
+| **可见光（VLC / LiFi）** | $380\sim 780\text{ nm}$（白光荧光粉 LED 或 RGB LED） | 照明白光 LED + 蓝光滤片 Si PIN | 复用既有照明灯具作下行接入点；室内房间级隔离 | 黄光荧光粉余辉把原始带宽卡在 **$2\sim 5\text{ MHz}$**（加蓝光滤片可达 $20\text{ MHz}$）[2]；IEEE 802.15.7 / 802.11bb [5, 6] |
+| **日盲紫外（UV-C）** | $200\sim 280\text{ nm}$ | AlGaN 深紫外 LED + 光电倍增管/日盲 APD | 大气臭氧层吸收了太阳该波段辐射（地面背景噪底近零），且空气分子强瑞利散射支持**绕障非视距（NLOS）通信** | 散射路径损耗高达 $70\sim 110\text{ dB}$；紫外线对皮肤角膜有光化学损伤，仅限无人高压变电站巡检传感 [4] |
 
-## 2. 相对 RF 的边界
+### 1.2 朗伯直流信道增益与散粒—热噪声信噪比方程
 
-| 维度 | OWC | RF |
-|------|-----|-----|
-| 干扰 | 不产生电磁干扰 | 可能干扰仪表/航电 |
-| 频谱 | 光频段免许可 | 授权/免授权受限 |
-| 安全域 | 不穿墙 | 可穿墙窃听 |
-| 遮挡 | 人体/家具可断链 | 多径可绕射 |
-| 上行 | 设备常缺强光源 | 天然双向 |
+设发射光源服从广义朗伯辐射方向图，其半功率辐射半角为 $\Phi_{1/2}$，对应朗伯方向性阶数 $m = -\frac{\ln 2}{\ln(\cos \Phi_{1/2})}$（标准半球漫射 LED $\Phi_{1/2} = 60^\circ$ 时，$m = 1$；窄束聚光红外管 $\Phi_{1/2} = 15^\circ$ 时，$m \approx 20$）。在收发间距为 $d$、出射角为 $\phi$、接收端入射角为 $\psi$（且处于接收器视场角 $\Psi_c$ 以内）时，视距直流光学信道增益 $H_{\text{DC}}(0)$ 为 [1, 3]：
 
-## 3. IoT 场景要点
+$$H_{\text{DC}}(0) = \frac{(m + 1) A_{\text{PD}}}{2\pi d^2} \cos^m(\phi) \, T_s(\psi) \, g(\psi) \, \cos(\psi), \qquad 0 \le \psi \le \Psi_c$$
 
-- **室内定位**：多灯 ID + 光强/到达角，厘米级叙事常见于文献，**实地依赖标定与遮挡**[3]。
-- **工业/医疗**：照明兼接入点；上行多用低功率红外或 RF 备份。
-- **车灯/交通灯**：V2V/V2I 短报文；雨雾与对准是硬约束。
-- **水下**：蓝绿窗口衰减随水质剧变，距离常为数十米量级叙事，需现场测衰[5]。
+其中 $A_{\text{PD}}$ 为光电二极管物理感光面积（单位：$\text{m}^2$），$T_s(\psi)$ 为窄带光学滤光片透过率，$g(\psi) = \frac{n_{\text{lens}}^2}{\sin^2 \Psi_c}$ 为折射率 $n_{\text{lens}}$ 的非成像半球聚光透镜光学增益（体现“增益越高、视场角 $\Psi_c$ 越窄”的光学扩展量守恒定律）。
 
-混合策略：OWC 承载高吞吐下行，RF 保连接与控制；遮挡预测触发垂直切换，目标是可接受的中断而非“零切换”[2]。
+这是理解光无线距离边界的关键分水岭：虽然接收光功率 $P_{\text{opt,RX}} = H_{\text{DC}}(0) P_{\text{opt,TX}} \propto d^{-2}$，但光电二极管输出的是**光电流** $I_{\text{sig}} = R_{\lambda} P_{\text{opt,RX}}$（$R_{\lambda}$ 为光电响应度，单位 $\text{A/W}$），进入后端放大器的**电信号功率正比于电流平方 $I_{\text{sig}}^2 \propto H_{\text{DC}}^2(0) \propto d^{-4}$**！距离每拉远一倍，电域有用信号功率暴跌 **$12\text{ dB}$**（而非射频自由空间的 $6\text{ dB}$）[1]。
 
-## 4. 局限、挑战与可改进方向
+接收电路在带宽 $B$（单位：$\text{Hz}$）内的总电流噪声方差由**光子量子散粒噪声 $\sigma_{\text{shot}}^2$**（由信号光与环境背景光 $P_{\text{bg}}$ 共同激发）与**跨阻放大器（TIA）反馈电阻 $R_F$ 热噪声 $\sigma_{\text{thermal}}^2$** 叠加构成 [1]：
 
-### 1. LOS 与遮挡
+$$\sigma_{\text{shot}}^2 = 2 q R_{\lambda} \left( P_{\text{opt,RX}} + P_{\text{bg}} \right) B + 2 q I_{\text{dark}} B, \qquad \sigma_{\text{thermal}}^2 = \frac{4 k_B T}{R_F} B$$
 
-**局限**：单链路易被人体/货架切断。
-**改进**：多灯冗余、漫反射路径、RF 热备；验收测遮挡剖面而非空场峰值。
+电域输出信噪比 $\text{SNR}_{\text{elec}}$ 为：
 
-### 2. 环境光与饱和
+$$\text{SNR}_{\text{elec}} = \frac{\left( R_{\lambda} \, H_{\text{DC}}(0) \, P_{\text{opt,TX}} \right)^2}{\sigma_{\text{shot}}^2 + \sigma_{\text{thermal}}^2}$$
 
-**局限**：直射阳光可使接收器饱和；荧光灯谐波干扰。
-**改进**：光学滤波、自适应增益、夜间/室内优先场景选型。
+式中 $q = 1.602 \times 10^{-19}\text{ C}$ 为元电荷，$k_B = 1.38 \times 10^{-23}\text{ J/K}$ 为玻尔兹曼常数，$T$ 为绝对温度（$\text{K}$），$I_{\text{dark}}$ 为二极管暗电流。
 
-### 3. 上行不对称
+---
 
-**局限**：IoT 终端难做强光发射，功耗与眼安全受限。
-**改进**：红外低功率上行、RF 上行、或太阳能电池双功能接收（带宽常受限）[4]。
+## 2. 手算算例：强电磁车间 $3\text{ m}$ 链路在“无日光”vs“窗边直射阳光”下的散粒噪声冲击
 
-### 4. 标准与生态
+考察一座特高压换流站阀厅（强工频与谐波磁场禁止 RF 传感器工作）内，顶灯白光 LED 向正下方 $d = 3.0\text{ m}$ 处的巡检机器人下发 $B = 10\text{ MHz}$ 带宽监控指令：
+- **光学与电路参数**：LED 有效交流调制光功率幅度 $P_{\text{opt,TX}} = 1.0\text{ W}$，半功率半角 $\Phi_{1/2} = 60^\circ$（$m = 1$）；正下方对准 $\phi = \psi = 0^\circ$；硅 PIN 光电二极管面积 $A_{\text{PD}} = 1.0\text{ cm}^2 = 10^{-4}\text{ m}^2$，响应度 $R_{\lambda} = 0.45\text{ A/W}$，蓝光带通滤片与聚光镜联合增益 $T_s g = 3.0$；TIA 跨阻 $R_F = 10\text{ k}\Omega$，室温 $T = 300\text{ K}$，暗电流 $I_{\text{dark}} \approx 5\text{ nA}$（可忽略）。
 
-**局限**：802.11bb 等仍在落地，模组与互通弱于 Wi-Fi/蜂窝。
-**改进**：先做垂直场景 POC；采购要求互通测试与眼安全认证。
+### 2.1 第一步：计算光学增益与有用信号电功率
 
-## 5. 实践要点
+$$H_{\text{DC}}(0) = \frac{(1 + 1) \times 10^{-4}\text{ m}^2}{2\pi \times (3.0\text{ m})^2} \times 1 \times 3.0 \times 1 = \frac{6 \times 10^{-4}}{18\pi} = \mathbf{1.061 \times 10^{-5}}$$
 
-1. 先确认是否真属 RF 禁区；否则优先评估 Wi-Fi/私有蜂窝。
-2. 链路预算留遮挡与环境光余量；勿用实验室 Gbps 写合同。
-3. 默认设计 OWC+RF；切换门限与回退策略写进验收。
+到达光电二极管的调制光功率 $P_{\text{opt,RX}} = 1.0\text{ W} \times 1.061 \times 10^{-5} = 10.61\,\mu\text{W}$（光学链路损耗 $-49.74\text{ dBo}$，折合电域损耗高达 **$-99.48\text{ dBe}$**！）。转换出的有用信号光电流幅度及平方功率项为：
+
+$$I_{\text{sig}} = 0.45\text{ A/W} \times 10.61\,\mu\text{W} = \mathbf{4.775\,\mu\text{A}}, \qquad I_{\text{sig}}^2 = \mathbf{2.280 \times 10^{-11}\text{ A}^2}$$
+
+TIA 反馈电阻的本底热噪声方差固定为：
+
+$$\sigma_{\text{thermal}}^2 = \frac{4 \times 1.38 \times 10^{-23} \times 300}{10^4\,\Omega} \times 10^7\text{ Hz} = \mathbf{1.656 \times 10^{-17}\text{ A}^2}$$
+
+### 2.2 第二步：封闭室内 vs 窗边直射阳光的信噪比与饱和对比
+
+1. **工况 A（无窗封闭阀厅，环境杂散背景光 $P_{\text{bg,A}} = 20\,\mu\text{W}$）**：
+
+    $$\sigma_{\text{shot,A}}^2 = 2 \times 1.602 \times 10^{-19} \times 0.45 \times (10.61 + 20.0) \times 10^{-6} \times 10^7 = \mathbf{4.413 \times 10^{-17}\text{ A}^2}$$
+
+    总噪声方差 $\sigma_{\text{total,A}}^2 = (4.413 + 1.656) \times 10^{-17} = 6.069 \times 10^{-17}\text{ A}^2$，电域信噪比高达：
+
+    $$\text{SNR}_{\text{elec,A}} = 10 \log_{10}\left(\frac{2.280 \times 10^{-11}}{6.069 \times 10^{-17}}\right) = \mathbf{55.75\text{ dB}}$$
+
+    在此高信噪比下，可轻松运行 64-QAM 直流偏置光正交频分复用（DCO-OFDM），提供数十 Mbps 的零电磁干扰下行速率。
+
+2. **工况 B（机器人驶过采光天窗，经滤光片后仍有 $P_{\text{bg,B}} = 15\text{ mW}$ 太阳直射背景光打入 PD）**：
+    - **第一重死穴（TIA 直流轨到轨饱和）**：$15\text{ mW}$ 恒定阳光激发出 $I_{\text{DC,bg}} = 0.45 \times 15\text{ mW} = \mathbf{6.75\text{ mA}}$ 直流光电流。若光电二极管直连 $10\text{ k}\Omega$ 跨阻放大器，将在输出端要求 $6.75\text{ mA} \times 10\text{ k}\Omega = \mathbf{67.5\text{ V}}$ 摆幅，而 $3.3\text{ V}$ 供电的运放早已死死贴在电源轨上削顶失明！前端必须串联隔直电感/高通偏置环抽走直流电流。
+    - **第二重打击（不可滤除的量子散粒白噪声暴涨）**：即便加了隔直电路保住 TIA 不饱和，太阳光子随机到达产生的宽带白噪声仍直接叠入 $10\text{ MHz}$ 信号带内：
+
+        $$\sigma_{\text{shot,B}}^2 = 2 \times 1.602 \times 10^{-19} \times 0.45 \times 15 \times 10^{-3} \times 10^7 = \mathbf{2.163 \times 10^{-14}\text{ A}^2}$$
+
+        散粒噪声功率暴涨 **490 倍**，$\text{SNR}_{\text{elec,B}}$ 骤跌 $25.5\text{ dB}$ 至 $30.22\text{ dB}$；若此时收发距离从 $3\text{ m}$ 拉远到 $6\text{ m}$（$d^{-4}$ 再扣 $12.04\text{ dB}$）且存在 $45^\circ$ 偏角（$\cos^4 45^\circ$ 再扣 $6.02\text{ dB}$），信噪比将直接跌至 **$12.16\text{ dB}$**，高阶 OFDM 瞬间崩溃，必须降级回 OOK/VPPM 低速调制。
+
+---
+
+## 3. IEEE 802.11bb 标准化与混合 OWC+RF 工程架构
+
+### 3.1 IEEE 802.15.7 与 IEEE 802.11bb 的代际分工
+
+早期 **IEEE 802.15.7** [6] 从零设计了独立的光无线物理层（OOK、可变脉冲位置调制 VPPM 以兼容 PWM 无闪烁调光、色彩偏移键控 CSK），但由于需要全新基带芯片，长期停留在定制试验网阶段。2023 年正式获批的 **IEEE Std 802.11bb** [5] 彻底改变了落地路径：**直接复用全球年出货数十亿颗的商用 Wi-Fi（802.11a/n/ac/ax）基带与 MAC 芯片**，规定在 $800\sim 1000\text{ nm}$ 近红外窗口将 Wi-Fi 射频芯片输出的 $20\text{ MHz}$ 低中频 OFDM 电波形直接上变频/偏置馈入红外激光器或高速 LED，使设备厂商仅需更换模拟光前端收发器（Optical Frontend）即可接入现有以太网交换机与 TCP/IP 协议栈。
+
+### 3.2 失效边界与非对称异构备份设计
+
+1. **人体/货架硬遮挡瞬断（零绕射裕量）**：可见光与近红外波长不足 $1\,\mu\text{m}$，遇到工人的手掌、安全帽或叉车门架即发生几何光学全遮挡（衰减 $> 40\text{ dB}$），不像 Sub-GHz 射频波能靠惠更斯绕射维持弱连接。工业车间必须在天花板按重叠光锥网格布灯（任一地面点同时落入至少 2~3 盏灯视场角内）做空间宏分集。
+2. **终端侧上行功耗与炫目矛盾**：挂在墙上的电池传感器或戴在手腕上的监护仪既不能亮起刺眼白光打扰人员，也撑不住瓦级发光功耗。实用双向 LiFi 普遍采用**波长非对称全双工**：天花板市电灯具用白光 LED 跑宽带下行，终端用窄发散角（$\Phi_{1/2} = 15^\circ, m \approx 20$）低功率 $850/940\text{ nm}$ 不可见红外管发低速上行 ACK 与传感报文（靠高方向性阶数 $m$ 把毫瓦级光功率聚束到顶棚接收器）。
+3. **OWC + RF 垂直切换兜底**：除绝对禁止射频发射的防爆/核磁禁区外，高可靠工业网络不应把 OWC 做成孤立单链路，而应在链路层或 MPTCP/双栈层构建 **“光主射频备”混合连接**——视距畅通时由 LiFi 卸载大流量机器视觉/固件升级包，一旦跨阻放大器检测到光包络跌落速率超过遮挡阈值（通常在 $1\sim 2\text{ ms}$ 内预判人体遮挡），立即无缝热切至低带宽 BLE / Sub-GHz / Wi-Fi 控制通道保活连接 [2]。
+
+---
 
 ## 参考文献
 
-[1] Karunatilaka, D. et al., "LED Based Indoor Visible Light Communications: State of the Art," IEEE Commun. Surveys Tuts., 2015.
-[2] Haas, H. et al., "What is LiFi?" J. Lightwave Technol., 2016.
-[3] Pathak, P. H. et al., "Visible Light Communication, Networking, and Sensing: A Survey," IEEE Commun. Surveys Tuts., 2015.
-[4] Matheus, L. E. M. et al., "Visible Light Communication: Concepts, Applications and Challenges," IEEE Commun. Surveys Tuts., 2019.
-[5] Chowdhury, M. Z. et al., "A Comparative Survey of Optical Wireless Technologies," IEEE Access, 2020.
-[6] IEEE Std 802.11bb (Light Communications).
-[7] IEEE Std 802.15.7 (Short-Range Optical Wireless Communications).
-[8] Ghassemlooy, Z. et al., Optical Wireless Communications, CRC Press (textbook overview).
-[9] ITU/IEC eye-safety guidance for optical transmitters (apply per product class).
-[10] Industry LiFi/VLC deployment notes (treat rates and ranges as case-specific).
-[11] Underwater optical communications surveys (blue-green window, water-type dependent).
+1. J. M. Kahn and J. R. Barry, "Wireless Infrared Communications," *Proceedings of the IEEE*, vol. 85, no. 2, pp. 265–298, Feb. 1997.
+2. H. Haas, L. Yin, Y. Wang, and C. Chen, "What is LiFi?" *Journal of Lightwave Technology*, vol. 34, no. 6, pp. 1533–1544, Mar. 2016.
+3. T. Komine and M. Nakagawa, "Fundamental Analysis for Visible-Light Communication System Using LED Lights," *IEEE Transactions on Consumer Electronics*, vol. 50, no. 1, pp. 100–107, Feb. 2004.
+4. Z. Xu and B. M. Sadler, "Ultraviolet Communications: Potential and State-of-the-Art," *IEEE Communications Magazine*, vol. 46, no. 5, pp. 67–73, May 2008.
+5. IEEE Std 802.11bb-2023, *IEEE Standard for Information Technology — Telecommunications and Information Exchange between Systems — Local and Metropolitan Area Networks — Specific Requirements — Part 11: Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications — Amendment 7: Light Communications*, Nov. 2023.
+6. IEEE Std 802.15.7-2018, *IEEE Standard for Local and Metropolitan Area Networks — Part 15.7: Short-Range Optical Wireless Communications*, Apr. 2019.
+7. IEC 62471:2006, *Photobiological safety of lamps and lamp systems*, International Electrotechnical Commission.

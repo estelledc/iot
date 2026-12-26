@@ -2,13 +2,13 @@
 
 {% block content %}
 <section class="iot-not-found" aria-labelledby="not-found-title">
-  <p class="jx-eyebrow"><span class="jx-eyebrow__rule"></span>404 · Layer not found</p>
-  <h1 id="not-found-title">这条路径不在当前 IoT 依赖图里。</h1>
-  <p>返回八层学习地图，先看依赖，再选择要深入的硬件、连接、平台或应用层。</p>
+  <p class="jx-eyebrow"><span class="jx-eyebrow__rule"></span>404 · 页面不存在</p>
+  <h1 id="not-found-title">未找到对应的物联网技术页面。</h1>
+  <p>该地址可能已调整，请从首页八层技术栈或学习路线重新定位对应专题。</p>
   <div class="iot-not-found__actions">
-    <a class="jx-action" href="{{ config.site_url }}">返回 IoT 学习地图</a>
-    <a class="jx-action jx-action--secondary" href="https://estelledc.github.io/">打开 Jason Hub</a>
-    <a class="jx-action jx-action--secondary" href="https://github.com/estelledc/iot">查看 GitHub</a>
+    <a class="jx-action" href="{{ config.site_url }}">返回学习站首页</a>
+    <a class="jx-action jx-action--secondary" href="{{ 'roadmap/' | url }}">查看学习路线</a>
+    <a class="jx-action jx-action--secondary" href="https://github.com/estelledc/iot">GitHub 仓库</a>
   </div>
 </section>
 {% endblock %}

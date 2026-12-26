@@ -17,102 +17,86 @@ tags:
   - I2C
   - 非易失存储
   - Flash模拟EEPROM
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # EEPROM与Flash在IoT配置存储中的对比
 
-> **难度**：🟢 初级 | **领域**：嵌入式存储 | **关键词**：EEPROM, NOR Flash, 扇区擦除, 写放大 | **阅读时间**：约 16 分钟
+智能电表每 15 分钟要将累计电量（16 字节）掉电不丢地落盘保存，工业节点每次远程改配 Wi-Fi 凭证或传感器零点校准系数也要立刻持久化。如果工程师图省一颗外置 EEPROM 的 BOM 成本，直接把这 16 字节固定写在 MCU 片上 NOR Flash 的最后一个扇区里：每次改写 16 字节都必须先把整块 $4\text{ KB}$（或 STM32F4 上高达 $128\text{ KB}$！）的扇区全部擦成 `0xFF` 再重写。不仅**每分钟写 1 次的计数器会在短短 7 天内把 $10{,}000$ 次擦写寿命的片上 Flash 彻底写穿报废**，更致命的是如果恰好在“擦完扇区、还没来得及写回新数据”的那 $50\text{ ms}$ 窗口内停电，整块设备的出厂校准参数与设备密钥会当场清零变砖！
 
-## 日常类比
+**EEPROM** 与 **NOR Flash** 底层同属浮栅（Floating-Gate）非易失存储物理家族，但在单元晶体管面积、最小擦除粒度与擦写寿命上做出了截然不同的工程取舍。
 
-保险箱很小，格子可单独换东西——这是电可擦除可编程只读存储器（Electrically Erasable Programmable Read-Only Memory, EEPROM）。仓库很大，但要清空一整面墙才能重摆——这是闪存（Flash）：按扇区/块擦除再按页编程。物联网（IoT）里配置像身份证（碎、常改），固件与日志像货物（大、顺序写），选错会提前磨死芯片[1][2][3]。
+---
 
-## 摘要
+## 1. 底层物理与系统级参数硬对比
 
-对比字节级 EEPROM 与扇区级 NOR/NAND Flash 的粒度、寿命、接口与 IoT 用法，并说明无内置 EEPROM 时的 Flash 模拟（如 STM32 AN2594 思路）。擦写次数与时序为典型量级，**以具体型号数据手册为准**[2][3]。
+| 核心参数维度 | **独立串行 EEPROM（如 AT24C64 / M24M01）** | **片外 SPI NOR Flash（如 W25Q64）** | **MCU 片上 NOR Flash（模拟 EEPROM）** |
+|--------------|--------------------------------------------|-------------------------------------|---------------------------------------|
+| **单元结构与密度** | 双管单元（选通管 + 浮栅管），面积大，容量小（$256\text{ B–}256\text{ KB}$） | 单管浮栅阵，高密度大容量（$1\text{ MB–}64\text{ MB}$） | 与代码区共享片上阵列（$64\text{ KB–}2\text{ MB}$） |
+| **最小擦除粒度** | **按字节（Byte-Erasable）**，芯片内部自动透明擦写 | **按扇区（Sector = $4\text{ KB}$）**，改 1 字节须整扇区擦除 | **按页/扇区（$2\text{ KB}$ 至 $128\text{ KB}$！）** |
+| **编程规则** | 任意地址直接覆写新值 | 只能将位从 **`1` 写为 `0`**；`0 -> 1` 必须整扇区擦除 | 同左（且 STM32H7/L4 等支持 ECC 的芯片严禁对同一 64/256-bit 写字重复二次编程！） |
+| **单单元擦写寿命 (P/E)** | **$1{,}000{,}000\text{ 次}$（$10^6$ 级）** | **$100{,}000\text{ 次}$（$10^5$ 级）** | **$10{,}000\text{ 次}$（$10^4$ 级，如 STM32F4/L4 手册标称）** |
+| **写入/擦除耗时** | 页写（$32\text{–}128\text{ B}$）固定 **$3\text{–}5\text{ ms}$** | 擦 $4\text{ KB}$ 扇区 **$45\text{–}400\text{ ms}$**；页编程 $0.7\text{–}3\text{ ms}$ | 擦 $2\text{ KB}$ 页约 $20\text{ ms}$；擦 $128\text{ KB}$ 扇区长达 **$1\text{–}2\text{ s}$**（单 Bank 芯片期间 **CPU 取指全冻结暂停响应中断！**） |
+| **数据保持期 (Retention)** | $40\text{–}100\text{ 年}$ ($@ 25^\circ\text{C}\text{–}55^\circ\text{C}$) | $20\text{ 年}$ | $10\text{–}30\text{ 年}$（高温 $85^\circ\text{C}$ 且接近擦写末期会大幅缩短） |
 
-## 1. 机制差异
+---
 
-两者多基于浮栅电荷存储；差别在阵列组织与擦除粒度。EEPROM 可按字节（或小页）更新；Flash 必须先擦除较大扇区/块，再编程，导致改 1 字节也要读-改-擦-写整扇区，产生写放大与磨损集中[3][4]。
+## 2. 磨损寿命定量核算：为什么“追加日志环形磨损均衡”能把 Flash 寿命放大 500 倍？
 
-| 参数 | EEPROM（典型） | NOR Flash（典型） |
-|------|----------------|-------------------|
-| 擦除粒度 | 字节级 | 扇区（常数 KB 起） |
-| 写入 | 字节/页 | 页编程 |
-| 容量倾向 | KB～约 1 MB | MB～百 MB 级 |
-| 擦写寿命倾向 | 约 10⁵～10⁶ 次/字节 | 约 10⁴～10⁵ 次/扇区 |
-| 接口 | I2C / SPI | SPI / 并行；可 XIP |
-| 原地小更新 | 友好 | 不友好 |
+设业务记录（含头字段与 CRC32 校验）占 $S_{\text{rec}} = 16\text{ Bytes}$，每分钟落盘保存 1 次（每天 $1440$ 次，每年 $525{,}600$ 次），目标产品寿命 **$10\text{ 年}$（总写入次数 $N_{\text{total}} = 5.256 \times 10^6$ 次）**：
 
-NAND 容量更大、随机读弱、需 ECC，IoT 配置场景更常用外挂 EEPROM 或片内 Flash 模拟，而非直接拿 NAND 存几十字节参数[3]。
+### 方案 A：原地覆写片上 NOR Flash 单扇区（$N_{\text{PE}} = 10{,}000$ 次）
+每次写入都要擦除该扇区 1 次，理论寿命仅为：
 
-## 2. IoT 用法分工
+$$
+T_{\text{naive}} = \frac{10{,}000}{1440\text{ 次/天}} = \mathbf{6.94\text{ 天}}!
+$$
 
-| 数据 | 更合适 | 原因 |
-|------|--------|------|
-| Wi-Fi/密钥、校准、序列号 | EEPROM 或模拟 EEPROM | 小、偶发更新 |
-| 固件、XIP 代码 | NOR Flash | 容量与执行 |
-| 传感器日志 | Flash + 文件系统/环形缓冲 | 顺序追加 |
+哪怕换用 $10^6$ 次寿命的外部 I²C EEPROM 原地反复覆写同一固定地址，寿命也只有 $1{,}000{,}000 / 525{,}600 = \mathbf{1.90\text{ 年}} < 10\text{ 年}$！
 
-I2C EEPROM（如 AT24C 系列）注意页写回卷：跨页连续写可能覆盖页首。写周期结束后才可读，需轮询 ACK 或等待 tWR[2][5]。
+### 方案 B：NOR Flash 追加写环形磨损均衡（Append-Only Wear Leveling）
+拨出 $K = 4$ 个独立 $4\text{ KB}$ 扇区（总空间 $S_{\text{pool}} = 16\text{ KB}$，其中 1 个扇区留作安全垃圾回收换页缓冲，有效轮转容量 $S_{\text{eff}} = 3 \times 4096 = 12{,}288\text{ Bytes}$）。每次更新**不擦除旧记录**，而是顺着当前扇区里的空白 `0xFF` 区域向后追加一条带单调递增序号 `seq` 与 `CRC32` 的新记录；只有当当前扇区写满（共容纳 $4096 / 16 = 256$ 条记录）后，才把最新一条有效配置搬迁到下一个已擦干净的扇区并最后擦除旧扇区！
 
-## 3. Flash 模拟 EEPROM
+磨损放大倍数等于单个有效池容纳的记录槽位数 $M_{\text{slots}} = S_{\text{eff}} / S_{\text{rec}} = 12{,}288 / 16 = \mathbf{768\text{ 倍}}$：
 
-无内置 EEPROM 的微控制器（Microcontroller Unit, MCU）常用双页轮转：活跃页追加“虚拟地址 + 数据”，读时取同地址最新记录；页满则迁移有效记录到空页并擦旧页[1]。可叠加多页磨损均衡、合并写与延迟刷盘。
+$$
+T_{\text{wear-leveled}} = \frac{N_{\text{PE}} \cdot M_{\text{slots}}}{f_{\text{write}}} = \frac{10{,}000 \times 768}{525{,}600\text{ 次/年}} = \mathbf{14.61\text{ 年}} > 10\text{ 年}!
+$$
 
-| 方案 | 优点 | 代价 |
-|------|------|------|
-| 片内 Flash 模拟 | 省器件 | 占 Flash、打断执行、寿命按扇区算 |
-| 外挂 EEPROM | 真正字节更新 | BOM、总线、掉电时序 |
-| 外挂 NOR + LittleFS 等 | 文件语义 | 对“几字节配置”偏重 |
+如果将此策略跑在 $10^5$ 次寿命的外部 SPI NOR Flash（W25Qxx）上，寿命更可达 $146\text{ 年}$！这也正是 **ST 官方 EEPROM 模拟库（AN4894）**、**Zephyr NVS（Non-Volatile Storage）** 与 **ESP-IDF NVS** 底层实现的核心数学原理。
 
-## 4. 选型决策（简）
+---
 
-1. 数据 ≪ 数 KB 且常改 → EEPROM / 模拟。
-2. 大容量固件或日志 → Flash。
-3. 每秒多次计数 → RAM 聚合再低频落盘，避免磨死。
-4. 安全凭据 → 考虑只写一次区、备份区与校验，而非裸写单副本。
+## 3. 掉电原子性（Power-Fail Safety）记录格式设计
 
-## 5. 局限、挑战与可改进方向
+在工业现场任何一毫秒都可能突然断电，因此无论用 EEPROM 还是 Flash 模拟，都绝不能直接写裸结构体，必须设计**双区/追加 + 尾部提交魔数 + CRC32 校验**的原子日志帧：
 
-### 1. 写放大与寿命误判
+```text
+单条 16-Byte 掉电安全存储记录帧 (对齐 64-bit / 8-Byte Flash ECC 写入字!)
++------------------+------------------+------------------+------------------+
+|  seq_num (4 B)   |  payload (6 B)   |   crc32 (4 B)    | commit_tag (2 B) |
+| 单调递增写入序号 |  核心配置/电量值 |  前10字节校验和  | 最后写入 0x5AA5! |
++------------------+------------------+------------------+------------------+
+开机恢复扫描规则:
+  遍历所有有效扇区，仅接受 (commit_tag == 0x5AA5 && crc32_ok) 的记录中 seq_num 最大者;
+  若上次写到一半突然断电，该半截记录要么 commit_tag 仍为 0xFFFF，要么 crc32 失败，
+  启动时自动被安全丢弃，系统无缝回退到上一条完整有效的 seq_num - 1 版本!
+```
 
-**局限**：把 Flash 当 EEPROM 逐字节改，扇区很快耗尽。
-**改进**：追加日志结构或外挂 EEPROM；估算日写入扇区次数。
+---
 
-### 2. 掉电一致性
+## 4. 两大芯片级致命隐蔽踩坑（新手最容易写挂硬件）
 
-**局限**：擦写中掉电导致半新半旧配置。
-**改进**：双副本 + CRC/魔数；先写新后无效旧；上电选合法副本。
+1. **I²C EEPROM 跨页写入回卷覆盖（Page Boundary Roll-Over Bug）**：
+   一颗 AT24C64（$8\text{ KB}$）的内部页写入缓冲区大小仅为 **$32\text{ Bytes}$**（地址边界 `0x0000, 0x0020, 0x0040...`）。如果驱动从地址 `0x0018` 开始一次性连续发送 16 字节写入指令，前 8 字节会写进 `0x0018..0x001F`，**后 8 字节不会自动进位到 `0x0020`，而是悄无声息地回卷覆盖掉本页开头的 `0x0000..0x0007`！** 写 EEPROM 驱动必须在循环中按页边界强制拆包，且每包写完后必须执行 **ACK 轮询（ACK Polling）** 或延时 $5\text{ ms}$ 等待内部电荷泵完成编程。
+2. **单 Bank MCU 片上 Flash 擦除导致硬实时中断彻底失明**：
+   很多低成本单 Bank Flash MCU（如 STM32F103 / F405 / G0）在执行内部 Flash 扇区擦除（耗时 $20\text{ ms–}1\text{ s}$）期间，**整个 Flash 总线被写控制器锁死，CPU 无法读取任何位于 Flash 里的指令与中断向量表**！这会导致运行中的电机 FOC 定时中断、BLE 连接超时保活或看门狗喂狗全部被硬生生卡死甚至直接断连复位！
+   - **解决路径**：① 将高频中断向量与 ISR 搬到片上 SRAM（`.ramfunc`）执行；② 选用**双 Bank（Dual-Bank）支持 Read-While-Write（RWW）** 的 MCU（擦 Bank 2 时 CPU 照常在 Bank 1 全速跑代码）；③ 对频繁掉电保存且硬实时要求严苛的设备，老老实实外挂一颗 I²C EEPROM 或无限次零等待写入的 **FRAM**（如 MB85RC64）。
 
-### 3. 页写回卷与总线错误
-
-**局限**：I2C 页写越界静默损坏；时钟拉伸/上拉不当导致偶发失败。
-**改进**：封装按页边界切分；写后回读校验；硬件按手册上拉与长度。
-
-### 4. 模拟 EEPROM 占用与停子
-
-**局限**：擦除期间 MCU 可能不可取指（视架构）。
-**改进**：把模拟区放到独立 bank；关键实时任务避开擦除窗或用外挂芯片。
-
-## 6. 实践要点
-
-1. 配置与固件分存储技术，不要混在同一热扇区。
-2. 计数器类热点键必须磨损均衡或缓存。
-3. 量产锁定 EEPROM/Flash 型号与页/扇区大小，避免“兼容料”时序差异。
+---
 
 ## 参考文献
 
-[1] STMicroelectronics, AN2594 EEPROM emulation for STM32.
-[2] Microchip, AT24C256 I2C EEPROM datasheet.
-[3] Infineon/Cypress, S25FL-K NOR Flash family datasheets.
-[4] J. Hennessy, D. Patterson, Computer Architecture: A Quantitative Approach（存储层次）.
-[5] NXP, UM10204 I2C-bus specification.
-[6] JEDEC, Flash memory standard overviews（NOR/NAND 术语）.
-[7] ARM mbed, LittleFS design（对照掉电安全文件存储）.
-[8] Micron / Spansion NOR Flash application notes（扇区擦除与写放大）.
-[9] STM32 HAL Flash programming reference manuals.
-[10] Atmel/Microchip SPI EEPROM 25LC series datasheets.
-[11] IEC / 工业设备数据保持与寿命评估相关应用笔记（配置存储语境）.
+1. STMicroelectronics. (2023). *AN4894: EEPROM Emulation Techniques and Software for STM32 Microcontrollers* (Wear Leveling, Dual-Page Transfer, and ECC Alignment).
+2. Microchip Technology. (2021). *AT24C64D I2C-Compatible Two-Wire Serial EEPROM Datasheet* (Section 6.2: Page Write & Acknowledge Polling).
+3. Winbond Electronics. (2022). *W25Q64JV 64M-bit Serial Flash Memory Datasheet* (Sector Erase Timing & Endurance Specifications).
+4. Zephyr Project Documentation. (2024). *Non-Volatile Storage (NVS) Subsystem Design*. Linux Foundation.

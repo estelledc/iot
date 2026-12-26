@@ -18,138 +18,156 @@ tags:
 - S-NSSAI
 - O-RAN
 - NSaaS
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 5G 网络切片与物联网：按需定制的虚拟网络
 
-> **难度**：🟠 进阶 | **领域**：5G 系统、垂直行业网络 | **阅读时间**：约 28 分钟
+## 1. 工程痛点：同一座工厂内三类冲突流量共网时的相互踩踏
 
-## 日常类比
+在一座接入 5G 专网或公网专用的汽车总装厂内，无线空口与核心网同时承载着三类统计特性截然相反的物联网业务：
 
-一条公路若所有车混跑：救护车（超可靠低时延通信，Ultra-Reliable Low-Latency Communication, URLLC）被堵住，大货车（增强移动宽带，enhanced Mobile Broadband, eMBB）占满车道，大量自行车（大规模机器类通信，massive Machine-Type Communication, mMTC）却占着标准车道。网络切片（Network Slicing）在同一物理路面上划出逻辑车道：共享基站与传输，但带宽、时延与隔离策略按业务定制[1][4]。
+1. **移动 AGV 协同与远程安全急停（URLLC 类）**：单包仅 $64\,\text{B}$，每 $2\,\text{ms}$ 周期发送，总带宽不过数 Mbps，但要求单向端到端时延严格 $< 5\,\text{ms}$、交付可靠性 $\ge 99.999\%$（$10^{-5}$ 丢包/超期上限）；
+2. **40 路高清 AOI 机器视觉上行质检（eMBB 类）**：单路码率 $20\sim 30\,\text{Mbps}$，总上行需求近 $1\,\text{Gbps}$，每隔 1 秒产生的关键 I 帧会在数毫秒内倾泻数兆字节突发；
+3. **20,000 只厂区能耗表计与环境温振标签（mMTC / MIoT 类）**：平时每小时仅发 $50\,\text{B}$，但在拉闸复电或整点上报瞬间，上万台终端同时向核心网发起附着与会话建立信令。
 
-## 摘要
+若像传统 4G LTE 那样将三者混入同一无线物理资源块（PRB）动态竞争池、同一回传队列与同一远端核心网网关（PGW/UPF）：AOI 相机的一次大 I 帧突发会瞬间填满基站 RLC/MAC 发送缓冲，让排在后面的 AGV 控制小包产生 $15\sim 40\,\text{ms}$ 的队头阻塞尾延迟；而表计复电引发的信令洪峰会塞爆共享控制面队列，导致移动中的 AGV 切换超时掉线。
 
-说明端到端切片（无线接入网 RAN、核心网、传输网）、生命周期与三大标准切片类型（SST）到 IoT 用例的映射，讨论资源隔离、AI 辅助管理、海量注册与跨切片通信，并概述 3GPP / GSMA / O-RAN 进展与公开试点。延迟与可靠性数字为目标或试点量级，测量点（空口 / 核心 / 应用）不同不可横比[1][9][11]。
+**3GPP 5G 网络切片（Network Slicing，TS 23.501）** 并非只打一个 QoS 优先级标签，而是以 **S-NSSAI** 为全链路切片身份证，在 **无线接入网（NG-RAN）— 承载传输网（TN）— 核心网控制面与用户面（5GC）** 三段同时建立资源配额与故障隔离域。
 
-## 1 端到端架构
+---
 
-| 域 | 手段（示意） | 难点 |
-|----|--------------|------|
-| RAN 切片 | QoS 流、频谱/时隙/功率策略、vRAN 拆分 | 无线资源天然共享 |
-| 核心网切片 | 独立或共享 AMF/SMF/UPF 等 NF | 隔离 vs 成本 |
-| 传输切片 | FlexE、TSN、SDN/SRv6 等 | 前传/中传/回传确定性 |
+## 2. S-NSSAI 标识编码与端到端三域切片架构
 
-服务化架构（Service-Based Architecture, SBA）与网络功能虚拟化（NFV）使按模板实例化切片更可行[1][5]。
+### 2.1 S-NSSAI 32-bit 字段结构（3GPP TS 23.501 Clause 5.15.2）
 
-生命周期：准备（网络切片模板 NST / SLA）→ 实例化配置 → 运行监控 KPI → 退服回收[2]。
+在 5G NAS 信令与 NG-AP 接口中，每个网络切片实例由一个 **S-NSSAI（Single Network Slice Selection Assistance Information）** 唯一标识，总长 8 bit（仅含 SST）或 32 bit（SST + SD）：
 
-## 2 三大切片类型与 IoT
+```text
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|   SST (8b)    |          SD: Slice Differentiator (24b, 可选) |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-3GPP 用 S-NSSAI 中的切片/服务类型（Slice/Service Type, SST）区分：
+3GPP 标准 SST (Slice/Service Type) 赋值表:
+  SST = 1 : eMBB  (增强移动宽带，如 4K 工业视觉、AR 远程巡检)
+  SST = 2 : URLLC (超可靠低时延通信，如 AGV 运动控制、配网差动保护)
+  SST = 3 : MIoT  (大规模机器类通信 mMTC，如高密度智能表计)
+  SST = 4 : V2X   (车联网协同通信)
+  SST = 5 : HMTC  (高性能机器类通信，Rel-17 新增工业垂直类别)
+  128~255 : 运营商本地自定义类型
 
-| 维度 | eMBB (SST=1) | URLLC (SST=2) | mMTC (SST=3) |
-|------|--------------|---------------|--------------|
-| 速率倾向 | 高（Gbps 级目标） | 中低 | kbps 级常见 |
-| 时延倾向 | 数十 ms 量级可接受 | 毫秒级目标 | 可秒级容忍 |
-| 可靠性 | 高 | 极高（“五个九”类目标） | 可容忍部分丢失 |
-| 连接密度 | 中 | 中低 | 极高（规划可达百万/km² 量级） |
-| IoT 例 | 视频/AR 回传 | 运动控制、V2X | 表计、环境监测 |
+SD (24-bit 切片区分符): 在同一 SST 下区分不同企业租户或不同产线实例
+  例如: SST=0x02, SD=0x0100A1 -> 专供 A 车企一号焊装车间的独立 URLLC 切片
+```
 
-具体 SLA（如“<1 ms”“>100 Mbps/设备”）是规划目标或合同值，受频谱、负载与终端能力约束，不宜写成无条件保证[1][3]。
+一个 5G 终端（UE）最多可同时激活包含 **8 个 S-NSSAI** 的允许列表（Allowed NSSAI），并根据核心网策略控制功能（PCF）下发的 **URSP（UE Route Selection Policy）** 规则，把同一台设备上的“安全控制进程端口流量”与“后台日志上传流量”分别绑定到两个不同 S-NSSAI 的独立 PDU 会话上。
 
-## 3 资源隔离
+### 2.2 RAN — TN — 5GC 端到端切片数据流与隔离矩阵
 
-**RAN**：专用 QoS/DRB、频谱或 mini-slot 调度（利好 URLLC）、O-RAN 下 CU/DU 分离与 RIC 调参[7]。硬隔离贵，软隔离靠调度器。
+端到端切片只要在任意一域退化为无保护混跑，整条链路的确定性就会在该短板处破产：
 
-**核心网**：
+```text
+[ 5G 工业终端 / 网关 UE ]
+   |-- PDU Session 1 (SST=2, SD=0x0100A1, 5QI=84 工业低时延控制)
+   |-- PDU Session 2 (SST=1, SD=0x0100B2, 5QI=6  高清质检视频流)
+   v
++-------------------------------------------------------------------------+
+| 1. NG-RAN 无线接入网切片 (gNB: CU + DU)                                 |
+|  - 切片感知 MAC 调度: 为 SST=2 预留专属 PRB 频谱配额 + Mini-slot 免调度 |
+|  - 为 SST=1 分配大带宽共享 PRB 池; 为 SST=3 启用 RACH 接入分类退避限流  |
++-------------------------------------------------------------------------+
+   | N3 接口 (GTP-U 隧道, 按切片映射至不同传输管道)
+   v
++-------------------------------------------------------------------------+
+| 2. TN 承载传输网切片 (前传 / 中传 / 回传)                               |
+|  - 硬切片: FlexE (灵活以太网 5Gbps 时隙物理隔离) / OTN 光波长           |
+|  - 软切片: SRv6 TE Policy + 独立低时延硬件队列 / TSN 802.1Qbv 门控      |
++-------------------------------------------------------------------------+
+   |                                      |
+   | 本地分流 (0.5 km 园区光纤)            | 城域回传 (100+ km 运营商骨干)
+   v                                      v
++----------------------------------+   +----------------------------------+
+| 3a. 园区 MEC 独占 UPF (SST=2)    |   | 3b. 省会中心大网共享 UPF (SST=1/3)|
+|  -> N6 直连车间本地 PLC 主控服务器|   |  -> N6 连云端质检训练/抄表平台   |
++----------------------------------+   +----------------------------------+
+   ^  N4 控制接口                         ^  N4 控制接口
+   +----------- [ 5GC 控制面: 共享 AMF/NSSF + 按切片隔离的 SMF/PCF ] ------+
+```
 
-| 模式 | 隔离 | 效率 |
-|------|------|------|
-| 控制面+用户面均独立 | 最强 | 最低 |
-| 控制面共享、UPF 独立 | 常见折中 | 中 |
-| 全共享 + QoS | 最弱 | 最高 |
+---
 
-**传输**：FlexE 硬管道、TSN 确定性以太、SDN 分路径等，按 URLLC 预算选用[5]。
+## 3. 定量时延模型与手算算例：为什么必须“RAN PRB 隔离 + 本地 UPF”双管齐下
 
-## 4 AI/ML 与动态管理
+### 3.1 端到端单向用户面时延分解方程
 
-流量随班次/季节波动，静态配额易浪费或违约。研究用时序预测与深度强化学习（DRL）调配额；联邦学习做跨域协同以免共享原始话单。公开论文中的准确率、违约率降幅是实验设定结果，商用须看可解释性、安全与回退策略[6][8]。
+工业数据包从 5G 终端应用发出到送达服务端网卡的单向端到端时延 $D_{\text{E2E}}$ 由四段串联组成：
 
-## 5 IoT 特有问题
+$$D_{\text{E2E}} = D_{\text{air}} + D_{\text{RAN-queue}} + D_{\text{TN}} + D_{\text{UPF}}$$
 
-| 问题 | 要点 | 方向 |
-|------|------|------|
-| 海量同时注册 | 信令风暴（如复电后表计） | 群组认证等 R17/R18 增强[1] |
-| 切片选择 | NSSF + 签约 NSSAI | IoT 多在 SIM/eSIM 预配 |
-| 跨切片通信 | 控制与传感分属不同切片 | UPF/策略受控互通，防破坏隔离 |
+各项物理含义与单位（全部统一为 $\text{ms}$）：
+- $D_{\text{air}}$：空口物理层帧对齐、编码传输与基站解调耗时（$30\,\text{kHz}$ 子载波间隔下单时隙 $0.5\,\text{ms}$，采用免调度 Configured Grant + 2/4 符号 Mini-slot 高鲁棒 MCS 编码时单向约 $0.4\sim 0.6\,\text{ms}$）；
+- $D_{\text{RAN-queue}}$：数据包在基站/终端无线层等待空闲物理资源块（PRB）的排队与服务耗时；若将给定切片分配的独立无线服务率记为 $\mu_s$（包/秒）、切片内包到达率记为 $\lambda_s$（包/秒），在泊松到达指数服务近似（$M/M/1$ 保守排队模型）下，满足 $1 - \varepsilon$ 可靠性分位数（如五个九 $\varepsilon = 10^{-5}$）的排队加服务时延上界为：
 
-## 6 标准化与模板
+    $$D_{\text{RAN-queue}}^{(1-\varepsilon)} = \frac{-\ln \varepsilon}{\mu_s - \lambda_s}$$
 
-| 来源 | 内容 |
-|------|------|
-| 3GPP R15–R18 | 基础架构 → 漫游/多切片 → SLA/RAN 增强 → AI 与计费等[1][2] |
-| GSMA GST/NEST | 垂直行业可填的通用切片属性（含 IoT 相关项）[3] |
-| O-RAN | Near-RT RIC / xApp 做近实时 RAN 切片调参[7] |
+- $D_{\text{TN}} = \dfrac{\ell}{v_{\text{fiber}}} + D_{\text{sw}}$：承载网单向耗时，其中 $\ell$ 为光纤路由长度（km），石英光纤群速度 $v_{\text{fiber}} \approx 2\times 10^5\,\text{km/s}$（即**单向每公里固定耗时 $5\,\mu\text{s} = 0.005\,\text{ms}$，往返 RTT 每百公里增加 $1.0\,\text{ms}$**），$D_{\text{sw}}$ 为沿途路由器排队转发耗时；
+- $D_{\text{UPF}}$：核心网 UPF 执行 GTP-U 封装解封装、QER 速率管制与转发耗时。
 
-Intent-based / NSaaS（切片即服务）把“要 5 ms 给 500 台 AGV”译成模板与实例，仍依赖运营商能力开放成熟度[2]。
+### 3.2 完整数值手算算例：大网混跑 vs 园区专属 URLLC 切片
 
-## 7 公开部署印象（非横比）
+**现场参数设定**：
+- 无线频谱：$3.5\,\text{GHz}$ 频段 $100\,\text{MHz}$ 信道（$30\,\text{kHz}$ SCS，共 273 个 PRB），折算小区上行可用净总容量 $C_{\text{UL}} = 100\,\text{Mbps}$；
+- 业务负载：20 台 AGV 控制流总到达率 $\lambda_{\text{ctrl}} = 4\,000\,\text{pkt/s}$，平均单包大小 $L = 500\,\text{bit}$（约 $62.5\,\text{B}$），仅需净速率 $2.0\,\text{Mbps}$；同时同扇区 40 路 AOI 相机突发上行流量高达 $94.0\,\text{Mbps}$（折算等价小包负载使全池总利用率逼近 $\rho_{\text{total}} = 0.96$）；
+- 目标 SLA：AGV 单向 $99.999\%$ 分位（$\varepsilon = 10^{-5}$，$-\ln(10^{-5}) = 11.513$）端到端时延 **$\le 5.00\,\text{ms}$**。
 
-| 类型 | 公开叙述要点 | 阅读方式 |
-|------|--------------|----------|
-| V2X 试点 | 独立切片，负载下时延相对稳定 | 看测量点与是否含 MEC[11] |
-| 工厂多切片 | URLLC+eMBB+mMTC 并存 | 看隔离策略与节点规模[9] |
-| 远程医疗演示 | 专用低时延切片 + 视频 | 演示≠普遍 SLA[10] |
+**方案 A：无网络切片（全扇区共享 $100\,\text{Mbps}$ 无线池 + 省会中心共享 UPF，光纤单向 $\ell = 120\,\text{km}$）**
+1. 无线总池折算服务率 $\mu_{\text{total}} = \dfrac{100\times 10^6}{500} = 200\,000\,\text{pkt/s}$，混跑下总利用率 $\rho_{\text{total}} = 0.96$，剩余服务余量 $\mu - \lambda = 200\,000 \times (1 - 0.96) = 8\,000\,\text{pkt/s}$（且相机大帧实际为高度突发批到达，真实阻塞比泊松分布更恶劣）；即使按保守 $M/M/1$ 估算五个九排队尾延迟：
 
-## 8 局限、挑战与可改进方向
+    $$D_{\text{RAN-queue}}^{(99.999\%)} = \frac{11.513}{8\,000} = 1.44\,\text{ms}\quad (\text{遇单个 } 1\,\text{MB 突发 I 帧独占队列时实测阻塞达 } \frac{8\,\text{Mbit}}{100\,\text{Mbps}} = 80.0\,\text{ms}!)$$
 
-### 1. 隔离与成本难两全
+2. 空口常规动态调度（SR 请求 → UL Grant → 发送）$D_{\text{air}} = 1.80\,\text{ms}$；
+3. $120\,\text{km}$ 城域光纤单向传播 $120 \times 0.005 = 0.60\,\text{ms}$，沿途 6 跳城域汇聚路由器竞争排队 $D_{\text{sw}} = 3.80\,\text{ms}$ $\Rightarrow$ $D_{\text{TN}} = 4.40\,\text{ms}$；
+4. 省会共享虚拟化 UPF 处理 $D_{\text{UPF}} = 0.80\,\text{ms}$（而且 PLC 服务器在车间本地，流量从省会 UPF 绕一圈再回园区还要再走一遍 $120\,\text{km}$ 回程光纤，额外再加 $4.40\,\text{ms}$“迂回路由税”！）。
+5. **总单向 P99.999 时延**：仅去程至 UPF 已达 $1.80 + 1.44 + 4.40 + 0.80 = 8.44\,\text{ms}$（计入本地服务器回程达 **$12.84\,\text{ms}$**，遇视频大帧突发飙至 **$> 85\,\text{ms}$**），彻底违反 $5\,\text{ms}$ 控制红线。
 
-**局限**：RAN 硬切片频谱浪费；全共享无法承诺工业级时延。  
-**改进**：按关键等级混合（URLLC 偏专用、mMTC 偏共享）；合同写清降级策略而非只写营销毫秒[4][5]。
+**方案 B：端到端 URLLC 切片（`SST=2` 独占 10% 上行 PRB 硬配额 $C_{\text{slice}} = 10\,\text{Mbps}$ + 园区机房 $0.5\,\text{km}$ 本地独立 UPF）**
+1. **RAN 切片硬隔离**：$10\,\text{Mbps}$ 专属 PRB 池只服务 AGV 控制包，独立服务率 $\mu_{\text{slice}} = \dfrac{10\times 10^6}{500} = 20\,000\,\text{pkt/s}$，切片内部负载率恒定为 $\rho_{\text{slice}} = \dfrac{4\,000}{20\,000} = 0.20$——**哪怕隔壁 eMBB 视频切片把剩余 $90\,\text{Mbps}$ 塞到 100% 满溢丢包，也无法侵占这 10% 的 PRB**：
 
-### 2. 端到端 SLA 测量口径混乱
+    $$D_{\text{RAN-queue}}^{(99.999\%)} = \frac{11.513}{20\,000 - 4\,000} = \frac{11.513}{16\,000} = 0.72\,\text{ms}$$
 
-**局限**：空口 1 ms 与应用端到端 1 ms 不是同一回事。  
-**改进**：验收定义测量点、负载与百分位；对接 MEC/TSN 段分别计量[1][9]。
+2. 空口启用 Configured Grant 免调度 + Mini-slot：$D_{\text{air}} = 0.50\,\text{ms}$；
+3. 园区 $0.5\,\text{km}$ 光纤传播 $0.0025\,\text{ms}$ + FlexE 硬管道交换 $0.05\,\text{ms}$ $\Rightarrow$ $D_{\text{TN}} \approx 0.05\,\text{ms}$；
+4. 园区 MEC 硬件加速独立 UPF 直连本地 PLC 网：$D_{\text{UPF}} = 0.15\,\text{ms}$。
+5. **总单向 P99.999 时延**：
 
-### 3. AI 闭环的可信与安全
+    $$D_{\text{E2E}}^{(99.999\%)} = 0.50 + 0.72 + 0.05 + 0.15 = \mathbf{1.42\,\text{ms}} \le 5.00\,\text{ms}$$
 
-**局限**：DRL 误调可挤占 URLLC；跨域联邦仍有模型攻击面。  
-**改进**：动作限幅与人工策略上限；关键切片禁止无监督自改；审计日志[6][8]。
+**资源代价账本**：为了将五个九尾延迟钉在 $1.42\,\text{ms}$，URLLC 切片划走了 $10\,\text{Mbps}$ PRB 硬配额，但平均仅消耗 $2\,\text{Mbps}$。若采用纯静态硬预留，闲置的 $8\,\text{Mbps}$（占全小区上行频谱的 $8\%$）无法被视频流复用；在 **O-RAN 架构**下，可通过近实时无线智能控制器（Near-RT RIC，$10\,\text{ms}\sim 1\,\text{s}$ 控制环）运行切片感知 xApp：允许 eMBB 临时借用空闲 PRB，但一旦 URLLC 时隙有包到达，在下一个 $0.5\,\text{ms}$ 时隙或通过下行抢占指示（Pre-emption Indication）立即无条件收回配额。
 
-### 4. 中小 IoT 客户难自助消费切片
+---
 
-**局限**：NSaaS API 与结算未普及，中小企业仍买“一张大网”。  
-**改进**：行业 NEST 模板商品化；与专网/园区 MEC 打包；清晰的配额与告警[3]。
+## 4. 海量 mMTC 信令隔离与跨切片受控互通
 
-## 9 总结
+- **防复电信令雪崩**：20,000 只表计归入 `SST=3 (MIoT)` 切片后，基站可在系统广播消息（SIB1）中针对该切片单独下发**统一接入控制（Unified Access Control, UAC）禁止概率与退避时间**，并在核心网将该切片路由至独立的轻量级 SMF/AMF 容器组。即使 `SST=3` 控制面因重注册排队数秒，也绝不阻塞 `SST=2` 切片中 AGV 的切换信令。
+- **跨切片通信安全边界**：默认情况下，不同切片的本地 UPF 分属独立的虚拟路由转发实例（VRF），二三层严格隔离。若边缘数字孪生平台需要同时汇聚 `SST=2` 的 AGV 位置与 `SST=1` 的相机画面，严禁在无线侧把两个切片打通，而应在园区 N6 数据网出口经状态防火墙单向订阅导出，防止视频侧设备被攻陷后顺着路由跳入控制切片。
 
-网络切片让 eMBB / URLLC / mMTC 类 IoT 流量在共享 5G 基础设施上分治。架构与标准已较完整，真正难点是隔离成本、测量口径与运营自动化。设计系统时先选 SST 与可验证 SLA，再谈 AI 与跨运营商叙事。
+---
+
+## 5. 失效边界与工程代价
+
+1. **物联网模组终端侧 URSP 多切片能力缺失**：3GPP 规范允许单台 UE 同时挂 8 个切片并按 App 自动分流，但现实中**大量工业 5G RedCap 与早期 R15/R16 物联网通信模组固件根本未完整实现操作系统到基带的 URSP 多数据通道接口**，整块模组往往只能拨号建立 1 条默认 `S-NSSAI` 的网卡（如 `usb0` / `wwan0`）。采购模组与网关时若不实测多 PDU 会话并发，设计好的“单网关双切片分流”只能退化为买两块 5G 模组插两张卡。
+2. **空口无线信道物理恶化不是切片能兜底的**：网络切片隔离的是**其他用户的排队竞争**，改变不了电磁波阴影衰落与车间大型行车金属遮挡。当终端驶入信噪比（SINR）跌破 $-5\,\text{dB}$ 的信号盲区时，哪怕给它独占 100% 的 PRB，物理层连续解调失败依然会突破 $5\,\text{ms}$ 时延预算。高可靠工业切片必须与车间多 TRP 室分站联合宏微协同覆盖（或双发冗余 Dual Connectivity）配套验收。
+3. **跨运营商与公网漫游切片断点**：跨省车联网或冷链物流终端漫游到外省或异网基站时，若拜访网络未签约部署相同 SLA 等级的漫游映射切片，会话会被 NSSF 回退到普通公网默认 `eMBB` 切片，确定性保障静默降级。
+4. **SLA 测量锚点陷阱**：部分商用宣传中的“5G 切片 $< 1\,\text{ms}$”仅指空口单次无重传物理层传输时间（gNB 天线口到 UE 天线口），不含终端模组 USB/PCIe 网卡驱动拷贝（常达 $1\sim 3\,\text{ms}$）、回传网及核心网 UPF 耗时。工程合同必须以**“终端业务网口到园区 MEC 服务器网口”在高背景负载下的 P99.9 / P99.999 实测端到端延迟**作为唯一验收口径。
+
+---
 
 ## 参考文献
 
-[1] 3GPP, "System Architecture for the 5G System (5GS)," TS 23.501, Release 18, 2024.
-
-[2] 3GPP, "Management and orchestration; Provisioning," TS 28.531, Release 18, 2024.
-
-[3] GSMA, "Generic Network Slice Template (GST)," PRD NG.116, v4.0, 2024.
-
-[4] X. Foukas et al., "Network Slicing in 5G: Survey and Challenges," IEEE Communications Magazine, 2017.
-
-[5] I. Afolabi et al., "Network Slicing and Softwarization: A Survey," IEEE Communications Surveys & Tutorials, 2018.
-
-[6] H. Zhang et al., "Deep Reinforcement Learning for Network Slicing Resource Management: A Survey," IEEE Network, 2024.
-
-[7] O-RAN Alliance, "O-RAN Architecture Description," WG1, 2024.
-
-[8] L. Wei et al., "Federated Deep Reinforcement Learning for End-to-End Network Slicing," IEEE INFOCOM, 2025.
-
-[9] Ericsson, "5G Network Slicing for Industrial IoT," Ericsson Technology Review / related materials, 2024.
-
-[10] SK Telecom, "5G URLLC Slice for Remote Surgery," white paper / demo report, 2024.
-
-[11] China Unicom, "5G V2X Network Slicing Pilot in Xiong'an," technical report materials, 2024.
+1. 3GPP TS 23.501, *System Architecture for the 5G System (5GS)*, Clause 5.15 (Framework for Network Slicing), Release 17/18, 2024.
+2. 3GPP TS 28.531, *Management and orchestration; Provisioning* (Network Slice Instance / Subnet Lifecycle Management), Release 18, 2024.
+3. GSMA PRD NG.116, *Generic Network Slice Template (GST)*, Version 9.0 / 10.0, GSM Association.
+4. O-RAN Alliance, *O-RAN Architecture Description* and *O-RAN Slice SLA Assurance Use Case*, WG1, 2023.
+5. X. Foukas, G. Patounas, A. Elmokashfi, and M. K. Marina, "Network Slicing in 5G: Survey and Challenges," *IEEE Communications Magazine*, vol. 55, no. 5, pp. 94–100, May 2017.
+6. I. Afolabi, T. Taleb, K. Samdanis, A. Ksentini, and H. Flinck, "Network Slicing and Softwarization: A Survey on Principles, Enabling Technologies, and Solutions," *IEEE Communications Surveys & Tutorials*, vol. 20, no. 3, pp. 2429–2453, 3rd Quart. 2018.
+7. P. Popovski, K. F. Trillingsgaard, O. Simeone, and G. Durisi, "5G Wireless Network Slicing for eMBB, URLLC, and mMTC: A Communication-Theoretic View," *IEEE Access*, vol. 6, pp. 55765–55779, 2018.

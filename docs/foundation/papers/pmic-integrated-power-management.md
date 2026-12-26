@@ -18,102 +18,67 @@ tags:
   - 电池充电
   - 电量计
   - I2C
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 集成PMIC电源管理芯片选型与设计
 
-> **难度**：🟡 中级 | **领域**：集成电源管理 | **关键词**：PMIC, Buck, LDO, 充电, 电量计 | **阅读时间**：约 16 分钟
+在一块手腕穿戴式医疗贴片、TWS 充电盒或紧凑型多传感器 IoT 节点上，电源树往往同时需要：$1.2\text{ V}$ 核心数字轨、$1.8\text{ V}$ 传感器 I/O 轨、$3.0\text{ V}$ 洁净模拟/射频 LDO 轨、单节锂电池线性/开关充电管理、带防电池深度过放运输模式（Ship Mode）的电源路径管理（Power Path）、以及电量监测与硬件看门狗按键复位。如果用分立芯片（$2$ 颗 Buck + $2$ 颗 LDO + $1$ 颗充电 IC + $1$ 颗电量计 + $1$ 颗复位监控芯片）逐颗拼接，不仅要吃掉超过 **$350\sim 500\text{ mm}^2$ 的宝贵 PCB 面积**、焊接超过 $40$ 颗外围元件，而且各路静态电流 $I_q$ 简单叠加就能突破 $30\sim 80\,\mu\text{A}$，上电时序还得靠一堆 RC 延时电路凑合。
 
-## 日常类比
+**集成电源管理芯片（Power Management IC, PMIC）**（如 Nordic nPM1300[1]、ADI MAX77654[2]、TI TPS65217 / BQ25185[3]）将上述全部电源轨、充电器、上电时序状态机与 I²C 动态调压（DVS）融进一颗 **$2.5\times 2.5\text{ mm}\sim 4\times 4\text{ mm}$** 的单芯片中，甚至通过**单电感多输出（SIMO）**架构只用一颗外部电感就能同时输出 3 路独立稳压开关电源[2]。
 
-开小餐馆若每道菜从种菜开始，成本极高；去批发市场买半成品再加工更划算。电源管理集成电路（Power Management IC, PMIC）就是电源设计的“批发市场”：把多路降压（Buck）、低压差线性稳压器（Low-Dropout Regulator, LDO）、充电器与电量计等装进一颗芯片，省板面积与焊接点[1][2]。
+---
 
-## 摘要
+## 1. PMIC 核心内部架构与“电源路径（Power Path）”机制
 
-梳理 PMIC 相对分立方案的取舍、典型架构（电源路径、上电时序）、常见 IoT 器件对比，以及可穿戴级选型要点。电流、静态电流（Iq）与价格为公开资料常见量级，以现行数据手册为准[3][4]。
+```text
+   USB 5V ──► [电源路径管理 Power Path / 输入限流 + 充电器] ──► V_SYS 系统总线
+                             ▲  │                                   │
+                             │  ▼ (剩余电流给电池 CC-CV 充电)        ├──► Buck 1 (1.8V 数字/MCU, η≈92%)
+                       [单节锂电池 V_BAT]                            ├──► Buck 2 (1.2V 核心/NPU, I2C DVS)
+                       (Ship Mode 机械隔离: < 100 nA!)              ├──► LDO / Load Switch (3.0V 洁净模拟/RF)
+                                                                    └──► ADC 电量/NTC 监控 + 硬复位看门狗 (I2C)
+```
 
-## 1. 概念与对比
+### 1.1 为什么带电池的 IoT 设备必须重视 PMIC 的三大原生特性？
 
-PMIC 常见能力：多路 Buck/LDO、锂电充电与保护、电量计、USB/VBUS 管理、电压监测与复位、看门狗、动态电压调节（Dynamic Voltage Scaling, DVS）、I2C 配置[1]。
+1. **动态电源路径管理（DPPM / Power Path）**：没有电源路径的普通充电芯片把电池和系统负载直接并在一起——当电池彻底放空到 $2.6\text{ V}$ 保护板锁死时，即便插上 USB 充电线，也必须等电池慢慢预充半小时升到 $3.2\text{ V}$ 以上设备才能开机；而带 Power Path 的 PMIC 在插入 USB 的第一个毫秒直接把 $5\text{ V}$ 降压成 $3.8\text{ V}$ `V_SYS` 瞬间点亮整机（**Dead-Battery Instant-On**），并把系统用剩的电流安全充入电池，彻底消除“边充边用导致充电截止检测失灵（无限浮充鼓包）”的隐患[1][3]。
+2. **运输模式（Ship Mode）纳安级库存保电**：智能穿戴设备从工厂出货、海运、仓库积压到用户拆箱，往往在货架上躺 **$6\sim 18$ 个月**！即便整机深度休眠压到 $15\,\mu\text{A}$，一块 $100\text{ mAh}$ 小电池 $9$ 个月就会彻底过放饿死！现代 IoT PMIC 内置 `Ship Mode`（如 Nordic nPM1300 运输态电流仅 **$370\text{ nA}$**、MAX77654 低至 **$300\text{ nA}$**[1][2]），产线测试完毕发一条 I²C 指令彻底物理断开电池与 `V_SYS` 的 MOS 开关，直到用户首次插上充电器或长按实体键 $2\text{ s}$ 才唤醒上电！
+3. **单电感多输出（SIMO）革命（如 ADI MAX77654[2]）**：传统 3 路 Buck 需要 3 颗体积庞大的绕线功率电感；SIMO PMIC 在芯片内部用高速多路开关矩阵分时复用**唯一一颗 $2.2\,\mu\text{H}$ 小电感**，轮流向 3 路输出电容泵送能量脉冲，把 3 路开关电源的 PCB 占板面积硬生生砍掉 $60\%$（代价是峰值单路输出电流与轻载纹波略受限于分时复用，适合总功率 $< 1\sim 1.5\text{ W}$ 的超小型穿戴/耳塞）。
 
-| 维度 | PMIC | 分立方案 |
-|------|------|----------|
-| BOM / 面积 | 少、紧凑 | 多 IC、占板 |
-| Iq 优化 | 多路同开时可能偏高 | 可逐路极致优化 |
-| 上电时序 | 常内置可编程 | 需外电路或 GPIO |
-| 灵活度 | 受内部拓扑限制 | 自由组合 |
-| 周期 | 验证面少、上手快 | 联调与布局更重 |
+### 1.2 三款主流低功耗 IoT PMIC 规格速查对比
 
-## 2. 架构要点
+| 芯片型号 | 集成电源轨 | 充电与特殊机制 | 静态电流 $I_q$ / 运输模式电流 | 封装与目标场景 |
+|---|---|---|---|---|
+| **Nordic nPM1300**[1] | 2× 200 mA 高效 Buck + 2× 100 mA LDO/负载开关 | $800\text{ mA}$ 线性充电 + Power Path + 燃料计库仑算法 + 硬件看门狗 | Buck 空载 **$0.8\,\mu\text{A}$**；Ship Mode **$370\text{ nA}$** | $3.1\times 2.4\text{ mm}$ WLCSP / $5\times 5$ QFN；与 nRF52/53/54 BLE/Matter 节点无缝配套 |
+| **ADI MAX77654**[2] | **3 路 SIMO 单电感升降压 Buck-Boost** + 2× 100 mA LDO | $475\text{ mA}$ 智能充电 + Power Path + I²C 全可编程时序 | 3 路 SIMO 全开待机仅 **$6\,\mu\text{A}$**；Ship Mode **$300\text{ nA}$** | $2.79\times 2.33\text{ mm}$ WLP；极致紧凑 TWS 耳机、智能戒指与微型医疗贴片 |
+| **TI BQ25185 + 多路 PMIC (TPS6521x)**[3] | 1× Power-Path 充电管理（或 3 Buck + 4 LDO 面向 MPU） | $1\text{ A}$ 线性充电 + 热调节 + 动态输入限流 | 电池独立待机 **$0.5\,\mu\text{A}$**；Ship Mode **$15\text{ nA}$** | 电池传感节点 / Linux MPU（AM335x/i.MX）多轨严格时序供电 |
 
-典型路径：VBUS/电池 → 充电器与电源路径管理（Power Path）→ Buck/LDO 分轨 → 监测与 I2C。USB 接入时优先给系统供电并充电；断开后无缝切电池，避免“先充满再启动”的延迟[3][5]。
+---
 
-多轨须按数据手册顺序上电（常先内核再 I/O/射频），由片内状态机完成，减少外部延时网络[6]。
+## 2. 最小可跟算例：分立电源树 vs 集成 PMIC 的占板面积、热损耗与休眠续航对比
 
-## 3. 常见器件量级对比
+设计一块由 $200\text{ mAh}$ / $3.7\text{ V}$ 锂聚合物电池供电的 BLE 运动手环（$1.8\text{ V}$ 主控+传感器轨，$3.0\text{ V}$ 光学 PPG 轨，要求 $98\%$ 时间深度休眠，休眠负载电流合计 $8.0\,\mu\text{A}$）：
 
-| 参数 | AXP192/2101 系 | BQ25895+电量计 | nPM1300 |
-|------|----------------|----------------|---------|
-| 转换器 | 多路 Buck+LDO | 充电/路径为主 | 2 Buck + 2 LDO 量级 |
-| 充电 | 有 | 可至数安级快充 | 数百 mA 量级 |
-| 电量计 | 偏电压/简化 | 阻抗追踪类高精度 | 库仑计类 |
-| 生态 | ESP 开发板常见 | 通用 TI 生态 | Nordic nRF 匹配 |
-| 倾向 | 消费原型/小系统 | 充电精度优先 | 低功耗 BLE 节点 |
+1. **方案 A（分立器件拼凑）**：
+    - 独立锂电充电芯片（待机漏电 $3.0\,\mu\text{A}$）+ 独立 $1.8\text{ V}$ 通用 Buck（$I_q = 15.0\,\mu\text{A}$）+ 独立 $3.0\text{ V}$ 通用 LDO（$I_q = 20.0\,\mu\text{A}$）+ 独立外部硬件看门狗复位 IC（$4.0\,\mu\text{A}$）；
+    - **纯电源树寄生静态电流合计**：$3 + 15 + 20 + 4 = \mathbf{42.0\,\mu\text{A}}$（竟然是主控真实负载 $8.0\,\mu\text{A}$ 的 **$5.25$ 倍**！），总休眠电流 $50.0\,\mu\text{A}$，纯待机续航仅 $\frac{200\text{ mAh}}{0.050\text{ mA}} = 4000\text{ h} \approx \mathbf{5.5\text{ 个月}}$；整套电源 BOM 占板约 **$280\text{ mm}^2$**。
+2. **方案 B（单颗 Nordic nPM1300[1] 集成 PMIC）**：
+    - 休眠期通过 I²C 关断 $3.0\text{ V}$ LDO（漏电 $<0.1\,\mu\text{A}$），仅保留 $1.8\text{ V}$ Buck 维持主控（Buck 自身 $I_q = 0.8\,\mu\text{A}$ + 芯片基础监控 $0.5\,\mu\text{A}$）；
+    - **电源树自身静态损耗仅 $1.3\,\mu\text{A}$**，折算到 $3.7\text{ V}$ 电池侧的总休眠电流仅为：
 
-电量估计：电压查表误差大；库仑计中等；阻抗追踪需校准、精度更高——数字以厂商条件为准[4][7]。
+        $$I_{\text{bat, sleep}} \approx 1.3\,\mu\text{A} + \frac{1.8\text{ V} \times 8.0\,\mu\text{A}}{3.7\text{ V} \times 0.85} = 1.3 + 4.58 = \mathbf{5.88\,\mu\text{A}}$$
 
-## 4. 选型与实践
+    - 相比分立方案休眠电流暴降 **$8.5$ 倍**，且整套电源区连同电感电容仅占板 **$65\text{ mm}^2$**（缩小 $77\%$），在产线开启 `Ship Mode`（$0.37\,\mu\text{A}$）后货架存放 $2$ 年耗电还不到总容量的 $3.3\%$！
 
-优先列清电压轨与峰值/平均电流、是否 USB 充电、PCB 面积、目标睡眠 Iq，再匹配 MCU 生态（如 nRF↔nPM、ESP↔AXP、STM32↔STPMIC）[1][8]。运行时用 I2C 关断闲置轨、读电量、响应低电/插拔中断。
+---
 
-可穿戴示意：小容量锂电 + 双 Buck 覆盖内核与 3.3 V 外设 + 内置充电；续航须按占空比与整机睡眠电流实测，文中天数仅为量级[9]。
+## 3. 失效边界与工程代价
 
-| 检查项 | 要点 |
-|--------|------|
-| 热与保护 | 热关断、NTC 充电温度窗、过充过放 |
-| 看门狗 | MCU 喂狗失败时复位系统 |
-| 布局 | 电感/电容紧靠、电池与 VBUS 走线短粗 |
-| 何时不用 PMIC | 仅 1–2 轨且极致 Iq → 分立更合适 |
-
-## 5. 局限、挑战与可改进方向
-
-### 1. 集成度与极致 Iq 冲突
-
-**局限**：多路常开时静态电流难压到分立最优。
-**改进**：睡眠关断闲置轨；单轨场景改分立 LDO/Buck[2][9]。
-
-### 2. 厂商锁定与供货
-
-**局限**：寄存器与时序绑定特定 PMIC，二供困难。
-**改进**：抽象电源驱动层；关键轨预留分立备选 footprint[8]。
-
-### 3. 电量计精度依赖校准
-
-**局限**：未校准或温度漂移导致 SOC 偏差大。
-**改进**：出厂学习周期；选阻抗追踪方案并按 AN 校准[4][7]。
-
-### 4. 上电时序误配损坏风险
-
-**局限**：自定义时序错误可致闩锁或异常复位。
-**改进**：优先用手册预设；示波器验证各轨与复位释放顺序[6]。
-
-## 总结
-
-多轨、需充电与小面积的 IoT 产品，PMIC 常缩短设计与提高可靠性；选型以轨需求、Iq、生态与保护闭环为准，并用整机电流验证续航。
+1. **单芯片热密度集中导致线充过温降流（Thermal Regulation）**：高度集成的 $3\times 3\text{ mm}$ WLCSP/QFN PMIC 往往把线性充电器和多路 Buck/LDO 挤在同一块微小的硅片上。当用 $5\text{ V}$ USB 以 $500\text{ mA}$ 给 $3.3\text{ V}$ 亏电电池做线性充电时，单充电级发热量就达 $P = (5.0 - 3.3)\times 0.5 = \mathbf{0.85\text{ W}}$，在 $\theta_{JA} = 65^\circ\text{C/W}$ 的微小板上直接拉起 $+55^\circ\text{C}$ 温升触发芯片热折返（自动把充电电流腰斩导致充电慢一倍）！大电流（$>500\text{ mA}$）快充必须选用内部集成**开关降压型充电器（Switching Charger）**的 PMIC，并在芯片底部散热焊盘打满阵列接地过孔直通内层大铜皮。
+2. **OTP 默认出厂配置“先有鸡还是先有蛋”陷阱**：PMIC 的输出电压和上电时序通常由出厂一次性熔丝（OTP）决定默认初始值，之后再由主 MCU 通过 I²C 微调。**千万不要买错默认 OTP 尾缀型号**——如果选了一颗默认 `BUCK1` 关断或输出 $3.3\text{ V}$ 的 PMIC 去给 $1.8\text{ V}$ 耐压的 MCU 供电，上电瞬间要么 MCU 没电根本没法发 I²C 去开电源（死锁），要么 $3.3\text{ V}$ 直接烧穿 $1.8\text{ V}$ MCU 核心！
+3. **单点供应与交期绑定风险**：分立 Buck/LDO 满大街都有 Pin-to-Pin 国产与国际替代料；而高度集成 PMIC 几乎全是单一原厂独家封装与私有寄存器表（无直接替代料）。量产前必须核实原厂 10 年供货承诺（Longevity Program）并锁定稳定货源。
 
 ## 参考文献
 
-[1] Nordic Semiconductor, nPM1300 Product Specification.
-[2] X-Powers, AXP2101 Advanced Power Management Unit Datasheet.
-[3] Texas Instruments, BQ25895 Fast Charge Switch-Mode Buck Charger Datasheet.
-[4] Texas Instruments, Impedance Track / fuel gauge application notes.
-[5] Power-path management concepts in USB-powered portable systems (vendor ANs).
-[6] Multi-rail power sequencing and latch-up avoidance (PMIC / sequencer ANs).
-[7] Battery fuel gauging methods: OCV, coulomb counting, model-based.
-[8] STMicroelectronics, STPMIC1 Power Management IC Datasheet.
-[9] Wearable IoT power budget and duty-cycle lifetime estimation practice.
-[10] I2C-controlled DVS and rail enable strategies for low-power MCUs.
-[11] Li-ion CC-CV charging and NTC charge-temperature windows.
-[12] PCB layout guidelines for multi-buck PMICs (inductor hot loop).
+[1] Nordic Semiconductor, *nPM1300: Ultra-Efficient Power Management IC (PMIC) Product Specification*, v1.1, 2023.
+[2] Analog Devices / Maxim Integrated, *MAX77654: Ultra-Low Power PMIC Featuring Single-Inductor, 3-Output Buck-Boost, 2-LDOs, Power-Path Charger Datasheet*, Rev. 3, 2021.
+[3] Texas Instruments, *BQ25185: 1-A Linear Battery Charger with Power Path Management and Ship Mode Datasheet (SLUSFB0)*, 2023.

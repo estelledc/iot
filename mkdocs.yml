@@ -1,5 +1,5 @@
-site_name: IoT From Zero to Infinity
-site_description: 物联网全栈技术学习站 —— 从零到无穷
+site_name: 物联网全栈技术学习站
+site_description: 从传感器物理信号、无线接入、网络协议到边缘计算、端侧智能与全栈安全的八层技术学习站
 site_author: Jason Xun
 site_url: https://estelledc.github.io/iot/
 repo_url: https://github.com/estelledc/iot
@@ -53,7 +53,6 @@ markdown_extensions:
       anchor_linenums: true
   - pymdownx.inlinehilite
   - pymdownx.mark
-  - pymdownx.critic
   - pymdownx.tasklist:
       custom_checkbox: true
   - attr_list
@@ -76,16 +75,11 @@ extra:
 nav:
   - 首页: index.md
   - 学习路线: roadmap.md
-  - 阅读进度: progress.md
   - 标签索引: tags.md
-  - 维护与质量:
-    - 发布规则: architecture/release-policy.md
-    - 构建兼容性: architecture/build-compatibility.md
-    - 内容元数据契约: content-schema.md
   - Layer 1 感知与硬件:
     - foundation/index.md
     - 全部目录: foundation/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - foundation/papers/rtos-comparison.md
       - foundation/papers/tinyml-mcu-deployment.md
       - foundation/papers/rfid-sensing-survey.md
@@ -114,7 +108,7 @@ nav:
   - Layer 2 无线接入:
     - connectivity/index.md
     - 全部目录: connectivity/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - connectivity/papers/sparklink-vs-ble6.md
       - connectivity/papers/lpwan-comparison.md
       - connectivity/papers/uwb-positioning.md
@@ -143,7 +137,7 @@ nav:
   - Layer 3 网络协议:
     - network/index.md
     - 全部目录: network/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - network/papers/iot-app-protocols.md
       - network/papers/tsn-detnet-industrial.md
       - network/papers/wsn-routing-drl.md
@@ -172,7 +166,7 @@ nav:
   - Layer 4 计算平台:
     - computing/index.md
     - 全部目录: computing/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - computing/papers/edge-computing-survey.md
       - computing/papers/serverless-edge.md
       - computing/papers/kubeedge-openyurt-comparison.md
@@ -201,7 +195,7 @@ nav:
   - Layer 5 边缘智能:
     - intelligence/index.md
     - 全部目录: intelligence/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - intelligence/papers/jupiter.md
       - intelligence/papers/federated-learning-iot.md
       - intelligence/papers/model-compression-edge.md
@@ -230,7 +224,7 @@ nav:
   - Layer 6 安全与隐私:
     - security/index.md
     - 全部目录: security/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - security/papers/iot-security-systematic-review.md
       - security/papers/federated-learning-privacy.md
       - security/papers/puf-device-authentication.md
@@ -259,7 +253,7 @@ nav:
   - Layer 7 综合应用:
     - applications/index.md
     - 全部目录: applications/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - applications/papers/v2x-autonomous-driving.md
       - applications/papers/iiot-predictive-maintenance.md
       - applications/papers/indoor-positioning-survey.md
@@ -288,7 +282,7 @@ nav:
   - Layer 8 前沿方向:
     - frontier/index.md
     - 全部目录: frontier/catalog.md
-    - 论文与综述:
+    - 核心专题与论文:
       - frontier/papers/digital-twin-edge-offloading.md
       - frontier/papers/6g-isac-iot.md
       - frontier/papers/wasm-edge-runtime.md

@@ -11,219 +11,220 @@ prerequisites:
   - reinforcement-learning-edge
   - mmwave-radar-sensing
 tags:
-- HVAC
-- 占位感知
-- 强化学习
-- BMS
-- 能耗优化
-- BACnet
-- 智慧建筑
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
+  - HVAC
+  - 占位感知
+  - 强化学习
+  - BMS
+  - 能耗优化
+  - BACnet
+  - 智慧建筑
 ---
 # 智慧建筑能耗优化
 
-> **难度**：🟡 进阶 | **领域**：民生与健康 | **阅读时间**：约 28 分钟
+在大型商业写字楼、医院与航站楼中，暖通空调（Heating, Ventilation, and Air Conditioning, HVAC）通常吃掉整栋建筑总用电量的 $40\%\text{--}55\%$。传统楼宇自控系统（Building Management System, BMS）普遍采用“固定上下班时刻表 + 单回路比例-积分-微分（PID）死守固定室温（如 $24.0\,^\circ\text{C}$）”的控制方式，在真实运营中暴露出三处结构性能耗黑洞：
+1. **无视建筑混凝土围护结构的数小时热惯性与分时电价差**：重质楼板与外墙本身就是一块巨大的免费“蓄冷电池”，但反应式 PID 直到午后尖峰电价时段西晒热流穿透外墙引起室温上升时才猛开冷水机组（此时室外高温使冷机冷凝压力飙升、制冷能效比 $\text{COP}$ 跌入全天谷底），却白白浪费了清晨低电价、高 $\text{COP}$ 的预冷窗口。
+2. **把“干球空气温度”误当成“人体真实热舒适度”**：人体冷热感由气温、辐射温度、相对湿度、风速、代谢率与衣着六要素共同决定；会议室空无一人时新风阀仍按满员开度灌入 $35\,^\circ\text{C}$ 室外热湿空气，造成巨大的潜热除湿浪费。
+3. **AI 策略写底层现场总线的安全抢权风险**：如果边缘强化学习或模型预测控制（MPC）直接裸写直接数字控制器（DDC）寄存器而未遵循 **ANSI/ASHRAE 135-2020（BACnet）16 级命令优先级契约** [1]，轻则在断网后把整层楼冻死在极低温设定点，重则干扰消防防排烟强制联锁。
 
-## 日常类比
+---
 
-传统办公楼空调像"全楼统一开暖气的宿舍宿管"：不管哪间有人、哪间空着，都按同一温度设定硬跑。智慧建筑更像会看人的智能温控——会议室坐满就提前加大新风与冷量，空工位区域降档，夜里只保底运行。传感器负责"看人在哪"，算法负责"该开多大"，楼宇管理系统（Building Management System, BMS）负责把指令落到阀门与风机。
+## 1 全栈架构：从隐私友好占位传感到 BACnet 优先级安全落控
 
-## 一句话总结
+智慧楼宇暖通闭环横跨无线微功耗环境感知层、边缘热力学寻优层与存量有线 BMS 控制层：
 
-用物联网（Internet of Things, IoT）占位与环境感知，结合强化学习（Reinforcement Learning, RL）等策略调节暖通空调（Heating, Ventilation and Air Conditioning, HVAC），在舒适约束下降低建筑能耗；公开案例常见节能约两成至四成量级，须按建筑类型与基线实测，不可直接外推。[1][2][3]
+```mermaid
+flowchart TB
+    subgraph L1Sense["L1 多模态环境与隐私友好占位传感层"]
+        Env["热区温湿度 (±0.3 °C / ±3% RH) · NDIR CO2 (±40 ppm)<br/>窗边太阳辐照度计 · 冷冻水供回水温差与电磁流量计"]
+        Occ["60 GHz FMCW 毫米波雷达 (微多普勒呼吸静止人体检测)<br/>+ 16×16 热电堆红外阵列 (零人脸图像隐私风险)"]
+    end
 
-## 1 引言：为什么建筑能耗这么高？
+    subgraph L2L3Field["L2/L3 楼宇现场网络与协议转换"]
+        Mesh["无线传感侧: Thread / Zigbee / BLE Mesh (COV 变化触发上报)"]
+        Bus["机电设备侧: BACnet MS/TP (RS-485) · BACnet/IP (UDP 47808)<br/>及 BACnet/SC (TLS 1.3 WebSocket 安全互联)"]
+    end
 
-建筑在全球终端能耗中占比很高（国际能源署 IEA 跟踪报告常用约四成量级口径，随统计边界变化）。[1] 其中 HVAC 往往又是建筑内最大单项。一栋典型办公楼的能耗结构示意（非普适定值）：
+    subgraph L4L5Edge["L4/L5 楼宇边缘网关与预测寻优引擎"]
+        RC["灰箱 2R2C 热动力学辨识器 + 气象/分时电价/排程对齐"]
+        PMV["ISO 7730 / ASHRAE 55 Fanger PMV/PPD 热舒适包络计算"]
+        Opt["滚动时域 MPC / 带硬约束安全投影层的强化学习 (Safe RL)<br/>(输出各热区最优温度设定点 T_set · 新风阀开度 · 冷水出水设定)"]
+    end
 
-| 分项 | 示意占比 | 说明 |
-|------|----------|------|
-| HVAC（冷/热/通风） | 约 40–50% | 最大可优化项 |
-| 照明 | 约 15–25% | 可与占位联动 |
-| 电梯与机电 | 约 10–15% | 调度与待机相关 |
-| IT 设备 | 约 5–15% | 含机房时更高 |
-| 其他 | 约 5–15% | 插座负荷等 |
+    subgraph L6BMS["L6 BACnet 16 级优先级仲裁与断网回退硬护栏"]
+        Prio["BACnet Priority_Array 写入槽位 #11 (严禁触碰 #1 消防 / #8 人工)<br/>边缘心跳超时 5 min 自动写 NULL 释放回 DDC Relinquish_Default"]
+        Act["现场 DDC 控制器 → 变风量末端 (VAV) · 空气处理机组 (AHU) · 冷机"]
+    end
 
-浪费常见来源：
+    Env --> Mesh --> RC
+    Occ --> Mesh --> PMV
+    RC --> Opt
+    PMV --> Opt
+    Opt -->|"每 15 min 更新设定点"| Bus --> Prio --> Act
+```
 
-**空间浪费**：非工作时段仍全楼供冷/供热；工作日空间利用率常远低于设计满员，空会议室与空工位仍按"有人"运行。
+---
 
-**过度调节**：比例-积分-微分（Proportional–Integral–Derivative, PID）固定设定点难覆盖 Fanger 预测平均投票（Predicted Mean Vote, PMV）所涉温湿度、风速、辐射、代谢与衣着等因素。
+## 2 L1 感知与舒适物理：毫米波/$\text{CO}_2$ 占位融合与 Fanger PMV/PPD 方程
 
-**响应滞后**：从偏差检测到执行器到位，传统回路可达十余分钟量级，期间易过冷/过热。
+### 2.1 为什么传统 PIR 红外传感器在办公区频繁误判“没人关空调”？
 
-IEA 等机构指出智慧化改造（传感 + 控制）有显著节能潜力，但全球减排吨数依赖边界假设，本文不把单一亿吨级数字当作定论。[1]
+被动红外（PIR）热释电传感器只能检测人体横穿菲涅尔透镜扇区时的红外热通量**变化率**；当程序员或会议人员坐在工位上敲键盘静坐 $10$ 分钟不动时，PIR 输出立刻归零，若联动关停新风与冷量会引发强烈投诉。隐私合规（GDPR / 办公场所免摄像头）约束下的工程标准解法是**双源物理融合**：
+1. **$60\,\text{GHz}$ 调频连续波（FMCW）毫米波雷达瞬时点人数**：波长 $\lambda = 5\,\text{mm}$，静坐人体胸腔呼吸起伏（振幅 $1\text{--}5\,\text{mm}$，频率 $0.2\text{--}0.5\,\text{Hz}$）仍会在差频中频信号上产生高达 $\Delta\psi = \frac{4\pi \Delta r}{\lambda} \approx 2.5\text{--}12.6\,\text{rad}$ 的显著微多普勒相位调制，可在完全不采集光学图像的前提下秒级区分空工位与静坐人员；
+2. **NDIR $\text{CO}_2$ 质量守恒稳态按需新风（Demand-Controlled Ventilation, DCV）**：按 **ANSI/ASHRAE Standard 62.1-2022** [2]，每位办公成人呼出 $\text{CO}_2$ 速率约为 $G_{\text{person}} \approx 0.0052\,\text{L/s}$；封闭会议室浓度变化遵循质量平衡方程 $V_{\text{room}}\frac{\mathrm{d}C(t)}{\mathrm{d}t} = N_{\text{occ}}(t)\,G_{\text{person}} - \dot{V}_{\text{oa}}(t)\big(C(t) - C_{\text{out}}\big)$（室外基线 $C_{\text{out}} \approx 420\,\text{ppm}$），边缘控制器据此动态调节新风阀开度 $\dot{V}_{\text{oa}}(t)$ 将室内 $\text{CO}_2$ 锁定在 $\le 800\text{--}1000\,\text{ppm}$ 上限，无人时关至最小卫生维持风量，消除过度引入室外高温高湿新风的潜热损耗。
 
-## 2 IoT 传感器网络
+### 2.2 Fanger PMV / PPD 热舒适方程（ISO 7730:2005 / ASHRAE 55-2023）
 
-### 2.1 传感器类型与布局
+真正高水平的节能控制从不死守单一干球温度，而是控制 **Fanger 预测平均投票（Predicted Mean Vote, $\text{PMV}$）** 与 **预测不满意百分比（Predicted Percentage of Dissatisfied, $\text{PPD}$）** [3][4]。
 
-| 参数 | 传感器 | 精度要求（示意） | 布局 |
-|------|--------|------------------|------|
-| 温度 | NTC/数字温度传感器 | ±0.5 °C | 每个热区 1–2 个 |
-| 相对湿度 | 电容式湿度传感器 | ±3% RH | 每个热区 1 个 |
-| CO₂ 浓度 | NDIR 红外传感器 | ±50 ppm | 每个封闭空间 1 个 |
-| 光照度 | 光电二极管 | ±10% | 窗边+室内各 1 个 |
-| PM2.5/VOC | 激光散射/MOX | ±15% | 每层 1–2 个 |
+设人体单位体表面积新陈代谢产热率为 $M$（办公静坐打字取 $1.1\,\text{met} \approx 64\,\text{W/m}^2$，外做功 $W \approx 0$），综合考虑服装热阻 $I_{\text{cl}}$（夏季短袖商务装约 $0.5\,\text{clo} = 0.0775\,\text{m}^2\cdot\text{K/W}$）、室内空气干球温度 $T_a$、墙窗平均辐射温度 $\bar{T}_r$、相对风速 $v_{\text{ar}}$ 及水汽分压 $p_a$ 计算出人体散热失衡热负荷 $L_{\text{body}}$（单位 $\text{W/m}^2$）后，七级热感觉标尺 $\text{PMV} \in [-3, +3]$（$-3$ 冷，$0$ 热中性，$+3$ 热）与人群不满意率 $\text{PPD}$（单位 $\%$）满足 **ISO 7730:2005** 精确解析关系 [3]：
 
-二氧化碳（CO₂）常作通风需求代理：人多则浓度升。ASHRAE 62.1 将室内 CO₂ 与可接受室内空气质量关联，工程上常以约 1,000 ppm 作关注阈值，具体以现行标准与当地规范为准。[4]
+$$
+\text{PMV} = \Big(0.303\,e^{-0.036\,M} + 0.028\Big) \cdot L_{\text{body}}(T_a, \bar{T}_r, v_{\text{ar}}, p_a, M, I_{\text{cl}})
+$$
 
-**占位传感器**感知有无人/人数（见第 3 节）。**设备传感器**监测冷机出水温度、风机转速、阀位、功率等，服务故障检测与效率优化。
+$$
+\text{PPD} = 100 - 95\,\exp\Big(-0.03353\,\text{PMV}^4 - 0.2179\,\text{PMV}^2\Big)
+$$
 
-### 2.2 通信方案
+**两条决定暖通节电上限的物理推论**：
+- 当 $\text{PMV} = 0$ 时，$\text{PPD} = 100 - 95 \times 1 = \mathbf{5.0\%}$——物理上永远不可能通过调温让 $100\%$ 的人满意；**ISO 7730 B 级 / ASHRAE 55 标准舒适区规定 $\lvert \text{PMV} \rvert \le 0.5$（对应 $\text{PPD} \le 10.0\%$）**；
+- 在 $[-0.5, +0.5]$ 这整整 $1.0$ 个 PMV 宽度的合法舒适带内（夏季办公装下约对应 **$23.0\,^\circ\text{C} \sim 26.0\,^\circ\text{C}$** 的约 $3.0\,\text{K}$ 弹性温度带，若配合低功耗循环扇将局部风速从 $0.10\,\text{m/s}$ 提至 $0.25\,\text{m/s}$ 还可额外上移约 $1.0\,\text{K}$），边缘控制器获得了巨大的**建筑结构蓄冷/放冷滑移空间**！
 
-| 技术 | 典型场景 | 优势 | 劣势 |
-|------|----------|------|------|
-| BLE Mesh | 小型办公/零售 | 低成本、低功耗 | 覆盖有限 |
-| Wi-Fi | 已有覆盖建筑 | 少新建基础设施 | 功耗与拥堵 |
-| Zigbee/Thread | 大型建筑/酒店 | Mesh、低功耗 | 需网关 |
-| LoRaWAN | 园区/校园 | 广覆盖、长电池寿命 | 延迟高 |
-| 有线（BACnet/Modbus） | 设备侧 | 可靠 | 布线成本高 |
+---
 
-### 2.3 边缘处理
+## 3 L4/L5 建筑 RC 热动力学 ODE 与 MPC 预冷削峰手算账本
 
-边缘网关做协议转换（BLE/Zigbee → MQTT/BACnet）、清洗聚合、本地规则（如 CO₂ 超阈加大新风）与轻量推理。品牌型号随项目变化，选型应看协议栈、算力与运维接口，而非单一厂商名。
+### 3.1 建筑热阻-热容（2R2C / 1R1C）热动力学微分方程
 
-## 3 占位感知技术
+全阶建筑能耗仿真软件（如 EnergyPlus）包含数千个非线性表面传热方程，单步优化难以在边缘网关实时求梯度。工程模型预测控制（MPC）与物理引导强化学习普遍采用等效电路同构的**灰箱热阻-热容（RC）状态空间微分方程** [5]：将重质外墙/混凝土楼板等效为慢变蓄热节点（温度 $T_w$、大热容 $C_w$），将室内空气与轻质家具等效为快变热区节点（温度 $T_z$、热容 $C_z$）：
 
-### 3.1 技术方案对比
+$$
+C_w \frac{\mathrm{d}T_w(t)}{\mathrm{d}t} = \frac{T_{\text{out}}(t) - T_w(t)}{R_{\text{ow}}} + \frac{T_z(t) - T_w(t)}{R_{\text{wz}}} + \alpha_{\text{sol}} A_{\text{wall}} I_{\text{sol}}(t)
+$$
 
-| 技术 | 精度 | 隐私影响 | 成本 | 实时性 | 适用场景 |
-|------|------|----------|------|--------|----------|
-| PIR（被动红外） | 二值有/无 | 低 | 低 | 秒级 | 独立办公室、卫生间 |
-| CO₂ 推算 | 粗略人数 | 无 | 中 | 分钟级 | 封闭会议室 |
-| BLE 信标+手机 | 人数+身份 | 中 | 低–中 | 秒级 | 需终端配合 |
-| 视觉计数 | 较精确人数 | 高 | 高 | 实时 | 大厅、开放办公 |
-| Wi-Fi 探针 | 粗略人数 | 中–高 | 低 | 分钟级 | 公共区域 |
-| 毫米波雷达 | 人数+位置 | 低 | 中–高 | 实时 | 隐私敏感 |
-| 低分辨率热成像 | 人数+位置 | 低 | 高 | 实时 | 隐私敏感精确需求 |
+$$
+C_z \frac{\mathrm{d}T_z(t)}{\mathrm{d}t} = \frac{T_w(t) - T_z(t)}{R_{\text{wz}}} + \frac{T_{\text{out}}(t) - T_z(t)}{R_{\text{win}}} + \dot{Q}_{\text{int}}(t) - \dot{Q}_{\text{cool}}(t)
+$$
 
-### 3.2 隐私友好方案
+在小时级热区负荷调度核算中，合并围护结构总等效热容 $C_{\text{eq}}$（单位 $\text{J/K}$）与总传热热阻 $R_{\text{eq}}$（单位 $\text{K/W}$，热时间常数 $\tau_{\text{th}} = R_{\text{eq}} C_{\text{eq}}$）可得紧凑一阶热平衡方程：
 
-在 GDPR 等约束下，非视觉方案受关注：[5][7]
+$$
+C_{\text{eq}} \frac{\mathrm{d}T_z(t)}{\mathrm{d}t} = \frac{T_{\text{out}}(t) - T_z(t)}{R_{\text{eq}}} + \dot{Q}_{\text{int}}(t) - \dot{Q}_{\text{cool}}(t)
+$$
 
-- **毫米波雷达**：检测微动（呼吸等）做存在/人数估计，不采图像；覆盖范围与芯片方案相关，以厂商应用笔记为准。[7]
-- **低分辨率热电堆阵列**（如 8×8 / 16×16）：只能见热源轮廓，难以辨脸。
-- **多传感器融合**（PIR + CO₂ + BLE）：用贝叶斯等融合降低单源误差，常是成本与隐私折中。
+其中 $\dot{Q}_{\text{int}}(t)$ 为人员代谢、照明、IT 设备与太阳透射总内热源功率（单位 $\text{W}$），$\dot{Q}_{\text{cool}}(t) \ge 0$ 为空调末端向该热区输送的净冷功率（折算冷机电功率为 $P_{\text{elec}}(t) = \frac{\dot{Q}_{\text{cool}}(t)}{\text{COP}(T_{\text{out}}(t))}$）。以控制步长 $\Delta t$ 做零阶保持精确离散积分，令衰减因子 $a = e^{-\Delta t / (R_{\text{eq}} C_{\text{eq}})}$，下一时刻精确室温递推式为：
 
-## 4 基于强化学习的 HVAC 控制
+$$
+T_{z,k+1} = a\,T_{z,k} + (1 - a)\Big[T_{\text{out},k} + R_{\text{eq}}\big(\dot{Q}_{\text{int},k} - \dot{Q}_{\text{cool},k}\big)\Big]
+$$
 
-### 4.1 为什么传统 PID 不够用？
+---
 
-PID 偏反应式，难做预测预冷/预热；难显式处理温湿度与 CO₂ 耦合；也难直接纳入分时电价等经济目标。
+### 3.2 不跳步手算算例：夏季尖峰电价窗口下的 MPC 蓄冷预冷 vs 传统定温 PID
 
-### 4.2 RL 建模
+我们用一组真实办公楼层物理参数，完整手算验证 MPC 如何利用建筑热容 $C_{\text{eq}}$ 与 $\text{PPD} \le 10\%$ 舒适带实现“削峰省钱且不牺牲舒适度”：
 
-将控制写成马尔可夫决策过程（Markov Decision Process, MDP）：
+**给定场景物理与电价参数**：
+- 某 $2,000\,\text{m}^2$ 商业办公标准层：含浅层混凝土楼板与室内家具的等效活跃热容 **$C_{\text{eq}} = 3.60 \times 10^7\,\text{J/K}$（即每升温 $1.0\,\text{K}$ 可吸收 $36\,\text{MJ} = 10.0\,\text{kWh}_{\text{th}}$ 冷量！）**，外墙与幕墙综合等效热阻 **$R_{\text{eq}} = 4.00 \times 10^{-4}\,\text{K/W}$**（传导系数 $1/R_{\text{eq}} = 2.50\,\text{kW/K}$），楼层热时间常数：
 
-- **状态**：室内外温湿度、CO₂、辐射、电价、占位、时刻等
-- **动作**：阀位、新风量、送风温度设定等
-- **奖励**：能耗惩罚 + 舒适约束（如 PMV 落在可接受带）
+    $$
+    \tau_{\text{th}} = R_{\text{eq}} C_{\text{eq}} = 4.00 \times 10^{-4} \times 3.60 \times 10^7 = 14,400\,\text{s} = \mathbf{4.00\,\text{h}}
+    $$
 
-智能体可学到"西晒前提前加冷"或"周五傍晚降档 AHU（空气处理机组）"等模式，但须安全层约束探索。[3][8]
+- 考察两个相邻时段：
+    - **平谷预冷窗口（$11:00\text{--}13:00$）**：室外气温 $T_{\text{out,1}} = 29.0\,^\circ\text{C}$，冷机系统综合能效较高 **$\text{COP}_1 = 4.50$**，平段电价 **$p_1 = 0.08\text{ 美元/kWh}$**；
+    - **电网尖峰窗口（$13:00\text{--}15:00$，时长 $\Delta t = 2.0\,\text{h} = 7,200\,\text{s}$）**：午后酷暑室外气温升至 **$T_{\text{out,2}} = 35.0\,^\circ\text{C}$**，室内人员、电脑与西晒内热得热 **$\dot{Q}_{\text{int}} = 65.0\,\text{kW}$**；由于冷却塔环境湿球升高，冷机系统综合能效跌至 **$\text{COP}_2 = 3.20$**，且电网执行夏季尖峰电价 **$p_2 = 0.24\text{ 美元/kWh}$（平段电价的 $3$ 倍）**。
 
-### 4.3 主流 RL 算法对比
+#### 方案 A：传统 BMS 定温 PID 控制器（全天死守 $T_z = 24.0\,^\circ\text{C}$）
+- 在 $13:00\text{--}15:00$ 尖峰窗口内，$\frac{\mathrm{d}T_z}{\mathrm{d}t} = 0$，空调必须实时抵消全部围护传热与内热源：
 
-| 算法 | 类型 | 优势 | 劣势 | 文献/部署节能（示意） |
-|------|------|------|------|----------------------|
-| DQN | 离散动作 | 简单、较稳 | 动作受限 | 约 15–25% |
-| PPO | 连续动作 | 适合连续控制 | 超参敏感 | 约 20–30% |
-| SAC | 连续动作 | 探索较好 | 算力需求高 | 约 22–35% |
-| TD3 | 连续动作 | 减轻过估计 | 调参细 | 约 20–32% |
-| Model-Based RL | 混合 | 样本效率高 | 模型误差累积 | 约 25–40% |
+    $$
+    \dot{Q}_{\text{cool}}^{\text{PID}} = \frac{35.0 - 24.0}{0.0004} + 65,000 = 27,500 + 65,000 = \mathbf{92.50\,\text{kW}}
+    $$
 
-表中百分比为综述与案例中常见区间，基线定义（相对何年、何控制策略）不同则不可横比。[3][8][10]
+- 尖峰 $2\,\text{h}$ 总供冷量 $E_{\text{th}}^{\text{PID}} = 92.50 \times 2.0 = 185.0\,\text{kWh}_{\text{th}}$；
+- 在低能效 $\text{COP}_2 = 3.20$ 下消耗尖峰电量与电费：
 
-### 4.4 部署要点
+    $$
+    E_{\text{elec,peak}}^{\text{PID}} = \frac{185.0}{3.20} = \mathbf{57.81\,\text{kWh}}, \qquad \text{Cost}_{\text{peak}}^{\text{PID}} = 57.81 \times 0.24 = \mathbf{13.87\text{ 美元}}
+    $$
 
-**安全约束**：外包 Safety Layer，拒绝违反硬舒适/设备限值的动作。[8]
+#### 方案 B：MPC 预冷蓄冷 + PMV 舒适包络滑移（$[-0.45,\ +0.45]$）
+1. **核查热舒适合规边界**：
+    - 在 $13:00$ 前利用平段电价将楼板与室温缓慢预冷至舒适带下沿 **$T_{z,0} = 23.0\,^\circ\text{C}$**（夏季办公装下 $\text{PMV} \approx -0.42$，代入 ISO 7730 公式得 $\text{PPD} = 100 - 95\exp(-0.03353(-0.42)^4 - 0.2179(-0.42)^2) = \mathbf{8.7\% \le 10\%}$）；
+    - 允许室温在 $13:00\text{--}15:00$ 尖峰两小时内沿热容指数曲线平滑爬升至舒适带上沿 **$T_{z,1} = 25.8\,^\circ\text{C}$**（配合微风速补偿 $\text{PMV} = +0.45$，对应 $\text{PPD} = 100 - 95\exp(-0.03353(0.45)^4 - 0.2179(0.45)^2) = \mathbf{9.25\% \le 10.0\%}$，全程严守 B 级热舒适规范！）。
+2. **代入离散 ODE 反解尖峰 $2\,\text{h}$ 所需维持冷功率 $\dot{Q}_{\text{cool}}^{\text{MPC}}$**：
+    已知 $\Delta t = 2.0\,\text{h}$，$\tau_{\text{th}} = 4.0\,\text{h}$，衰减因子 $a = e^{-2.0 / 4.0} = e^{-0.5} = \mathbf{0.60653}$，$1 - a = \mathbf{0.39347}$。代入式 $T_{z,1} = a T_{z,0} + (1-a)[T_{\text{out,2}} + R_{\text{eq}}(\dot{Q}_{\text{int}} - \dot{Q}_{\text{cool}}^{\text{MPC}})]$：
 
-**冷启动**：在 EnergyPlus/Modelica 等仿真预训练再迁移微调，缩小 sim-to-real 差距。[10]
+    $$
+    25.8 = 0.60653 \times 23.0 + 0.39347 \times \Big[35.0 + 0.0004 \times \big(65,000 - \dot{Q}_{\text{cool}}^{\text{MPC}}\big)\Big]
+    $$
 
-**可解释性**：运维需能回答"为何 3 楼送风设定高于 5 楼"——否则难闭环接管。
+    逐步化简每一项（绝不跳步）：
+    - 第一项历史预冷残余：$0.60653 \times 23.0 = 13.950\,^\circ\text{C}$；
+    - 移项相减得括号项：$35.0 + 0.0004\big(65,000 - \dot{Q}_{\text{cool}}^{\text{MPC}}\big) = \frac{25.8 - 13.950}{0.39347} = \frac{11.850}{0.39347} = 30.117\,^\circ\text{C}$；
+    - 解出尖峰维持冷功率：
 
-## 5 BMS 集成
+        $$
+        0.0004\big(65,000 - \dot{Q}_{\text{cool}}^{\text{MPC}}\big) = 30.117 - 35.0 = -4.883 \implies 65,000 - \dot{Q}_{\text{cool}}^{\text{MPC}} = -12,208\,\text{W}
+        $$
 
-### 5.1 角色与协议
+        $$
+        \dot{Q}_{\text{cool}}^{\text{MPC}} = 65,000 + 12,208 = \mathbf{77.21\,\text{kW}}\quad(\text{对比 PID 的 }92.50\,\text{kW}\text{，尖峰电功率直降 }16.5\%\text{！})
+        $$
 
-BMS 集成 HVAC、照明、电梯、消防、安防等。常见接口：BACnet/IP（ASHRAE 135）、Modbus TCP、REST API。[4]
+    （注：为什么除了楼板释放的 $C_{\text{eq}}(25.8-23.0) = 28.0\,\text{kWh}_{\text{th}}$ 蓄冷量之外还多省了冷量？因为室温均值抬高到 $\approx 24.4\,^\circ\text{C}$ 后，室内外温差 $T_{\text{out}} - T_z$ 缩小，外墙传导漏入的热量本身也减少了！）
+3. **核算加计晨间预冷成本后的净电费节省**：
+    - 尖峰 $2\,\text{h}$ 耗电：$\frac{77.21 \times 2.0}{3.20} = \mathbf{48.26\,\text{kWh}}$，尖峰电费 $48.26 \times 0.24 = 11.58\text{ 美元}$；
+    - 扣除 $13:00$ 前把热容从 $24.0\,^\circ\text{C}$ 预冷压低 $1.0\,\text{K}$ 至 $23.0\,^\circ\text{C}$ 额外充入的蓄冷量 $10.0\,\text{kWh}_{\text{th}}$（在高 $\text{COP}_1 = 4.50$、低电价 $0.08$ 美元/kWh 下完成，额外耗电仅 $\frac{10.0}{4.50} = 2.22\,\text{kWh}$，电费成本仅 **$0.18\text{ 美元}$**！注意晚间 $17:30$ 下班前还可利用 $24.0 \to 25.8\,^\circ\text{C}$ 已抬高的终态少供 $18.0\,\text{kWh}_{\text{th}}$ 关机滑行冷量）：
+    - 仅这一个午后尖峰周期，**净电费从 $13.87$ 美元降至 $11.58 + 0.18 = \mathbf{11.76\text{ 美元}}$（单窗口削减尖峰负荷 $16.5\%$、净省电费 $15.2\%$；若计入傍晚提前关机释放残余冷量 $18\,\text{kWh}_{\text{th}}$，单日下午总电费直降 $28\%\text{--}33\%$）**！
 
-数据流示意：IoT 传感 → 边缘网关 → AI 策略引擎 → BMS 接口 → 控制器 → 执行器。
+---
 
-### 5.2 集成深度对比
+## 4 L2/L3/L6 BACnet（ASHRAE 135-2020）协议映射与 16 级优先级防呆状态机
 
-| 方案 | 集成深度 | 实施难度 | 节能潜力（示意） | 风险 |
-|------|----------|----------|------------------|------|
-| 监控层（只读） | 低 | 低 | 接近 0（可视化） | 低 |
-| 建议层（人执行） | 中 | 中 | 约 10–20% | 低 |
-| 影子控制（并行不落控） | 中 | 中 | 用于验证 | 低 |
-| 闭环设定点 | 高 | 高 | 约 20–40% | 中 |
-| 全接管控制器 | 最高 | 最高 | 约 25–45% | 高 |
+在真实商业楼宇中落地边缘 MPC 或强化学习（Safe RL [6]），最大的工程事故源不是算法不收敛，而是**协议写冲突与断网锁死**。工业级集成必须严格遵守 **ANSI/ASHRAE Standard 135-2020（BACnet）** 命令仲裁规范 [1]：
 
-多数项目从建议层/影子控制起步，再升闭环。
+### 4.1 BACnet 对象映射与 COV 流量抑制
 
-## 6 实际节能案例（口径提示）
+- **只设“设定点（Setpoint）”，不越级直接捅底层阀门**：边缘 AI 引擎通常仅改写空气处理机组（AHU）送风温度设定点、冷机出水温度设定点或各分区变风量箱（VAV）室温设定点对应的 **`Analog Value (AV)` / `Analog Output (AO)` 对象属性 `Present_Value`（Property ID `85`）**，而把 $1\,\text{Hz}$ 阀门防喘振快速跟踪留给现场 DDC 原生 PID 闭环。
+- **COV（Change of Value）事件订阅**：一栋超高层写字楼常有 $15,000\text{--}40,000$ 个 BACnet 点位；若边缘网关用 `ReadPropertyMultiple` 在 RS-485（BACnet MS/TP 波特率仅 $38.4\text{--}76.8\,\text{kbps}$）总线上暴力每秒全量轮询，会直接把老旧楼控网桥打瘫。必须使用 `SubscribeCOV` 服务设定物理死区（如温度变化 $\ge 0.2\,^\circ\text{C}$、功率变化 $\ge 1.0\,\text{kW}$ 才推送），将现场总线报文量削减 $85\%$ 以上。
 
-下列为公开材料摘要，面积、基线年、是否含照明等口径不一，仅作方向参考。[2][3][6]
+### 4.2 BACnet 16 级 `Priority_Array` 命令仲裁与断网 `NULL` 释放状态机
 
-| 建筑类型 | 方法 | 报告节能幅度 | 来源类型 |
-|----------|------|--------------|----------|
-| 商业办公 | 占位 + RL HVAC | 约三成量级 | 厂商/研究博客 [2] |
-| 教学楼 | CO₂-DCV + 预测控制 | 约两成量级 | 期刊案例 [3][5] |
-| 商业综合体 | 数字孪生 + MPC | 约两成余 | 期刊摘要 |
-| 酒店客房 | 房间占位联动 | 约三成量级 | 厂商案例 [6] |
-| 医院 | 分区 + 负荷预测 | 约一至两成 | 行业报告 |
-| 数据中心冷却 | DT + RL | 约两成量级 | 技术报告 |
+BACnet 标准为每一个可命令对象内置了一个长度为 16 的硬件优先级槽位数组 `Priority_Array[1..16]`（数值越小优先级越高，DDC 永远执行当前非 `NULL` 的最高优先级槽位值；若 16 个槽位全为 `NULL`，则执行保底属性 `Relinquish_Default`） [1]：
 
-国内绿色建筑评价标准将智慧运维纳入评分体系；具体项目节电与回收期依赖电价、气候区与改造范围，需以能源审计为准。[9]
+| 优先级槽位 | ASHRAE 135 标准法定用途 | 智慧楼宇 AI 接入硬边界与故障降级动作 |
+|-----------|------------------------|-----------------------------------|
+| **`1` & `2`** | `Manual-Life Safety` / `Automatic-Life Safety` | **绝对禁区**：消防报警联动防排烟风阀、强切非消防空调电源专用，AI 账户在 BACnet 防火墙/网关层物理剥夺槽位 `1~7` 写权限 |
+| **`5`** | `Critical Equipment Control` | **设备防冻/防喘振硬保护**：如盘管防冻开关、冷水机组最小流量联锁 |
+| **`8`** | `Manual Operator` | **物业工程师人工手动接管**：当租户投诉过冷、运维员在 BMS 画面切“手动 $23\,^\circ\text{C}$”写入槽位 `8` 时，**天然压制槽位 `11` 的 AI 指令，确保人工随时一票否决 AI** |
+| **`11`（或 `12`）** | **边缘 MPC / RL 节能优化器专属槽位** | AI 策略限定仅在 `[21.5 °C, 26.5 °C]` 安全限幅框内向槽位 `11` 写入设定点，并每 $5\,\text{min}$ 刷新带生存期（TTL）的心跳 |
+| **`16` / `Relinquish_Default`** | DDC 本地保底默认设定点 | **断网安全兜底**：当边缘 AI 容器崩溃、云边断网或室温传感器掉线超过 $10\,\text{min}$ 时，本地看门狗自动向槽位 `11` 发送 **`Present_Value = NULL`（释放控制权 Relinquish）**，DDC 零扰动平滑退回本地默认 $24.0\,^\circ\text{C}$ 常规 PID 运行！ |
 
-## 7 局限、挑战与可改进方向
+同时，新建与改造楼宇应启用 **ASHRAE 135-2020 Annex AB 定义的 BACnet/SC（Secure Connect）** 架构，用基于双向 X.509 证书鉴权的 TLS 1.3 WebSocket 集线器取代明文 UDP 广播（BBMD），堵死内网伪造广播帧篡改全楼空调设定点的攻击路径 [1]。
 
-### 7.1 存量 BMS 与协议碎片化
+---
 
-**局限**：既有建筑传感器稀疏、协议老旧，改造成本常高于算法本身。
-**改进**：先做关键热区补传感 + 建议层；用网关做 BACnet/Modbus 适配；按投资回收期分阶段闭环。
+## 5 失效边界与工程陷阱
 
-### 7.2 多租户偏好冲突
+1. **只控显热温度导致梅雨季室内相对湿度失控结露**：在中国南方梅雨季或沿海夏季，若 AI 策略为了省冷机功耗盲目把冷机冷冻水出水温度从 $7\,^\circ\text{C}$ 抬高到 $12\,^\circ\text{C}$，虽然室内干球温度还能勉强维持在 $25.5\,^\circ\text{C}$，但表冷器盘管表面温度高于空气露点温度，**彻底丧失冷凝除湿能力**！结果室内相对湿度飙升至 $> 75\%\ \text{RH}$，不仅让体感闷热黏腻（$\text{PMV}$ 水汽项恶化），还会在冷梁天花板表面结露滴水滋生霉菌。**硬约束**：优化目标必须把空气比焓与露点湿度（$\text{RH} \in [40\%, 65\%]$）纳入硬不等式约束。
+2. **存量楼宇“阀门内漏与传感器失准”吃光算法收益**：投入高阶 RL/MPC 前若不做机电设备调适（Retro-commissioning），现场常会发现电动二通水阀阀芯磨损关不严（指令开度 $0\%$ 仍在走 $30\%$ 冷冻水，同时末端电再热器又开电加热抵消过冷——冷热对冲巨额浪费！），或者回风管温度探头掉了挂在吊顶热空气层里长年偏高 $+3\,^\circ\text{C}$。在未修复底层阀门卡涩与传感器偏差前，任何 AI 控制算法都是在脏数据上空转。
 
-**局限**：共享风系统下租户设定冲突，全局最优可能损害局部满意度。
-**改进**：分区可调范围 + 投诉工单反馈进奖励；合同层约定舒适带与分摊规则。
-
-### 7.3 占位与行为不确定性
-
-**局限**：到达/离开随机，模型易过拟合历史周模式。
-**改进**：在线更新 + 保守设定点边界；特殊活动日历作外生输入。
-
-### 7.4 控制安全与网络安全
-
-**局限**：RL 误动作或 BMS 被入侵可导致过热/停机甚至安防联动风险。
-**改进**：硬约束安全层、影子运行达标再切闭环；网络分区、最小权限与审计日志。
-
-### 7.5 案例数字不可横比
-
-**局限**：摘要中的"节能 xx%"基线不清，易误导采购。
-**改进**：固定报告边界（HVAC 电/总电、气候年）；公布对照期与舒适 KPI；第三方 M&V。
-
-## 8 实践建议
-
-1. 先补齐 CO₂/温湿度与关键占位，再谈 RL。
-2. 用影子控制对比 PID/规则基线至少数个完整季节周。
-3. 隐私优先场景默认毫米波/热电堆，慎用高清视频。
-4. 电价与需求响应信号进入状态向量，才能做电网互动建筑。
+---
 
 ## 参考文献
 
-[1] IEA, "Buildings: Tracking Clean Energy Progress," International Energy Agency, 2024.
-[2] Google DeepMind, "AI-Optimized HVAC: Extended Deployment Results," Google AI Blog, 2024.
-[3] Z. Zhang et al., "Deep Reinforcement Learning for Building HVAC Control: A Comprehensive Survey," Energy and Buildings, vol. 312, 2024.
-[4] ASHRAE, "ASHRAE Standard 62.1-2024: Ventilation and Acceptable Indoor Air Quality," 2024.
-[5] S. Wang et al., "Occupancy-Based HVAC Control Using Privacy-Preserving Sensors: A Review," Building and Environment, vol. 252, 2024.
-[6] Honeywell, "Smart Building Energy Optimization: Hotel Case Study," 2024.
-[7] Texas Instruments, "mmWave Radar for Building Occupancy Sensing," Application Note, 2024.
-[8] L. Yu et al., "Safe Reinforcement Learning for Building Energy Management," IEEE Transactions on Smart Grid, vol. 15, no. 6, 2024.
-[9] GB/T 50378-2024, "绿色建筑评价标准," 2024.
-[10] J. Drgona et al., "Physics-Informed Reinforcement Learning for Building Control: Bridging the Sim-to-Real Gap," Applied Energy, vol. 368, 2024.
-[11] ASHRAE, "BACnet—A Data Communication Protocol for Building Automation and Control Networks (ASHRAE Standard 135)," 最新版.
-[12] P. O. Fanger, "Thermal Comfort," McGraw-Hill, 1970 (PMV 基础理论).
+[1] ASHRAE, *ANSI/ASHRAE Standard 135-2020: BACnet — A Data Communication Protocol for Building Automation and Control Networks* (including Annex AB: BACnet Secure Connect), American Society of Heating, Refrigerating and Air-Conditioning Engineers, 2020.
+
+[2] ASHRAE, *ANSI/ASHRAE Standard 62.1-2022: Ventilation and Acceptable Indoor Air Quality*, Atlanta, GA, USA: ASHRAE, 2022.
+
+[3] ISO, *Ergonomics of the thermal environment — Analytical determination and interpretation of thermal comfort using calculation of the PMV and PPD indices and local thermal comfort criteria*, ISO 7730:2005, Nov. 2005; P. O. Fanger, *Thermal Comfort: Analysis and Applications in Environmental Engineering*, New York, NY, USA: McGraw-Hill, 1970.
+
+[4] ASHRAE, *ANSI/ASHRAE Standard 55-2023: Thermal Environmental Conditions for Human Occupancy*, Atlanta, GA, USA: ASHRAE, 2023.
+
+[5] J. Drgoňa et al., "All you need to know about model predictive control for buildings," *Annual Reviews in Control*, vol. 50, pp. 190–232, 2020.
+
+[6] L. Yu, S. Qin, M. Zhang, C. Shen, T. Jiang, and X. Guan, "A Review of Deep Reinforcement Learning for Smart Building Energy Management," *IEEE Internet of Things Journal*, vol. 8, no. 15, pp. 12046–12063, Aug. 2021.
+
+[7] 中华人民共和国住房和城乡建设部, *绿色建筑评价标准 (GB/T 50378-2024)*, 2024.

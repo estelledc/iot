@@ -17,126 +17,101 @@ tags:
 - WSN
 - 局部最小值
 - 平面化
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # 地理路由GPSR在IoT传感器网络中的应用
 
-> **难度**：🔴 高级 | **领域**：路由协议 | **阅读时间**：约 22 分钟
+## 1. 为什么几千个移动节点里，传统路由表彻底跑不动？
 
-## 日常类比
+在广域野外环境监测、无人机集群（FANET）或车联网（VANET）多跳自组网中，传统拓扑路由（如 AODV、OLSR 或 RPL）要求节点维护指向目的地的路由表项或频繁全网洪泛寻路。当节点规模达到数千台且拓扑频繁变化时，传统协议会遭遇两重崩溃：
+1. **内存溢出**：低端 MCU 根本存不下数千条全网路由表；
+2. **控制信令风暴**：拓扑刚收敛，某个节点一移动或休眠，全网又得重新泛洪更新路由表。
 
-地理路由像「只知道目的地在东北、没有地铁图」：每到路口选更朝东北的路。贪心模式 = 能直走就直走；遇到墙（覆盖空洞）就沿墙绕——即 GPSR（Greedy Perimeter Stateless Routing）的周边模式。传统 AODV/RPL 像人手一本完整时刻表，节点多时表太大。
+**GPSR（Greedy Perimeter Stateless Routing，Karp & Kung, ACM MobiCom 2000）** 提出了一种彻底**无状态（Stateless）**的思路：只要每个节点知道**自己的地理坐标**、**一跳邻居的坐标**（通过局部周期信标交换）以及**数据包头里写着的目的节点坐标 $D$**，转发决策完全在本地瞬间完成——全网节点无需保存任何端到端路由表，内存占用仅为 $O(\text{邻居数})$。
 
-## 摘要
+---
 
-阐述 GPSR 贪心/周边双模式、RNG/GG 平面化与右手规则，对比拓扑路由的内存与扩展性，并讨论定位误差与 IoT 适用边界。路径长度、到达率等为仿真/案例量级，实网须复测[1][2][5]。
+## 2. 双模式转发机制：贪心转发 vs 周边绕行（Perimeter Mode）
 
-## 1 地理路由要点
+GPSR 将转发拆为两个互补模式，平时走直线，撞墙才绕路：
 
-节点需：自身位置、邻居位置（beacon）、目的位置（位置服务）。转发变为几何选择：选离目的更近的邻居。相对拓扑路由：
+### 2.1 模式一：贪心转发（Greedy Forwarding）
 
-| 维度 | 地理路由（GPSR） | 拓扑路由（AODV/RPL） |
-|------|------------------|----------------------|
-| 路由表 | 不需要 | 需要，规模随 N 增 |
-| 位置 | 必须 | 不必须 |
-| 状态量 | 邻居表，约 O(度) | 可达目的表，约 O(N) |
-| 空洞 | 周边模式处理 | 路由发现可绕开 |
-| 室内 | 定位难则受限 | 更自然 |
+当前持有数据包的节点 $u$ 检查其一跳邻居集合 $\mathcal{N}(u)$，挑选**距离目的地 $D$ 欧氏距离严格小于自己且最近**的那个邻居 $v^*$ 作为下一跳：
 
-## 2 GPSR 双模式
+$$
+v^* = \arg\min_{v \in \mathcal{N}(u)} \|v - D\|_2, \quad \text{且满足 } \|v^* - D\|_2 < \|u - D\|_2
+$$
 
-**贪心**：选使到目的欧氏距离最小的邻居；若无邻居比自己更近 → 局部最小值，切周边。
+**致命失效点——局部最小值（Local Minimum / Void 空洞）**：
+当节点 $u$ 前方正好有一个湖泊、建筑群或节点死区（空洞）时，虽然网络在绕过空洞后完全连通，但 $u$ 周围的一跳邻居到 $D$ 的直线距离**全都比 $u$ 自己更远**。此时贪心转发直接卡死！
 
-**周边**：在平面化图上用右手规则沿面边界绕行；当到达比进入周边时记录点 Lp 更接近目的的节点，切回贪心[1]。
+```text
+           [邻居 A]
+          /
+    [节点 u]       ( 无节点空洞 / 湖泊 )        [目的节点 D]
+          \
+           [邻居 B]
+  * A 和 B 到 D 的距离都大于 u 到 D 的距离，贪心模式在 u 处陷入局部最小值！
+```
 
-「Stateless」指转发不依赖全局路由状态，只依赖包内目的坐标与本地邻居。
+### 2.2 模式二：局部平面化 + 右手定则周边模式（Perimeter Mode）
 
-## 3 贪心示例
+遇到局部最小值时，数据包切换为 **Perimeter Mode**，并在包头记录进入周边模式的起点坐标 $L_p$，沿着空洞边缘绕行，直到到达某个比 $L_p$ 离 $D$ 更近的节点才切回贪心模式。
 
-农田节点 A(0,0) → Sink(100,80)，A 到 Sink 距离约 128：
+但无线图里充满**交叉边（Crossing Edges）**，在有交叉边的非平面图上盲目套用右手定则会导致数据包陷入死循环！因此 GPSR 必须先用纯局部运算把一跳邻居图裁剪成**无交叉边的平面图（Planar Graph）**，常用 **加布里埃尔图（GG, Gabriel Graph）** 或 **相对邻域图（RNG）**：
 
-| 邻居 | 坐标 | 到 Sink 距离（约） |
-|------|------|-------------------|
-| B | (20,15) | 102 |
-| C | (25,10) | 103 |
-| D | (15,25) | 98 |
+- **Gabriel Graph（GG）本地裁剪判据**：对于 $u$ 与邻居 $v$ 之间的连边 $(u, v)$，以线段 $uv$ 为直径画一个圆；若存在任意公共邻居 $w$ 落在这个圆内部，则**删除边 $(u, v)$**。等价的平方距离不等式（无需开方，适合 MCU 整数运算）为：
 
-选 D。重复直至到达或遇空洞。
+    $$
+    \text{若存在 } w \in \mathcal{N}(u) \text{ 使得 } d^2(u, v) > d^2(u, w) + d^2(v, w), \quad \text{则删除边 } (u, v)
+    $$
 
-## 4 局部最小值与平面化
+完成局部平面化后，节点 $u$ 执行**右手定则（Right-Hand Rule）**：从上一跳入边方向开始，逆时针扫描平面化后的邻接边，选遇到的第一条边转发出去（相当于走迷宫时右手始终扶着墙走），从而保证紧贴空洞外轮廓绕过障碍物；当穿越线段 $\overline{L_p D}$ 进入更靠近 $D$ 的新面时，同步切换面（Face Routing）。
 
-空洞、河流、稀疏部署会导致「所有邻居都更远」。周边模式前需平面化，避免交叉边破坏面遍历：
+---
 
-| 算法 | 规则直觉 | 边密度 |
-|------|----------|--------|
-| RNG（相对邻域图） | 有更近「中间人」则删边 | 较密 |
-| GG（Gabriel 图） | 直径圆内有点则删边 | 更稀，RNG 子集 |
+## 3. 定量算例：局部 GG 平面化裁剪与贪心/周边模式手算
 
-右手规则：相对来边逆时针扫第一条出边，沿面绕行[1][2]。
+设二维平面上有一组无线节点（通信半径 $R = 100\text{ m}$），各节点坐标如下：
+- 当前节点 $u = (0, 0)$，目的节点 $D = (150, 0)$；
+- $u$ 的一跳邻居有 $v = (80, 0)$ 与 $w = (40, 30)$（检查距离：$d(u,v) = 80 \le 100$，$d(u,w) = 50 \le 100$，$d(v,w) = \sqrt{40^2 + 30^2} = 50 \le 100$，三者两两互联）。
 
-## 5 位置获取与误差
+### 第一步：用 GG 不等式判断边 $(u, v)$ 是否应当保留
+计算三条边的距离平方：
+- $d^2(u, v) = (80 - 0)^2 + (0 - 0)^2 = 6400$
+- $d^2(u, w) = (40 - 0)^2 + (30 - 0)^2 = 1600 + 900 = 2500$
+- $d^2(v, w) = (80 - 40)^2 + (0 - 30)^2 = 1600 + 900 = 2500$
 
-| 方式 | 特点 | 对 GPSR 风险 |
-|------|------|--------------|
-| GNSS/GPS | 户外可用，功耗与成本较高 | 室内不可用 |
-| 锚点 + 测距 | 少锚点、多估算 | 误差累积 |
-| RSSI 三角 | 实现易 | 多径下误差大 |
-| DV-Hop | 均匀网较合适 | 非均匀拓扑偏差大 |
+代入 GG 判据：
 
-位置误差可致错选下一跳、环路或错误平面化。文献指出中等误差下性能可部分保持，但阈值与百分比勿跨场景照搬；应做本网灵敏度实验[3][4]。
+$$
+d^2(u, w) + d^2(v, w) = 2500 + 2500 = 5000 < 6400 = d^2(u, v)
+$$
 
-缓解：距离容差、缩短 beacon、多次测距平均、环路检测回退。
+**判定结果**：节点 $w$ 落在以 $uv$ 为直径的圆内（$\angle uwv > 90^\circ$），因此在平面化子图中**删除长边 $(u, v)$**，只保留短边 $(u, w)$ 和 $(w, v)$。这既消除了潜在交叉边，顺带把一条 $80\text{ m}$ 的高耗电长边拆成了两条 $50\text{ m}$ 的可靠短边。
 
-## 6 IoT 优势与选型
+### 第二步：如果 $v$ 不存在（前方出现空洞），判断模式切换
+假设 $v$ 电池耗尽下线，$u = (0, 0)$ 仅剩两个向后偏移的邻居 $A = (-30, 60)$ 和 $B = (-30, -60)$：
+- $d(u, D) = 150\text{ m}$；
+- $d(A, D) = d(B, D) = \sqrt{(150 - (-30))^2 + 60^2} = \sqrt{32400 + 3600} \approx 189.7\text{ m} > 150\text{ m}$。
 
-邻居表通常远小于全网路由表，适合 RAM 紧张的 MCU；无洪泛路由发现，控制面主要是本地 beacon；拓扑变化随邻居更新自然适应[1][4]。
+没有任何邻居比 $u$ 更靠近 $D$，贪心转发终止；GPSR 立刻把包头模式置为 `Perimeter`，记下 $L_p = (0, 0)$，按右手定则从指向 $D$ 的虚拟射线（$0^\circ$）逆时针扫到第一条平面边 $u \to A$（约 $116.6^\circ$），将数据包发给 $A$ 开始沿空洞上边缘绕行，直至绕过空洞到达某个距离 $D$ 小于 $150\text{ m}$ 的节点后重新切回贪心模式。
 
-**倾向 GPSR**：大规模、户外可定位、节点可移动、内存极紧。
-**倾向拓扑路由**：小规模、室内无可靠定位、链路质量与地理距离弱相关、有清晰汇聚树（如 RPL）。
+---
 
-## 7 变种
+## 4. 失效边界与真实无线环境下的三大坑
 
-GEAR 在距离外加权剩余能量；组播地理路由在分叉点复制；3D（楼宇/水下/无人机）平面化与绕行更复杂[3][4]。
+GPSR 的数学证明建立在一个极其理想化的假设上——**单位圆盘图（UDG, Unit Disk Graph）**：假设所有节点通信范围是半径完全相同的完美圆形，且坐标 100% 精确。在真实 IoT 现场，这三条假设经常同时崩塌：
 
-## 8 案例要点（农业传感）
+1. **非对称链路与障碍物破坏平面化（引发永久环路）**：现实中两节点间可能因一堵墙挡住而无法通信（即便距离很近），或者 A 能听到 B 但 B 听不到 A。这会导致相邻两节点各自算出的局部 GG 子图不一致，残留下交叉边，周边模式直接陷入无限死循环（只能靠 IP TTL 耗尽强行丢包）。后续改进协议如 **CLDP（Cross-Link Detection Protocol，Kim et al., NSDI 2005）** 必须通过显式探测帧才能在真实非 UDG 无线图上保证无环。
+2. **定位误差（GPS / RSSI 漂移）误删连通边**：哪怕定位误差只有通信半径的 $10\%$，GG 判据也可能把关键的桥梁边误删，导致原本连通的平面图被硬生生切裂成孤岛。
+3. **目的地位置服务（Location Service）的隐藏开销**：GPSR 假设源节点天生知道目标节点 $D$ 的最新坐标。如果汇聚节点是固定基站，坐标静态写死即可；但若是任意移动节点间互访（如车联网），必须额外运行一套分布式位置查询服务（如 GLS），其信令维护开销在高频移动下不容忽视。
 
-大规模户外传感若 RAM 装不下全网表、且 GNSS 可用，GPSR 可避免路由发现洪泛；河道等空洞靠周边绕行。公开对比中 GPSR 内存远低于 AODV 类，到达率可能略低（空洞路径更长）——具体百分比依赖拓扑，仅作方向参考[1][5]。
+---
 
-## 9 局限、挑战与可改进方向
+## 5. 参考资料
 
-### 1. 定位依赖
-
-**局限**：无可靠位置则贪心决策失真。
-**改进**：混合锚点定位；室内改 RPL/AODV；或「地理启发 + 链路质量」联合度量。
-
-### 2. 空洞绕行开销
-
-**局限**：周边模式路径变长、延迟与能耗上升。
-**改进**：部署时填洞或加中继；面路由变种（GOAFR+ 等）改善最坏情况[2]。
-
-### 3. 「地理近 ≠ 链路好」
-
-**局限**：障碍物使近邻丢包率高。
-**改进**：邻居表过滤 RSSI/ETX；跨层选路。
-
-### 4. Beacon 与移动性权衡
-
-**局限**：beacon 过稀则邻居过时，过密则耗能。
-**改进**：自适应 beacon；移动节点提高更新率。
-
-## 参考文献
-
-[1] B. Karp, H. T. Kung, "GPSR: Greedy Perimeter Stateless Routing for Wireless Networks," ACM MobiCom, 2000.
-[2] F. Kuhn, R. Wattenhofer, A. Zollinger, "Worst-Case Optimal and Average-Case Efficient Geometric Ad-Hoc Routing," ACM MobiHoc, 2003.
-[3] I. Stojmenovic, "Position-Based Routing in Ad Hoc Networks," IEEE Commun. Mag., 2002.
-[4] M. Mauve, J. Widmer, H. Hartenstein, "A Survey on Position-Based Routing in Mobile Ad Hoc Networks," IEEE Network, 2001.
-[5] H. Frey, I. Stojmenovic, "On Delivery Guarantees of Face and Combined Greedy-Face Routing," ACM MobiCom, 2006.
-[6] Y. Yu, R. Govindan, D. Estrin, "Geographical and Energy Aware Routing (GEAR)," UCLA/CSD Technical Report, 2001.
-[7] P. Bose et al., "Routing with Guaranteed Delivery in Ad Hoc Wireless Networks," Wireless Networks, 2001.
-[8] B. Leong, B. Liskov, R. Morris, "Geographic Routing Without Planarization," NSDI, 2006.
-[9] T. Melodia, D. Pompili, I. F. Akyildiz, "On the Interdependence of Distributed Topology Control and Geographical Routing in Ad Hoc and Sensor Networks," IEEE JSAC, 2005.
-[10] A. Rao et al., "Geographic Routing Without Location Information," ACM MobiCom, 2003.
-[11] IETF ROLL, "RPL: IPv6 Routing Protocol for Low-Power and Lossy Networks," RFC 6550, 2012.
-[12] C. Perkins, E. Belding-Royer, S. Das, "Ad hoc On-Demand Distance Vector (AODV) Routing," RFC 3561, 2003.
+- B. Karp and H. T. Kung, "GPSR: Greedy Perimeter Stateless Routing for Wireless Networks," *Proc. 6th ACM/IEEE International Conference on Mobile Computing and Networking (MobiCom)*, pp. 243–254, Aug. 2000.
+- Y.-J. Kim, R. Govindan, B. Karp, and S. Shenker, "Geographic Routing Made Practical," *Proc. 2nd USENIX Symposium on Networked Systems Design and Implementation (NSDI)*, pp. 217–230, May 2005 (揭示真实无线非 UDG 图下 GG 平面化失效问题并提出 CLDP).
+- P. Bose, P. Morin, I. Stojmenović, and J. Urrutia, "Routing with Guaranteed Delivery in Ad Hoc Wireless Networks," *Wireless Networks*, vol. 7, no. 6, pp. 609–616, Nov. 2001 (Face Routing 数学完备性证明).

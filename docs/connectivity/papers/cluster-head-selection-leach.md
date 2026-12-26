@@ -15,121 +15,89 @@ tags:
   - DEEC
   - 能量均衡
   - 分层路由
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 簇头选择LEACH协议与改进算法
 
-> **难度**：🔴 高级 | **领域**：无线传感路由 | **阅读时间**：约 22 分钟
+## 1. 工程痛点：为什么无线传感网“直接发给基站”和“固定选几个中继”都会过早死网？
 
-## 日常类比
+在野外大面积部署的电池供电无线传感器网络（WSN，如百米见方农田布设 100 枚节点，基站位于百米之外）中，射频传输能耗随距离呈平方甚至四次方暴涨：
+- **所有节点直连远端基站（Direct Transmission）**：远离基站的节点几周就耗尽电池率先死亡，远端监测区形成大面积盲区；
+- **多跳最短路直传或固定簇头（Static Clustering）**：最靠近基站的一圈中继节点或固定充当汇聚簇头（Cluster Head, CH）的节点，被迫替全网几十个邻居转发数据包并持续开着接收机，电量被瞬间抽干，引发“能量空洞（Energy Hole）”导致整网瘫痪。
 
-全班每人直接找校长汇报会堵死门口。分成小组、组长汇总后再汇报，校长只接待少数代表——无线传感器网络（Wireless Sensor Network, WSN）分层路由同理：成员短距发给簇头（Cluster Head, CH），CH 聚合后再发往汇聚节点（sink）。
+Heinzelman 等人在 HICSS 2000 / IEEE TWC 2002 [1][2] 提出的 **LEACH（Low-Energy Adaptive Clustering Hierarchy）** 开创了**分层分簇 + 周期轮换簇头 + 簇内数据融合（Data Aggregation）**三大核心机制，将全网重负载均匀摊派到所有节点头上，使网络首节点死亡时间（FND）延长数倍。
 
-## 摘要
+---
 
-低功耗自适应分簇层次协议（Low-Energy Adaptive Clustering Hierarchy, LEACH）以轮转式随机簇头选举、簇内时分多址（Time Division Multiple Access, TDMA）与数据聚合奠定 WSN 分层路由范式[1][2]。本文说明阈值函数机制，并对比集中式 LEACH-C、稳定选举协议（Stable Election Protocol, SEP）、分布式能量高效聚类（Distributed Energy-Efficient Clustering, DEEC）、混合能量高效分布式聚类（Hybrid Energy-Efficient Distributed clustering, HEED）等改进。仿真寿命数字为示意量级，依赖能量模型与部署假设[1][4]。
+## 2. LEACH 概率阈值机制与最优簇头比例 $k_{\text{opt}}$ 推导
 
-## 1. 为何分层
+### 2.1 分轮（Round）状态机与动态选主阈值 $T(n)$
 
-扁平路由中靠近 sink 的转发节点易过早耗尽，导致网络分裂。分层后：簇内短距、聚合降流量、TDMA 允许成员休眠、CH 角色轮转分散负载[1]。
+LEACH 将时间切分为等长的轮次（Round），每轮分**建簇阶段（Set-up Phase）**与**稳态传输阶段（Steady-State Phase）**：
 
-| 指标 | 泛洪 | 直传 sink | LEACH 类分层 |
-|------|------|-----------|--------------|
-| 簇内/近距能耗 | 高（广播） | 高（远传） | 相对低 |
-| 总传输量 | 极高 | 中（无聚合） | 低（可聚合） |
-| 协调复杂度 | 低 | 低 | 中 |
-| 寿命倾向 | 差 | 中 | 较好（模型相关） |
+```text
+[第 r 轮 Set-up 建簇阶段]                               [Steady-State 稳态采集阶段]
+ 1. 各未当过簇头的节点生成 u ~ U(0,1), 若 u < T(n) 成为簇头  4. 成员节点仅在自己的 TDMA 时隙唤醒发包，其余时间关射频深睡!
+ 2. 新簇头广播 ADV，普通节点按最强 RSSI 选择入簇发 Join-Req  5. 簇头汇总全部成员数据做均值/极值融合 (N包压缩为1包!)
+ 3. 簇头为簇内成员分配正交 TDMA 时隙表并广播                 6. 簇头将融合后的 1 包单跳直发远端基站
+```
 
-## 2. LEACH 轮结构与选举
+设全网节点数 $N$，期望每轮当选的簇头比例为 $p$（即每 $1/p$ 轮每个节点恰好轮流当选 1 次簇头）。在第 $r$ 轮，仅允许在最近 $r \bmod (1/p)$ 轮内**尚未当过簇头的候选集合 $G$** 参与竞选，其当选概率阈值 $T(n)$ 精确定义为：
 
-每轮含建立阶段（选举、入簇、TDMA 表）与更长的稳态阶段（按时隙上报、CH 聚合、发往 sink）[1]。
+$$T(n) = \begin{cases} \dfrac{p}{1 - p \cdot \big(r \bmod \frac{1}{p}\big)}, & n \in G \\ 0, & n \notin G \end{cases}$$
 
-节点 \(n\) 抽随机数，若小于阈值 \(T(n)\) 则当选。对最近 \(1/p\) 轮未当过 CH 的集合 \(G\)：
+**边界直觉核验**：设 $p = 0.1$（每 10 轮为一个大周期）。第 0 轮全员概率 $T = 0.100$；第 5 轮已有一半节点当过簇头，剩余节点阈值自动升至 $\frac{0.1}{1 - 0.5} = 0.200$；到第 9 轮（最后 1 轮），阈值精准等于 $\frac{0.1}{1 - 0.9} = \mathbf{1.000}$，确保剩下的节点 $100\%$ 轮上值班，然后清零 $G$ 开启下一大周期。
 
-\[
-T(n)=\frac{p}{1-p\cdot(r \bmod (1/p))}
-\]
+### 2.2 一阶无线电能耗模型与最优簇数 $k_{\text{opt}}$ 公式
 
-其中 \(p\) 为期望簇头比例（文献常用约 5% 量级），\(r\) 为轮次。直觉：越久未当 CH，概率越高，使节点在约 \(1/p\) 轮周期内轮流承担[1]。
+按 Heinzelman 一阶无线电模型，发送 $l\text{ bits}$ 跨越距离 $d$ 的能耗为：
 
-流程：CH 广播通告 → 非 CH 按信号强度入簇 → JOIN → CH 下发 TDMA → 稳态发送。原始 LEACH 中 CH 常单跳直达 sink，远端 CH 发射功率更高[1][2]。
+$$E_{\text{TX}}(l, d) = \begin{cases} l E_{\text{elec}} + l \varepsilon_{\text{fs}} d^2, & d < d_0 \\ l E_{\text{elec}} + l \varepsilon_{\text{mp}} d^4, & d \ge d_0 \end{cases}, \qquad d_0 = \sqrt{\frac{\varepsilon_{\text{fs}}}{\varepsilon_{\text{mp}}}}$$
 
-## 3. 机制收益与原始局限
+接收能耗 $E_{\text{RX}}(l) = l E_{\text{elec}}$，簇头融合能耗 $E_{\text{DA}}$（典型参数：$E_{\text{elec}} = 50\text{ nJ/bit}$，$\varepsilon_{\text{fs}} = 10\text{ pJ/bit/m}^2$，$\varepsilon_{\text{mp}} = 0.0013\text{ pJ/bit/m}^4 \Rightarrow d_0 \approx 87.7\text{ m}$，$E_{\text{DA}} = 5\text{ nJ/bit/signal}$）。
 
-| 机制 | 作用 | 代价 |
-|------|------|------|
-| CH 轮转 | 均衡高能耗角色 | 每轮建立开销 |
-| 数据聚合 | 降长距传输量 | 信息损失（如只报均值） |
-| 簇内 TDMA | 减碰撞、成员可休眠 | 需同步与调度 |
-| 分布式随机选举 | 无中心、实现简单 | CH 数/位置波动 |
+在边长为 $M \times M$ 的监测区内均匀分布 $N$ 个节点、划为 $k$ 个簇时，总能耗对 $k$ 求导置零，得到**理论最优簇头数量 $k_{\text{opt}}$** [2]：
 
-原始局限包括：可能选中低剩余能量或边缘位置节点；CH 数量随机偏离期望；单跳 sink 限制规模；阈值不显式含剩余能量[1][2]。
+$$k_{\text{opt}} = \frac{\sqrt{N}}{\sqrt{2\pi}} \sqrt{\frac{\varepsilon_{\text{fs}}}{\varepsilon_{\text{mp}}}} \frac{M}{d_{\text{toBS}}^2}$$
 
-## 4. 主要改进族
+- 簇头太少（$k \ll k_{\text{opt}}$）：单个簇半径过大，成员节点发给簇头的距离能耗激增；
+- 簇头太多（$k \gg k_{\text{opt}}$）：每个簇头都要把包长距发给远端基站，丢失了数据聚合省电红利。
 
-| 协议 | 核心思路 | 信息需求 | 异构适应 |
-|------|----------|----------|----------|
-| LEACH-C | sink 用位置/能量做近似最优分簇 | 全局上报 | 可排除低能节点[2] |
-| SEP | 高级/普通节点不同当选概率 | 知初始能量比 | 两级异构[3] |
-| DEEC | 概率 ∝ 剩余能量/平均能量 | 估网络均值 | 多级异构[5] |
-| HEED | 主参量剩余能量 + 副参量通信代价，迭代收敛 | 邻域信息 | 较好[4] |
-| PEGASIS 等 | 链式近邻聚合，弱化簇形成 | 拓扑构造 | 另类均衡[6] |
+---
 
-**LEACH-C**：基站排除低于平均能量的节点，再用启发式（如模拟退火）选 CH，保证数量与分布，但每轮上报与广播开销大[2]。
+## 3. 最小手算算例：最优簇数计算与标准 LEACH 盲目选主的低电惨案
 
-**SEP**：高级节点初始能量为 \(E_0(1+\alpha)\)，提高其当选概率，使“能量多者多承担”[3]。
+设农田面积 $M = 100\text{ m}$，部署 $N = 100$ 枚节点，基站位于农田外平均距离 $d_{\text{toBS}} = 120\text{ m}$（$> d_0 = 87.7\text{ m}$，适用四次方多径模型）：
+1. **代入最优簇头数公式**：
 
-**DEEC**：\(p_i \propto E_{\mathrm{remain}}(i)/E_{\mathrm{avg}}\)，运行中动态拉平[5]。
+    $$k_{\text{opt}} = \frac{\sqrt{100}}{\sqrt{2\pi}} \times 87.7 \times \frac{100}{120^2} = \frac{10}{2.5066} \times 87.7 \times \frac{100}{14400} \approx \mathbf{2.43} \implies \text{取 } k_{\text{opt}} = 3 \sim 5\text{ 个簇头 } (p \approx 0.05)$$
 
-**HEED**：\(CH_{prob}\) 随剩余能量上升，并以簇内通信代价做副参量；迭代中概率倍增，有限步内确定角色，不依赖全局[4]。
+2. **核算单轮发送 $l = 4000\text{ bits}$ 的节能对比**：
+    - 若 100 节点全部直连 $120\text{ m}$ 外基站：单节点能耗 $= 4000 \times (50\times 10^{-9} + 0.0013\times 10^{-12} \times 120^4) = 0.20 + 1.078 = 1.278\text{ mJ}$，全网单轮耗电 **$127.8\text{ mJ}$**；
+    - 若选 $k = 5$ 个簇头（每簇 19 个成员平均距簇头 $22\text{ m}$）：95 个成员发给簇头仅耗 $95 \times 4000 \times (50\times 10^{-9} + 10\times 10^{-12} \times 22^2) = \mathbf{20.8\text{ mJ}}$；5 个簇头接收+融合+直传基站合计仅耗 $5 \times (19\times 0.20 + 20\times 0.02 + 1.278) = \mathbf{27.4\text{ mJ}}$；全网单轮总耗电骤降至 **$48.2\text{ mJ}$（单轮立省 $62.3\%$！）**。
 
-多跳 CH 骨干（或 PEGASIS 链）缓解远端直传，但增加延迟与路由复杂度[6]。
+---
 
-## 5. 案例解读（示意）
+## 4. 标准 LEACH 致命缺陷与主流改进算法（LEACH-C / HEED / DEEC）对比
 
-农田传感网格上，文献/教材常用仿真对比：随机 LEACH 因簇结构不合理浪费能量；LEACH-C 寿命提升可观但需全局信息；HEED 接近集中式表现且保持分布式——具体“月数”随电池、占空比、无线电模型剧变，只能作相对排序参考，不能当现场承诺[1][4]。
+原始 LEACH 完全靠独立掷骰子选主，在真实工程中有三大缺陷：
+1. **不看剩余电量（可能选中只剩 $2\%$ 电量的残血节点当簇头，半轮就饿死失联）**；
+2. **不看空间分布（可能随机把 5 个簇头全掷在西北角，东南角节点被迫超远距发射）**；
+3. **假设所有簇头都能单跳直达基站（大面积园区根本做不到，必须多跳）**。
 
-| 协议 | 全局信息 | 复杂度 | 实用倾向 |
-|------|----------|--------|----------|
-| LEACH | 否 | 低 | 基准/教学 |
-| LEACH-C | 是 | 中 | 小网、有可靠回传 |
-| HEED | 否（邻域） | 中 | 大规模更常被引用 |
+| 算法名称 | 核心改进机制 | 关键选主准则公式 / 特点 | 适用边界与额外代价 |
+|----------|--------------|-------------------------|--------------------|
+| **LEACH** [1] | 分布式概率轮换 | $T(n)$ 仅与轮次有关，零全局通信 | 仅限同构小网、单跳可达基站；首节点死亡偏早 |
+| **LEACH-C** [2] | 基站集中模拟退火分簇 | 每轮各节点上报坐标与剩余电量，基站剔除低于均值电量者再全局选址 | 拓扑最均匀；需 GPS/定位且每轮增加集中上报开销 |
+| **HEED** [3] | 混合能量+邻居度分布式迭代 | 初始当选概率 $CH_{\text{prob}} = C_{\text{prob}} \cdot \frac{E_{\text{residual}}}{E_{\max}}$，辅以簇内通信代价择优 | 无需位置信息、保证簇头分布均匀、支持多跳；建簇需多轮控制包交互 |
+| **DEEC / SEP** [4] | 面向异构电池网络的加权概率 | 按节点残余电量与全网平均电量之比 $p_i = p_{\text{opt}} \frac{E_i(r)}{\bar{E}(r)}$ 分配选主权重 | 节点换新电池或混布高能/低能节点时寿命延长最显著；需估算全网平均能量 |
 
-## 6. 局限、挑战与可改进方向
+**工程现实边界**：在现代工业无线标准（如 Thread/RPL、WirelessHART）中，纯粹“每分钟全网推倒重来重新建簇”的纯随机 LEACH 极少直接照搬（因为频繁重选主、重建 TDMA 时隙与密钥同步的控制开销过大），但其核心思想——**残余电量加权路由度量 + 低占空比 TDMA 调度 + 边缘汇聚压缩**——已被广泛吸收进现代低功耗多跳协议栈中。
 
-### 1. 理想无线电与同步假设
-
-**局限**：经典模型常忽略占空比 MAC、隐藏终端与时钟漂移，现场寿命远低于仿真。
-**改进**：与 IEEE 802.15.4/TSCH 等真实 MAC 联合评估；建立阶段开销计入能量账本。
-
-### 2. 聚合语义与应用不匹配
-
-**局限**：均值/最大等聚合可能丢掉告警尖峰。
-**改进**：按应用定义可压缩语义（阈值上报、草图、压缩感知）；紧急量绕过聚合直传。
-
-### 3. CH 单点与安全
-
-**局限**：CH 被俘获或故障影响整簇；轮转增加密钥与信任管理难度。
-**改进**：簇内备份 CH、入侵检测与轻量认证；安全开销纳入能耗模型。
-
-### 4. 移动与异构流量
-
-**局限**：LEACH 族多假设静态、均匀周期上报。
-**改进**：移动感知重分簇；对突发流量用混合 TDMA/CSMA 或多 CH。
+---
 
 ## 参考文献
 
-[1] W. Heinzelman, A. Chandrakasan, and H. Balakrishnan, "Energy-Efficient Communication Protocol for Wireless Microsensor Networks," Proc. HICSS, 2000.
-[2] W. Heinzelman, A. Chandrakasan, and H. Balakrishnan, "An Application-Specific Protocol Architecture for Wireless Microsensor Networks," IEEE Trans. Wireless Communications, 2002.
-[3] G. Smaragdakis, I. Matta, and A. Bestavros, "SEP: A Stable Election Protocol for Clustered Heterogeneous Wireless Sensor Networks," Proc. SANPA, 2004.
-[4] O. Younis and S. Fahmy, "HEED: A Hybrid, Energy-Efficient, Distributed Clustering Approach for Ad Hoc Sensor Networks," IEEE Trans. Mobile Computing, 2004.
-[5] L. Qing, Q. Zhu, and M. Wang, "Design of a Distributed Energy-Efficient Clustering Algorithm for Heterogeneous Wireless Sensor Networks," Computer Communications, 2006.
-[6] S. Lindsey and C. Raghavendra, "PEGASIS: Power-Efficient Gathering in Sensor Information Systems," IEEE Aerospace Conference, 2002.
-[7] A. A. Abbasi and M. Younis, "A survey on clustering algorithms for wireless sensor networks," Computer Communications, 2007.
-[8] N. A. Pantazis et al., "Energy-Efficient Routing Protocols in Wireless Sensor Networks: A Survey," IEEE Communications Surveys & Tutorials, 2013.
-[9] M. C. M. Thein and T. Thein, "An Energy Efficient Cluster-Head Selection for Wireless Sensor Networks," 相关 LEACH 改进研究.
-[10] D. Kumar et al., "EEHC: Energy efficient heterogeneous clustered scheme for wireless sensor networks," Computer Communications, 2009.
-[11] I. F. Akyildiz et al., "A survey on sensor networks," IEEE Communications Magazine, 2002.
-[12] K. Akkaya and M. Younis, "A survey on routing protocols for wireless sensor networks," Ad Hoc Networks, 2005.
+[1] W. R. Heinzelman, A. Chandrakasan, and H. Balakrishnan, "Energy-Efficient Communication Protocol for Wireless Microsensor Networks," in *Proc. 33rd Hawaii International Conference on System Sciences (HICSS)*, Jan. 2000.  
+[2] W. B. Heinzelman, A. P. Chandrakasan, and H. Balakrishnan, "An Application-Specific Protocol Architecture for Wireless Microsensor Networks," *IEEE Transactions on Wireless Communications*, vol. 1, no. 4, pp. 660–670, Oct. 2002.  
+[3] O. Younis and S. Fahmy, "HEED: A Hybrid, Energy-Efficient, Distributed Clustering Approach for Ad Hoc Sensor Networks," *IEEE Transactions on Mobile Computing*, vol. 3, no. 4, pp. 366–379, Oct. 2004.  
+[4] L. Qing, Q. Zhu, and M. Wang, "Design of a Distributed Energy-Efficient Clustering Algorithm for Heterogeneous Wireless Sensor Networks (DEEC)," *Computer Communications*, vol. 29, no. 12, pp. 2230–2237, Aug. 2006.

@@ -17,96 +17,114 @@ tags:
 - IMT-2020
 - 工业物联网
 - nRF9161
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # DECT-2020 NR：从无绳电话到工业物联网的蜕变
 
-> **难度**：🟡 中级 | **领域**：短距/园区无线、工业 IoT | **阅读时间**：约 20 分钟
+## 1. 从老式无绳电话到 5G 成员：为什么要推翻重做 DECT 物理层？
 
-## 日常类比
+传统 DECT（Digital Enhanced Cordless Telecommunications，1992 年发布）曾统治全球家庭和企业无绳电话市场超过三十年。它使用 GFSK 调制、固定 $1.728\text{ MHz}$ 信道与简单的 TDMA/TDD 时隙，专为 32 kbps 语音设计，根本无法胜任现代工业物联网对抗多径衰落、高吞吐与大规模组网的要求。
 
-家用无绳电话：底座连电话线，手机在屋里走动——经典 DECT。把「底座中心」拿掉，让上千传感器像荒野对讲机一样自动组网、互相中继，并尽量把关键控制包放进可预期的时隙里，就是 DECT-2020 NR 相对 Thread/Zigbee 想讲的故事：专用约 1.9 GHz 频段 + 自治 Mesh + 面向工业时延的 MAC 设计[1][2]。
+2020 年，ETSI 发布了彻底重构的新一代标准 **DECT-2020 NR（ETSI TS 103 636）**——除了保留“工作在 1.9 GHz 专用免许可频段”和“去中心化动态选频”的基因外，其**物理层与 MAC 层已完全重写**，与老式 DECT 语音设备不再后向兼容，而是直接对标 5G 工业空口标准。
 
-## 摘要
+---
 
-梳理演进史、与 2.4 GHz Mesh 对比、OFDM/MCS、去中心路由与和 3GPP 5G NR 的互补关系。文中「亚毫秒」「万级节点」等为标准/宣传目标或特定条件结果，部署以实测 P99 与规模试验为准[1][3][9]。
+## 2. 物理层（PHY）核心设计：CP-OFDM、灵活缩放因子与 MCS 表
 
-## 1 演进与对比
+与传统 IoT 短距协议（如 BLE 的 GFSK 或 Zigbee 的 O-QPSK）不同，DECT-2020 NR 在物理层全面引入了与 3GPP 5G NR 同源的现代宽带数字通信技术：
 
-| 阶段 | 特征 |
-|------|------|
-| DECT 早期 | 无绳语音 |
-| DECT ULE | 低功耗家居扩展 |
-| DECT-2020 NR | 新 PHY/MAC，工业/IoT Mesh |
-| IMT-2020 纳入 | ITU 框架下的非蜂窝 5G 技术之一 |
+1. **循环前缀正交频分复用（CP-OFDM）**：把 $1.728\text{ MHz}$ 信道切分为多个正交子载波，借助循环前缀（Cyclic Prefix）消除工厂金属多径反射引起的符号间干扰（ISI）。
+2. **可伸缩参数集（Numerology）**：通过子载波缩放因子 $\mu \in \{1, 2, 4, 8\}$ 与傅里叶变换缩放因子 $\beta \in \{1, 2, 4, 8, 12, 16\}$ 灵活组合信道带宽：
+    - 基准配置（$\mu=1, \beta=1$）：子载波间隔 $\Delta f = 27\text{ kHz}$，FFT 点数 $N_{\text{FFT}} = 64$（其中 56 个有效子载波，中心 DC 置零），占用带宽 $1.728\text{ MHz}$，正好完美贴合传统 DECT 信道栅格；
+    - 宽带扩展配置：可将带宽成倍扩展至 $3.456\text{ MHz}$、$6.912\text{ MHz}$ 乃至更高，满足工业视频回传或低时延无线音频需求。
+3. **信道编码与自适应调制（MCS 0–11）**：控制头采用 1/2 码率 Turbo 码，数据载荷采用 Turbo 码（支持最大 12 档 MCS，从 BPSK 1/2 一直到 1024-QAM 5/6），并支持 **HARQ（混合自动重传请求，增量冗余合并）** 与最大 8 流 MIMO。
 
-| 维 | DECT-2020 NR | Thread | Zigbee | BLE Mesh |
-|----|--------------|--------|--------|----------|
-| 频段 | 约 1.9 GHz 专用倾向 | 2.4 GHz | 2.4 GHz | 2.4 GHz |
-| 时延叙事 | 面向低时延/确定性设计 | 通常更高量级 | 通常更高量级 | 通常更高量级 |
-| 基础设施 | 强调无中心自治 | 常需边界路由等 | 常需协调器角色 | 需 provisioning |
-| 干扰 | 相对避开 WiFi 战场 | 与 WiFi 共存压力大 | 同左 | 同左 |
+```text
+DECT-2020 NR 无线帧与物理包结构（ETSI TS 103 636-3，基准配置 mu=1, beta=1）
+|<------------------------- 1 Radio Frame = 10 ms ------------------------->|
++--------+--------+--------+--------+     +---------+---------+---------+
+| Slot 0 | Slot 1 | Slot 2 | Slot 3 | ... | Slot 21 | Slot 22 | Slot 23 |
++--------+--------+--------+--------+     +---------+---------+---------+
+  1 Slot = 0.4167 ms = 10 OFDM 符号 (每符号 41.67 us，含 4.63 us 循环前缀)
 
-具体节点上限与保证时延以 ETSI 规范及互操作测试为准，表中为选型对照而非认证数字[1][6][8]。
+单个物理层传输包（Packet，可占 1 个或多个连续子时隙）：
++--------+--------+----------------------+----------------------------------+
+|  STF   |  DF    |  PCC (物理控制信道)  |       PDC (物理数据信道)         |
+| 同步头 | 导频   | 含发射机ID/MCS/长度  |    承载 MAC PDU + CRC-24 校验    |
++--------+--------+----------------------+----------------------------------+
+```
 
-## 2 物理层与覆盖
+---
 
-OFDM；子载波间隔可配（例如约 27.8 kHz / 55.6 kHz 量级）以权衡覆盖与时延；信道带宽约 1.728 MHz，可多信道绑定提速[1]。MCS 从 BPSK/QPSK 到高阶 QAM，单信道约亚 Mbps～数 Mbps 量级，绑定后更高[1][5]。
+## 3. 定量算例：基准 $1.728\text{ MHz}$ 信道下的符号时长与峰值速率
 
-覆盖：室内单跳数十米量级、室外视距可更远，Mesh 扩展范围；穿透优于典型 2.4 GHz、通常不及 Sub-GHz LPWAN——须现场测[9]。
+我们来手算基准配置（$\mu = 1, \beta = 1$，$1.728\text{ MHz}$ 带宽）下的物理层核心参数，验证其与协议规范的一致性：
 
-## 3 Mesh、路由与时隙
+### 3.1 OFDM 符号与循环前缀时长
+- 子载波间隔 $\Delta f = 27\text{ kHz}$，有效符号时长（不含 CP）：
 
-节点可中继，加入/离开走自愈；路由度量综合链路质量、跳数、负载等（实现相关）。多路径与 QoS 分类是常见设计点；建议限制跳数以控端到端时延[1][7]。
+    $$
+    T_u = \frac{1}{\Delta f} = \frac{1}{27{,}000\text{ Hz}} \approx 37.037\ \mu\text{s}
+    $$
 
-TDMA 式时隙与同步使调度可预期，相对 WiFi CSMA「碰撞重试」更利界时延；同步开销与时钟源质量影响真实抖动[1]。
+- 基准配置采用 $1/8$ 长度的循环前缀：
 
-## 4 与 3GPP 5G NR
+    $$
+    T_{\text{CP}} = \frac{T_u}{8} \approx 4.630\ \mu\text{s}
+    $$
 
-| 维 | DECT-2020 NR | 3GPP 5G NR |
-|----|--------------|------------|
-| 频谱 | 免许可/专用 DECT 段 | 授权为主 |
-| 基建 | 设备即网络（Mesh） | 基站+核心网 |
-| 运营 | 企业自运营 | 运营商或私有核心网 |
-| 峰值 | 相对较低（窄带信道） | 可至 Gbps 级 |
+- 单个 OFDM 符号总时长：
 
-互补：园区内低时延 Mesh；广域与高带宽仍走蜂窝/光纤。Nordic nRF9161 等双模便于同一硬件选 DECT 或 LTE-M/NB-IoT[3][10]。
+    $$
+    T_{\text{sym}} = T_u + T_{\text{CP}} = 41.667\ \mu\text{s}
+    $$
 
-## 5 局限、挑战与可改进方向
+- 每个时隙包含 10 个 OFDM 符号，故时隙时长 $T_{\text{slot}} = 10 \times 41.667\ \mu\text{s} = 416.67\ \mu\text{s}$，24 个时隙正好拼成 $24 \times 416.67\ \mu\text{s} = 10.000\text{ ms}$ 无线帧。
 
-### 1. 生态早期与单一硅片风险
+### 3.2 鲁棒档位（MCS 0）vs 高速档位（MCS 4）净数据率估算
+假设一个单时隙传输块（10 个符号中扣除 STF 同步、导频与 PCC 控制头后，PDC 有效数据子载波数约 $N_{\text{RE}} \approx 360$ 个资源单元，按多时隙连续传输摊薄开销后每时隙可用约 $480$ 个数据 RE）：
+- **MCS 0（BPSK，1 bit/符号，码率 $R = 1/2$）**：每时隙有效信息比特约 $480 \times 1 \times 0.5 = 240\text{ bit}$，对应单流物理层速率约 $\frac{240}{0.4167\text{ ms}} \approx 576\text{ kbps}$（扣除帧间隔与保护时间后，ETSI TS 103 636-3 单流 MCS 0 典型传输块速率约 $300\text{–}450\text{ kbps}$）。
+- **MCS 4（16-QAM，4 bit/符号，码率 $R = 3/4$）**：每时隙有效信息比特约 $480 \times 4 \times 0.75 = 1440\text{ bit}$，单流峰值传输块速率可达 **$\approx 3.0\text{–}3.4\text{ Mbps}$**。
 
-**局限**：商用芯片选择面窄，长期供货与二供需评估。
-**改进**：合同绑定生命周期；架构预留第二无线（Ethernet/5G）；跟踪 DECT Forum 认证进展[3][4]。
+可见，即便只在 $1.728\text{ MHz}$ 的最窄单信道上，DECT-2020 NR 也能提供数 Mbps 吞吐，比 250 kbps 的 IEEE 802.15.4（Zigbee/Thread）高出一个数量级，且可通过 MCS 0 + HARQ 在恶劣工厂多径环境中保底通信。
 
-### 2. 指标宣传与现场差距
+---
 
-**局限**：连接密度、99.999%、亚毫秒时延易被当成任意拓扑承诺。
-**改进**：按跳数/负载/金属环境做验收矩阵；分开报 PHY 时隙时延与应用端到端[2][9]。
+## 4. 协议栈分层与硬件落地（nRF9161 / nRF9151）
 
-### 3. 运维可见性不足
+ETSI TS 103 636 将标准划分为精简的 4 层结构，并刻意保持上层开放（允许直接承载 IPv6/6LoWPAN 或专用工业协议）：
 
-**局限**：无中心 Mesh 排障难于有控制器的 WiFi。
-**改进**：强制邻居表/路径遥测上云；设定最大跳数与骨干角色；OTA 错峰[7][10]。
+```text
++-------------------------------------------------------------------+
+|  Application / IPv6 (6LoWPAN) / Wirepas Mesh / 自定义工业协议      |
++-------------------------------------------------------------------+
+|  Convergence Layer (CVG, TS 103 636-5) : 分段重组、流控、ARQ      |
+|  Data Link Control (DLC, TS 103 636-5) : 端到端路由与分段          |
++-------------------------------------------------------------------+
+|  Medium Access Control (MAC, TS 103 636-4):                       |
+|    簇信标、随机接入(RACH)、调度资源分配、LBT、AES-128 CTR 加密      |
++-------------------------------------------------------------------+
+|  Physical Layer (PHY, TS 103 636-3):                              |
+|    CP-OFDM、Turbo编码、HARQ、MCS 0-11、1.9 GHz 射频前端            |
++-------------------------------------------------------------------+
+```
 
-### 4. 不适合的场景被误用
+**硬件商业化现状**：
+- **Nordic Semiconductor nRF9161 / nRF9151**：同一颗系统级封装芯片（SiP）集成了 ARM Cortex-M33 应用核与软件可配置多模基带，通过切换调制解调器固件即可在 **LTE-M / NB-IoT** 与 **DECT NR+** 之间切换。这让终端厂商能够复用同一套硬件 PCB，既能接公网蜂窝，也能在工厂/矿山/园区里切换到免流量的 NR+ 本地自组网。
 
-**局限**：广域、视频、已有完善 WiFi 的场所硬上 DECT 增复杂度。
-**改进**：明确「局域工业/楼宇 Mesh」边界；视频走 WiFi/有线；广域走蜂窝[8]。
+---
 
-## 参考文献
+## 5. 失效边界与工程代价
 
-[1] ETSI TS 103 636 series, "DECT-2020 New Radio."
-[2] ITU-R M.2150, IMT-2020 radio interface specifications (incl. DECT-2020 NR).
-[3] Nordic Semiconductor, nRF9161 Product Specification; DECT NR+ getting started.
-[4] DECT Forum white papers comparing IoT wireless options.
-[5] Technical articles on DECT-2020 NR MCS and OFDM numerology.
-[6] ETSI TR 103 636-1, overview.
-[7] Autonomous mesh routing discussions for DECT-2020 NR / industrial IoT.
-[8] Thread / Zigbee / BLE Mesh specifications (contrast baselines).
-[9] IEEE WCNC / industrial automation performance evaluations of DECT-2020 NR.
-[10] Nordic dual-mode cellular + DECT application notes.
-[11] Classic DECT / DECT ULE historical specifications (ETSI).
-[12] Private network deployment guides for factory wireless.
+1. **OFDM 功放效率低于恒包络调制（PAPR 代价）**：BLE/LoRa 采用恒包络调制（GFSK/CSS），功放可以工作在饱和区，效率高达 40%–50%；而 CP-OFDM 具有较高的**峰均功率比（PAPR，通常 $8\text{–}10\text{ dB}$）**，发射机功放必须线性回退以防频谱再生，导致同等发射功率（如 $+19\text{ dBm}$）下发射电流明显高于 Sub-GHz FSK 芯片。因此超低功耗电池节点必须严格压缩发射占空比。
+2. **基带计算复杂度更高**：CP-OFDM FFT 与 Turbo/HARQ 解码要求芯片具备专用基带加速器与更高主频，单芯片 BOM 成本高于普通 $1$ 美元级的 BLE 或 802.15.4 SoC，不适合极其价格敏感的消费类开关/温湿度贴片。
+3. **1.9 GHz 穿墙损耗略高于 Sub-GHz**：按自由空间路径损耗公式，1.9 GHz 比 868 MHz 多出约 $6.8\text{ dB}$ 的传播损耗；在超广域农田或地下井盖单跳覆盖场景，穿透深度不如 470/868 MHz LoRa，需要靠多跳 Mesh 弥补覆盖。
+
+---
+
+## 6. 参考资料
+
+- ETSI TS 103 636-3 V1.5.1, *DECT-2020 New Radio (NR); Part 3: Physical layer*, 2024.
+- ETSI TS 103 636-4 V1.5.1, *DECT-2020 New Radio (NR); Part 4: MAC layer*, 2024.
+- ETSI TS 103 636-5 V1.5.1, *DECT-2020 New Radio (NR); Part 5: DLC and Convergence layer*, 2024.
+- Nordic Semiconductor, *nRF9161 / nRF9151 Product Specification & DECT NR+ PHY Technical Brief*, 2024.

@@ -9,110 +9,86 @@ reading_time: 18
 prerequisites:
   - ble-5-features-coded-phy
 tags:
-- 红外
-- IrDA
-- NEC协议
-- 智能家居
-- 红外桥接
-- 遥控
-- 视线通信
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
+  - 红外
+  - IrDA
+  - NEC协议
+  - 智能家居
+  - 红外桥接
+  - 遥控
+  - 视线通信
 ---
 # 红外通信IrDA在IoT遥控中的应用与局限
 
-> **难度**：🟢 初级 | **领域**：红外通信 | **阅读时间**：约 18 分钟
+在射频芯片早已低至不足 $1\text{ USD}$ 的今天，为什么全球存量超过数十亿台的空调、电视、机顶盒与工业电能表调试口依然死守**近红外光通信（波长 $850 \sim 940\text{ nm}$）**？答案藏在三笔极致的物理与合规账里：**零无线电频谱认证（光波不受 FCC / CE RED / SRRC 射频监管）、物理隔墙天然防窃听串扰（隔壁房间的遥控器绝不会关掉你家空调），以及几美分级的极简发光二极管（IR LED）+ 一体化接收头硬件成本**。
 
-## 日常类比
+在物联网工程中，“红外通信”实际包含两条物理机理相同但协议截然不同的分支：**家电遥控脉冲调制协议（以 $38\text{ kHz}$ 载波 NEC / RC5 协议为代表）** 与 **双向近距高速数据接口（IrDA 红外数据协会标准，常用于工业电表 IEC 62056-21 抄表口与医疗仪隔离传输）**。
 
-红外遥控像用看不见的手电筒打摩斯密码：必须对准、挡住就断。载波（常约 38 kHz）像约定「只听这种闪法」，用来抵抗日光灯与阳光里的红外噪声。IoT 里它很少当主力无线，却常当「翻译」：Wi-Fi/语音指令 → 红外码 → 老空调/电视。
+---
 
-## 摘要
+## 1. 抗环境光干扰的物理核心：$38\text{ kHz}$ 副载波 OOK 调制与 NEC 帧字节结构
 
-介绍红外物理与 NEC/RC5/SIRC 编码、IrDA 速率演进与衰落，以及智能家居红外桥接与学习码库。对比 BLE/Wi-Fi/Zigbee 的适用边界。距离与速率为消费遥控典型量级[3][5]。
+太阳光、白炽灯和荧光灯在 $940\text{ nm}$ 近红外波段都存在极强的直流与低频（$100/120\text{ Hz}$）背景辐射。如果遥控器直接用基带“亮=$1$、灭=$0$”发射，接收端光敏二极管瞬间就会被阳光直流光电流淹没饱和。
 
-## 1 物理与调制
+因此家电红外遥控一律采用**“$38\text{ kHz}$ 副载波通断键控（OOK）+ 接收头带通滤波”**：发射端发逻辑脉冲时让 $940\text{ nm}$ IR LED 以 $f_c = 38\text{ kHz}$（周期 $26.3\,\mu\text{s}$，典型占空比 $1/3$ 以允许脉冲峰值电流高达 $500\sim 1000\text{ mA}$ 换取远距）高速闪烁；接收端一体化红外接收头（如 Vishay TSOP38238）内置 $940\text{ nm}$ 滤光树脂、自动增益控制（AGC）、$38\text{ kHz}$ 中心带通滤波器与包络解调器，滤除直流阳光后直接输出干净的 TTL 数字脉冲。
 
-通信常用约 850–950 nm LED + 硅光电二极管。数据调制到数十 kHz 载波（常见 36–40 kHz），一体化接收头（如 TSOP 系列）完成滤波解调[5]。
+### 1.1 NEC 协议精确脉冲距离编码（Pulse Distance Modulation）与帧格式
 
-| 协议 | 编码思路 | 备注 |
-|------|----------|------|
-| NEC | 脉冲距离 | 家电遥控极常见 |
-| RC5 | 曼彻斯特 | 飞利浦系 |
-| Sony SIRC | 脉冲宽度 | 12/15/20 位等变体 |
+NEC 是全球覆盖率最高的红外遥控协议，采用**脉冲距离编码**：所有比特都以一段固定 **$562.5\,\mu\text{s}$ 的 $38\text{ kHz}$ 突发载波（Mark）** 开头，靠紧随其后的**静默间隔（Space）长短**区分 `0` 和 `1`：
+- **逻辑 `0`**：$562.5\,\mu\text{s}$ 载波 + $562.5\,\mu\text{s}$ 静默 = 总时长 **$1.125\text{ ms}$**；
+- **逻辑 `1`**：$562.5\,\mu\text{s}$ 载波 + $1.6875\text{ ms}$ 静默 = 总时长 **$2.250\text{ ms}$**。
 
-## 2 IrDA 标准
+```text
+NEC 标准 32-bit 完整帧结构 (总帧时长恒定为 67.5 ms!):
+┌────────────────┬───────────────┬──────────────┬──────────────┬──────────────┬──────────────┬────────┐
+│ 引导码 Mark    │ 引导码 Space  │  Address     │  ~Address    │  Command     │  ~Command    │ 结束位 │
+│ 9.0 ms (38kHz) │ 4.5 ms (静默) │ (8-bit LSB)  │ (8-bit 反码) │ (8-bit LSB)  │ (8-bit 反码) │ 562.5μs│
+└────────────────┴───────────────┴──────────────┴──────────────┴──────────────┴──────────────┴────────┘
+  巧妙设计: 因为每个字节都紧跟自己的按位取反校验字节 (~Address, ~Command)，32 位里必然恰好有 16 个 '1' 和 16 个 '0'！
+  总时长恒定 = 9.0 + 4.5 + 16×1.125 + 16×2.25 + 0.5625 = 68.0625 ms (约 67.5~68 ms)，极大简化接收端超时状态机！
+```
 
-IrDA（Infrared Data Association）面向短距双向数据（非单向遥控）[1]：
+### 1.2 IrDA 双向协议栈（SIR / FIR）vs 家电遥控协议
 
-| 标准 | 速率量级 | 时期 |
-|------|----------|------|
-| SIR | 115.2 kbps | 1994 |
-| MIR | 1.152 Mbps | 1995 |
-| FIR | 4 Mbps | 1996 |
-| VFIR | 16 Mbps | 1999 |
-| UFIR | 96 Mbps | 2005 |
+| 对比维度 | 家电红外（NEC / RC5 / 空调长帧） | IrDA 1.x 标准（SIR / MIR / FIR） |
+|---|---|---|
+| **通信方向与闭环** | **纯单向开环广播**（无 ACK，发完不知空调开了没！） | **半双工双向闭环**（IrLAP 链路层带 CRC-16 与 ARQ 重传） |
+| **物理调制与速率** | $38\text{ kHz}$ 副载波 OOK，净速率仅 **$0.4 \sim 1.0\text{ kbps}$** | SIR（$9.6\sim 115.2\text{ kbps}$，3/16 脉宽 RZI 编码）；FIR（$4\text{ Mbps}$，4PPM 脉冲位置调制） |
+| **有效距离与视角** | $5 \sim 10\text{ m}$，发射半角 $\pm 20^\circ \sim \pm 35^\circ$ | $0.2 \sim 1.0\text{ m}$，严苛圆锥角 $\pm 15^\circ$（防邻台串扰） |
+| **典型 IoT 落点** | 智能音箱/万能红外遥控器桥接传统空调电视 | 智能电表/水表光口本地调试（IEC 62056-21）、医疗设备电气安全隔离数据口 |
 
-栈含 IrPHY、IrLAP、IrLMP、TinyTP 及 IrOBEX 等。典型：点对点、半双工、约 0–1 m、需对准。蓝牙/Wi-Fi 普及后消费电子 IrDA 口基本消失；残留多是手机红外发射器模拟遥控[1][2]。
+---
 
-## 3 IoT 角色：桥接
+## 2. 光学链路预算与电池续航手算算例
 
-Wi-Fi/BLE 网关收云指令 → 查码库或学习时序 → 多方向红外 LED 发射。产品如 Broadlink、米家万能遥控、涂鸦方案等。码库格式含 LIRC、Pronto Hex 及厂商私有；无码则学习原始遥控器[3][4]。
+无线射频用 Friis 方程，而红外光遵循**朗伯辐射体光学平方反比定律（Lambertian Optical Channel）**。设发射端 IR LED 的轴向辐射强度为 $I_e$（单位 $\text{mW/sr}$，如常见 $940\text{ nm}$ 管在峰值脉冲电流 $I_F = 100\text{ mA}$ 时 $I_e = 65\text{ mW/sr}$），发射半功率角 $\Phi_{1/2}$ 对应朗伯阶数 $m = -\frac{\ln 2}{\ln(\cos\Phi_{1/2})}$，发射偏轴角为 $\phi$，接收偏轴角为 $\psi$，传输距离为 $d$，接收端光敏面接收到的辐照度（Irradiance）为：
 
-MCU 示例路径：ESP32 + IRremote 类库发 NEC；MQTT 订阅 `home/ac/#` 驱动格力等空调协议库[4]。
+$$E_e(d, \phi, \psi) = \frac{I_e \cos^m(\phi) \cos(\psi)}{d^2} \qquad (\text{单位：}\text{mW/m}^2)$$
 
-## 4 优劣与射频对比
+**不跳步手算**：选用 Vishay TSOP38238 一体化接收头，数据手册给出其 $38\text{ kHz}$ 最小触发灵敏辐照度门限 $E_{e,\min} = \mathbf{0.12\text{ mW/m}^2}$。设智能红外万能遥控器采用 $I_e = 65\text{ mW/sr}$（半功率角 $\Phi_{1/2} = 22^\circ \implies m \approx 9.17$）：
+1. **正对直视极限距离（$\phi = 0^\circ, \psi = 0^\circ$）**：
 
-**优势**：无 RF 干扰、不受无线电许可约束、元器件极便宜、不穿墙带来房间级物理隔离、按键级占空比极低。
+    $$d_{\max} = \sqrt{\frac{I_e}{E_{e,\min}}} = \sqrt{\frac{65\text{ mW/sr}}{0.12\text{ mW/m}^2}} = \sqrt{541.7} \approx \mathbf{23.3\text{ m}}$$
 
-**局限**：需视线、距离短（遥控常约 1–10 m）、多为单向无确认、强阳光恶化 SNR、速率仅 kbps 级。
+2. **斜向 $25^\circ$ 偏轴打墙（$\phi = 25^\circ, \psi = 25^\circ$）后的急剧衰减**：
+    $\cos(25^\circ) \approx 0.9063$，$\cos^{9.17}(25^\circ) \approx 0.406$，综合系数 $0.406 \times 0.9063 = 0.368$，最大直视距离骤缩至 $\sqrt{541.7 \times 0.368} \approx \mathbf{14.1\text{ m}}$；若靠白色乳胶漆墙面漫反射（典型 $940\text{ nm}$ 反射率 $\rho \approx 0.5$，二次路径按 $(d_1 d_2)^2$ 衰减），房间内反弹覆盖距离被压至 **$4 \sim 7\text{ m}$**——这就是为什么智能家居红外万能遥控器必须做成 **$360^\circ$ 环形阵列摆放 6~7 颗 IR LED** 来覆盖全屋！
+3. **两节 AAA 电池（$1000\text{ mAh}$）遥控器按键耗电核算**：
+    发一帧 NEC 报文总计载波亮起时长为 $9.0 + 33 \times 0.5625 = 27.56\text{ ms}$，采用 $1/3$ 占空比驱动 $I_F = 150\text{ mA}$ 脉冲，单帧消耗电荷仅为 $Q_{\text{frame}} = 150\text{ mA} \times 0.02756\text{ s} \times \frac{1}{3} = \mathbf{1.38\text{ mAs}}$！哪怕每天按 $50$ 次，一年按键发射总耗电仅 $50 \times 365 \times 1.38 / 3600 \approx \mathbf{7.0\text{ mAh}}$，电池寿命完全由 MCU 休眠漏电与电池自放电决定，轻松服役 $2 \sim 3$ 年。
 
-| 特性 | 红外 | BLE | Wi-Fi | Zigbee |
-|------|------|-----|-------|--------|
-| 视线 | 需要 | 不需要 | 不需要 | 不需要 |
-| 穿墙 | 无 | 弱 | 中 | 弱 |
-| 双向 | 少 | 是 | 是 | 是 |
-| 速率 | kbps | Mbps 量级 | 更高 | 250 kbps |
-| 成本 | 极低 | 低 | 中 | 低 |
+---
 
-## 5 实践建议
+## 3. 真实失效边界与智能家居桥接硬痛点
 
-新设备优先 BLE/Wi-Fi；改造存量家电用红外桥。酒店等同室隔离场景可刻意利用「不穿墙」。自由空间光（FSO）等高速红外激光属另一技术线，与家电遥控不是同一产品形态。
-
-## 6 局限、挑战与可改进方向
-
-### 1. 视线与布置
-
-**局限**：家具遮挡导致偶发失灵。
-**改进**：多 LED 广角/天花反射布置；关键指令加状态反馈（电表/温湿度回读）。
-
-### 2. 单向无 ACK
-
-**局限**：不知空调是否收到。
-**改进**：配对可上报状态的智能设备；或传感器闭环确认。
-
-### 3. 码库碎片
-
-**局限**：冷门型号学习失败或时序漂移。
-**改进**：存原始时序重放；社区码库 + 本机学习备份。
-
-### 4. 被射频替代
-
-**局限**：新家电原生联网后红外需求下降。
-**改进**：网关同时保留红外与 Matter/Wi-Fi，生命周期内兼容混场。
+1. **单向开环导致智能家居的“状态不同步死结”**：
+    普通 NEC 遥控器只有发没有收，当智能音箱通过万能红外桥向空调发出“电源开关 Toggle”指令时，如果此刻有人走过挡住了视线，云端 App 显示“空调已开启”，实际屋里空调根本没开；更糟的是，若用户随后随手拿实体遥控器关了空调，物联网平台对此一无所知！**工程闭环解法**：必须给空调额外加装一个 **$10\text{ A}$ 智能计量插座**（监测运行功率 $>50\text{ W}$ 判定真实开机态），并在发送空调指令时采用**全状态长帧协议**（每帧同时携带温度、风速、模式与绝对开关位，而非相对 Toggle 键）。
+2. **现代高频 LED 驱动与等离子电视的带内光噪盲区**：
+    老式 $100\text{ Hz}$ 日光灯已被接收头 $38\text{ kHz}$ 带通滤波器完美免疫；但现代廉价无频闪 LED 调光驱动电源的 PWM 开关频率恰恰常落在 **$30 \sim 45\text{ kHz}$** 区间，直接落入 TSOP38238 带通通带内，迫使接收头 AGC 自动大幅拉低增益，使有效遥控距离从 $10\text{ m}$ 瞬间暴跌至 $1.5\text{ m}$！
+3. **空调私有长帧的“碎片化码库噩梦”**：
+    不同于电视机规整的 32-bit NEC 短帧，各品牌变频空调单帧红外脉冲长达 **$100 \sim 256\text{ bits}$**（包含定时、扫风、辅热、校验和），且各家互不兼容，导致红外桥接 MCU 必须内置几百 KB 压缩码库或依赖云端红外学习匹配，无法像 Matter/Thread 那样实现免配对即插即用。
 
 ## 参考文献
 
-[1] Infrared Data Association, "IrDA Specifications," https://www.irda.org/
-[2] Altium, "Understanding Infrared Communication," technical resources, 2022.
-[3] K. Shirriff, "Understanding IR Remote Control Protocols," blog, 2013.
-[4] Espressif / community, "IRremoteESP8266 Documentation," GitHub, 2023.
-[5] SB-Projects, "IR Remote Control Theory and Protocols," https://www.sbprojects.net/knowledge/ir/
-[6] Vishay / TSOP receiver application notes.
-[7] Philips, "RC5 IR protocol documentation."
-[8] NEC Corporation, "NEC Infrared Transmission Protocol" (industry descriptions).
-[9] LIRC project, "Linux Infrared Remote Control."
-[10] Bluetooth SIG, "Bluetooth Core Specification" (replacement context for IrDA data).
-[11] IEEE 802.11 / Wi-Fi Alliance materials (short-range data alternative).
-[12] Free-space optical communications surveys (FSO, distinct from consumer IR).
+[1] J. M. Kahn and J. R. Barry, "Wireless infrared communications," *Proceedings of the IEEE*, vol. 85, no. 2, pp. 265–298, Feb. 1997.
+[2] Vishay Semiconductors, *Data Formats for IR Remote Control*, Application Note Document 80071, Rev. 1.7, 2020.
+[3] Vishay Semiconductors, *TSOP382.. Series IR Receiver Modules for Remote Control Systems Datasheet*, Rev. 1.9, 2023.
+[4] Infrared Data Association (IrDA), *Serial Infrared Physical Layer Specification (IrPHY)*, Version 1.4, May 2001.
+[5] IEC, *Electricity metering—Data exchange for meter reading, tariff and load control—Part 21: Direct local data exchange*, IEC 62056-21, 2002.

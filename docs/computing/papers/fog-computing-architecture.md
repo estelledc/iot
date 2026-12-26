@@ -17,210 +17,181 @@ tags:
 - 云边端协同
 - 边缘计算
 - Cloud-to-Thing
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 雾计算：云与端之间的多层计算架构
 
-> **难度**：🟠 进阶 | **领域**：边缘/雾架构、云边端协同 | **阅读时间**：约 22 分钟
+在部署了 200 路 1080p@25fps 工业相机与上千个高频振动测点的制造园区中，单纯的“端—云两极架构”会在两个方向上同时碰壁：如果把全量原始流直传公有云，仅 200 路 H.264 视频（单路 4 Mbps）就持续吃掉 800 Mbps 城域上行专线，且公网广域网往返时延（WAN RTT，通常 30–80 ms 伴随路由抖动）无法闭合 20 ms 内的产线停机联锁；反过来，如果把所有推理和状态聚合硬塞进产线旁的“最后一跳”嵌入式网关（如 4 核 ARM 工控盒），突发并发任务会迅速打爆本地队列，排队等待时间甚至反超上云。
 
-## 日常类比
+Bonomi 等人在 ACM MCC 2012 [1] 提出、后经 OpenFog 联盟完善并纳入 **IEEE 1934-2018** 标准 [2][3] 的**雾计算（Fog Computing）**，解决的正是这一中间层空白：它在终端（Thing）与中心云（Cloud）之间建立**多级层次化计算连续体（Cloud-to-Thing Continuum）**，既通过南北向逐级过滤削减上行带宽，又支持同层节点之间的东西向（East-West）协同分流与断网自治。
 
-把计算系统比作城市供水：云计算是远方水库（容量大但远），边缘计算是楼顶水箱（近但容量小），雾计算则是水库到楼宇之间的管网、加压站与净水站——多级处理、逐层过滤。传感器读数像原水，不必整桶运到水库；在中间站先沉淀、再过滤，云端只收摘要。
+---
 
-## 摘要
+## 1 四级层次拓扑与数据逐级降维流
 
-雾计算（Fog Computing）由思科（Cisco）于 2012 年提出，强调从云到物（Cloud-to-Thing）连续体上的多层计算，而非仅“最后一跳”[1][2]。本文厘清雾/边/云边界，解读 OpenFog / IEEE 1934-2018 八大支柱与功能平面，并以视频监控、工业物联网（Industrial Internet of Things, IIoT）说明逐层提炼；延迟与带宽数字为文献与部署经验的**量级示意**，现场须实测[4][5]。
+工业与城域物联网的典型雾架构包含从现场物理设备到远端数据中心的四级拓扑。每一层不仅承担南北向（North-South）的数据提炼与指令下发，还在区域雾层与边缘网关层保留东西向直连通道，使跨车间联锁或相邻路口目标交接不必绕行云端。
 
-## 1 起源与定义
+```mermaid
+flowchart TD
+    subgraph L3["L3 云中心层 (Cloud Data Center)"]
+        C1["全局样本湖 / 跨厂区态势分析 / 基座模型重训练"]
+    end
 
-### 1.1 命名
+    subgraph L2["L2 区域雾节点层 (Site / Regional Fog, x86 + Edge GPU)"]
+        F2A["车间 A 微数据中心<br/>多路目标追踪 / 跨产线规则协同"]
+        F2B["车间 B 微数据中心<br/>区域时序库 / 溢出任务承接"]
+        F2A <-->|"东西向协同 (East-West)<br/>LAN 1-10 Gbps, RTT < 1 ms"| F2B
+    end
 
-Cisco 的 Flavio Bonomi 等人用“雾”比喻比云更靠近地面的水汽——计算也应分布在网络中间层，而非只在远端数据中心[1]。
+    subgraph L1["L1 边缘网关层 (Device / Edge Gateway, ARM SoC / 工控机)"]
+        G1["网关 1: Modbus/OPC UA 采集<br/>FFT 频谱提炼 + 视频帧差过滤"]
+        G2["网关 2: 协议归一化<br/>本地毫秒级安全联锁缓冲"]
+        G1 <-->|"局域现场总线 / TSN"| G2
+    end
 
-### 1.2 正式定义
+    subgraph L0["L0 终端设备层 (Things: Sensors, Actuators, Cameras)"]
+        S1["三轴加速度计 (10 kHz 原始波形)"]
+        S2["工业相机 (1080p@25fps 码流)"]
+        S3["PLC 与伺服急停执行器"]
+    end
 
-Cisco 早期定义：在终端与传统云数据中心之间提供计算、存储与网络服务的高度虚拟化平台，且不排除在网络边缘设备上运行[1]。
+    S1 -->|"模拟量 / SPI / IEPE"| G1
+    S2 -->|"RTSP 4 Mbps/路"| G1
+    S3 <-->|"Modbus-RTU / EtherCAT (< 2 ms)"| G2
 
-IEEE 1934-2018（采纳 OpenFog 参考架构）给出规范表述：雾计算是一种系统级水平架构，在 Cloud-to-Thing 连续体中分配计算、存储、控制与网络功能，使之更靠近用户[2][3]。
+    G1 -->|"ROI 切片 + 频域特征帧"| F2A
+    G2 -->|"标准化事件流 (MQTT/NATS)"| F2B
 
-要点：
-
-- **系统级**：完整架构，而非单点技术
-- **水平架构**：同层节点可横向协同，不只有垂直上传/下发
-- **连续体**：云到端是光谱，不是离散两端
-
-### 1.3 演进简表
-
-| 时间 | 事件 | 意义 |
-|------|------|------|
-| 2012 | Cisco 提出 Fog Computing | 奠基愿景[1] |
-| 2015 | OpenFog Consortium 成立 | 产业标准化推动 |
-| 2017 | OpenFog 参考架构发布 | 首份全面参考架构[3] |
-| 2018 | IEEE 1934-2018 | 雾计算 IEEE 标准[2] |
-| 2019 | OpenFog 并入工业互联网联盟（Industrial Internet Consortium, IIC） | 与工业互联网融合 |
-| 2020 以降 | 与边缘计算术语逐步混用 | 多层理念被边缘叙事吸收[5][9] |
-
-## 2 雾 vs 边 vs 云
-
-### 2.1 边界
-
-| 维度 | 云计算 | 雾计算 | 边缘计算 |
-|------|--------|--------|----------|
-| 焦点 | 集中式数据中心 | 云–端之间多层中间节点 | 靠近数据源的最后一跳/设备侧 |
-| 到用户距离 | 远（跨区域） | 中（局域网–城域） | 近（本地或设备） |
-| 延迟量级（示意） | 数十–数百 ms 往返 | 十余–数十 ms 量级 | 数 ms–十余 ms 量级 |
-| 算力/存储 | 近乎弹性扩展 | 中等、可多级累加 | 受限 |
-| 管理复杂度 | 相对集中 | 多层协调，偏高 | 分布式，中等 |
-| 典型节点 | 超大规模集群 | 网关、微数据中心、汇聚节点 | IoT 网关、基站侧多接入边缘计算（Multi-access Edge Computing, MEC）、智能摄像头 |
-
-延迟区间随接入方式与路径变化，上表仅作相对比较[4][5]。
-
-### 2.2 互补而非对立
-
-完整物联网（Internet of Things, IoT）系统常同时使用三者：端侧采集与粗过滤，雾层区域聚合与规则，云端全局训练与长期存储。产业与学术上“edge/fog”并列使用增多，边界在模糊[5][9]。
-
-## 3 多层架构
-
-### 3.1 基础三层
-
-| 层 | 组成 | 职责 | 能力量级 |
-|----|------|------|----------|
-| 终端（Thing） | 传感器、执行器、可编程逻辑控制器（Programmable Logic Controller, PLC） | 采集、简单滤波、执行 | MCU 级 |
-| 雾（Fog） | 网关、边缘服务器、微数据中心 | 聚合、本地分析、缓存、规则 | 嵌入式 ARM–x86 服务器 |
-| 云（Cloud） | 公有/私有云 | 全局分析、训练、长期存储 | 弹性集群 |
-
-### 3.2 雾层再细分（常见）
-
-- **设备级**：协议转换与异常过滤（如 Modbus → MQTT）
-- **站点级**：车间/楼宇聚合与本地决策
-- **区域级**：跨站点关联；可与 5G 基站侧 MEC 重叠[8]
-- **骨干级**：核心网/内容分发网络（Content Delivery Network, CDN）节点上的较大处理
-
-### 3.3 逐层提炼（示意）
-
-```
-终端: 原始采样（高频）
-  ↓ 过滤、标准化
-设备雾: 有效点（约降一个数量级）
-  ↓ 统计聚合
-站点雾: 站点摘要
-  ↓ 跨站点关联
-区域雾: 区域报告
-  ↓ 建模与归档
-云: 全局视图
+    F2A -->|"秒级结构化摘要 + 难例切片"| C1
+    F2B -->|"归档 Parquet + 审计日志"| C1
+    C1 -.->|"更新 ONNX/TensorRT 权重与全局策略"| F2A
 ```
 
-具体压缩比取决于业务与采样率，上图为教学示意，非普适常数[10]。
+### 输入 → 中间处理 → 输出字节账本
 
-## 4 OpenFog / IEEE 1934
+以**单条产线（10 个轴承高频振动测点 + 8 路 1080p 质检相机）**为例，数据穿过四级架构时的格式变换与带宽收敛过程如下：
 
-### 4.1 八大支柱
+| 层级 | 输入信号与维度 | 核心变换算子 | 输出载荷格式与吞吐率 | 控制环响应时间尺度 |
+|------|---------------|------------|---------------------|------------------|
+| **L0 终端层** | 10 路三轴 16-bit 振动采样（$10\ \text{kHz}$）+ 8 路 $1920\times 1080$ 图像 | ADC 模数转换、ISP 硬件 H.264 编码 | 振动 $10 \times 3 \times 2\ \text{B} \times 10^4 = 600\ \text{KB/s}$（$4.8\ \text{Mbps}$）；视频 $8 \times 4 = 32\ \text{Mbps}$；合计 **$36.8\ \text{Mbps}$** | 微秒～亚毫秒（硬件保护） |
+| **L1 边缘网关** | 原始寄存器字节流与 RTSP 视频包 | $1024$ 点加窗 FFT 提取前 16 阶特征幅值与有效值（RMS，每秒输出 10 次）；相机背景差分仅截取运动工件 ROI（$640\times 640$ JPEG，平均 $5\ \text{fps}$/路，单张 $35\ \text{KB}$） | 振动特征 $10 \times 10 \times 128\ \text{B} = 12.8\ \text{KB/s}$；ROI 图像流 $8 \times 5 \times 35\ \text{KB} = 1.4\ \text{MB/s}$（$11.2\ \text{Mbps}$）；合计 **$11.3\ \text{Mbps}$**（压缩 $3.26\times$） | $2\text{--}10\ \text{ms}$（单机急停） |
+| **L2 区域雾节点** | 多网关汇聚的 ROI 图像块与频域特征向量 | 边缘 GPU 批量缺陷检测 + 跨工序尺寸关联判定；正常件仅计入统计直方图，缺陷件即时下发剔除指令并截取证据图 | 结构化质检事件 Protobuf（正常统计 $2\ \text{KB/s}$ + 每分钟约 2 张缺陷复核图 $70\ \text{KB/min} \approx 1.2\ \text{KB/s}$）；上云净流量 **$\approx 26\ \text{kbps}$**（相对原始流削减 **$1400\times$**） | $10\text{--}30\ \text{ms}$（跨工位协同） |
+| **L3 云中心** | 多厂区汇聚的结构化时序 Parquet 与难例图像集 | 跨月寿命退化回归、长尾缺陷微调训练、生成式重标定 | 下发量化后模型权重（数十 MB/周）与排产阈值配置（KB 级） | 秒～小时级（全局优化） |
 
-| 支柱 | 英文 | 含义 |
-|------|------|------|
-| 安全 | Security | 端到端认证、加密、审计 |
-| 可扩展性 | Scalability | 数十至大规模节点水平扩展 |
-| 开放性 | Openness | 开放接口，降低锁定 |
-| 自治性 | Autonomy | 断连时下层仍可运行 |
-| 可编程性 | Programmability | 软件定义与远程配置 |
-| 可靠性 | Reliability | 冗余与故障恢复 |
-| 敏捷性 | Agility | 快速部署与变更 |
-| 层次性 | Hierarchy | 明确多层组织关系 |
+---
 
-来源：OpenFog 参考架构与 IEEE 1934[2][3]。
+## 2 分层分流数学模型与 $M/M/1$ 临界负载推导
 
-### 4.2 功能平面（简述）
+“雾节点物理距离比云近”**并不自动等价于**“雾节点端到端延迟一定比云低”。雾节点的单机算力远小于云端弹性资源池，当突发请求到达率 $\lambda$ 逼近雾节点服务率 $\mu_{\text{fog}}$ 时，本地排队等待时间会呈双曲线发散，最终反超广域网 RTT [4][5]。
 
-应用支撑、处理与加速、协议抽象、数据管理、安全（横切）。协议抽象需覆盖工业与物联网常见协议（OPC UA、Modbus、MQTT、CoAP 等）[3]。
+### 2.1 时延模型建立
 
-### 4.3 部署模式
+设待处理的同质计算任务（如单张高分辨率 ROI 缺陷推理请求）遵循率参数为 $\lambda$（单位：$\text{req/s}$）的泊松到达过程，单请求上行数据包大小为 $D$（单位：$\text{bits}$），返回控制指令极小（数百字节，下行传输时间并入传播往返项）：
 
-嵌入式（嵌在现有网络设备）、独立（专用雾服务器）、混合（最常见）。
+1. **路径 A：在区域雾节点本地执行**
+    - 终端经局域网（带宽 $R_{\text{LAN}}$，链路往返物理传播与交换机转发固定开销 $\tau_{\text{LAN}}$）上传任务的通信时延为：
 
-## 5 应用场景
+        $$
+        T_{\text{tx,fog}} = \frac{D}{R_{\text{LAN}}} + \tau_{\text{LAN}}
+        $$
 
-### 5.1 城市视频监控
+    - 将区域雾节点推理服务建模为单服务台 $M/M/1$ 队列，其算力对应的稳态服务率为 $\mu_{\text{fog}}$（单位：$\text{req/s}$，单任务纯执行时间 $T_{\text{exec,fog}} = 1/\mu_{\text{fog}}$）。在稳态条件 $\lambda < \mu_{\text{fog}}$（系统利用率 $\rho = \lambda / \mu_{\text{fog}} < 1$）下，任务在雾节点的平均驻留时间（排队等待 + 实际推理）为 $\frac{1}{\mu_{\text{fog}} - \lambda}$。因此雾路径总期望时延为：
 
-万路级摄像头若全量上云，带宽与成本通常不可接受。多层方案示意：摄像头侧运动检测 → 街道级特征提取 → 区级追踪/告警 → 云端态势与训练。带宽可下降**数个数量级**，具体比例依赖码率、事件率与特征维度，须按项目测算[7][10]。
+        $$
+        T_{\text{fog}}(\lambda) = \frac{D}{R_{\text{LAN}}} + \tau_{\text{LAN}} + \frac{1}{\mu_{\text{fog}} - \lambda}
+        $$
 
-| 层级 | 处理 | 硬件示意 |
-|------|------|----------|
-| 摄像头侧 | 运动/感兴趣区域 | ISP / 轻量 SoC |
-| 街道雾 | 检测与特征 | Jetson 类边缘 GPU |
-| 区级雾 | 跨镜追踪、行为 | 边缘服务器 |
-| 云 | 全城分析、再训练 | 数据中心 |
+2. **路径 B：穿透至远端中心云执行**
+    - 任务经园区广域网上行链路（单流可用带宽 $R_{\text{WAN}}$）传输，经历骨干网往返传播与路由延迟 $\text{RTT}_{\text{WAN}}$；由于云端推理集群具备多实例弹性池化能力，园区单点突发流量不会引起云侧排队拥塞，云端服务耗时可近似为常数纯执行时间 $T_{\text{exec,cloud}}$：
 
-### 5.2 工业预处理
+        $$
+        T_{\text{cloud}} = \frac{D}{R_{\text{WAN}}} + \text{RTT}_{\text{WAN}} + T_{\text{exec,cloud}}
+        $$
 
-设备级滤波与联锁（毫秒级响应目标）、产线关联、车间预测维护、工厂/云长周期优化——层次与控制环时延预算绑定，不能一刀切“上云”[6]。
+3. **雾节点排队反超云端 RTT 的临界负载点 $\lambda^*$**
+    - 令 $T_{\text{fog}}(\lambda^*) = T_{\text{cloud}}$，记云端相对雾节点的净通信加执行底座差为 $\Delta T_{\text{net}} = T_{\text{cloud}} - T_{\text{tx,fog}}$（需满足 $\Delta T_{\text{net}} > \frac{1}{\mu_{\text{fog}}}$，否则雾节点即使零负载也比云慢）。求解临界到达率 $\lambda^*$：
 
-### 5.3 智能交通
+        $$
+        \frac{1}{\mu_{\text{fog}} - \lambda^*} = T_{\text{cloud}} - T_{\text{tx,fog}} \implies \lambda^* = \mu_{\text{fog}} - \frac{1}{T_{\text{cloud}} - T_{\text{tx,fog}}}
+        $$
 
-车载融合 → 路侧单元（Roadside Unit, RSU）→ 区域信号协调 → 城市级仿真调度，对应多层雾/边协同。
+    - 对应的**临界利用率阈值**为：
 
-## 6 技术挑战（简述）
+        $$
+        \rho^* = \frac{\lambda^*}{\mu_{\text{fog}}} = 1 - \frac{1}{\mu_{\text{fog}}\left(T_{\text{cloud}} - T_{\text{tx,fog}}\right)}
+        $$
 
-异构编程模型（容器 / WebAssembly / 轻量运行时）、能力感知调度、移动性下的状态迁移、物理分散节点的信任与多租户隔离、数千节点编排与计量——均是落地瓶颈[5][9]。
+### 2.2 最小数值算例：手算排队反转临界点
 
-## 7 现状与融合
+给定某车间视觉检测系统的实测链路与算力参数：
 
-独立“雾计算”品牌影响力弱于“边缘计算”：OpenFog 并入 IIC；主流云厂商产品多用 edge 命名；论文引用量 edge 显著高于 fog[5]。但其多层与水平协同思想已被边缘编排（如 KubeEdge、OpenYurt）吸收。
+- 单任务 ROI 图像包大小：$D = 200\ \text{KB} = 1.6 \times 10^6\ \text{bits}$；
+- 车间千兆局域网：$R_{\text{LAN}} = 1\ \text{Gbps} = 10^9\ \text{bps}$，$\tau_{\text{LAN}} = 1.4\ \text{ms}$；
+- 区域雾节点（单张边缘 GPU 卡）：服务率 $\mu_{\text{fog}} = 100\ \text{req/s}$（无排队时单帧推理 $10.0\ \text{ms}$）；
+- 广域网上云路径：单流可用上行速率 $R_{\text{WAN}} = 100\ \text{Mbps} = 10^8\ \text{bps}$，骨干网 $\text{RTT}_{\text{WAN}} = 32.0\ \text{ms}$，云端数据中心 GPU 单帧推理 $T_{\text{exec,cloud}} = 5.0\ \text{ms}$。
 
-| 融合方向 | 说明 |
-|----------|------|
-| 术语 | fog/edge 并列 |
-| 架构 | 现代边缘部署本就多层 |
-| 标准 | IIC 与 ETSI MEC 等对话 |
-| 技术 | K8s 边缘方案支持分层拓扑 |
+**逐步核算：**
 
-## 8 局限、挑战与可改进方向
+1. **计算两端固定通信底座**：
+    - 雾节点上传与局域往返耗时：$T_{\text{tx,fog}} = \frac{1.6 \times 10^6}{10^9} + 1.4\ \text{ms} = 1.6\ \text{ms} + 1.4\ \text{ms} = 3.0\ \text{ms}$。
+    - 云端总期望时延：$T_{\text{cloud}} = \frac{1.6 \times 10^6}{10^8} + 32.0\ \text{ms} + 5.0\ \text{ms} = 16.0 + 32.0 + 5.0 = 53.0\ \text{ms}$。
+    - 云雾通信底座时延差：$\Delta T_{\text{net}} = 53.0 - 3.0 = 50.0\ \text{ms} = 0.050\ \text{s}$。
 
-### 1. 术语与标准碎片化
+2. **求解临界反转到达率 $\lambda^*$**：
 
-**局限**：雾/边/MEC 定义重叠，采购与论文口径不一致，易导致架构图“看起来对、落地错位”。
-**改进**：项目内固定词汇表（哪一层叫 fog/edge/MEC）；对照 IEEE 1934 支柱做差距清单，而非争论品牌名[2][5]。
+    $$
+    \lambda^* = 100 - \frac{1}{0.050} = 100 - 20 = 80\ \text{req/s} \quad (\text{临界利用率 } \rho^* = 80\%)
+    $$
 
-### 2. 多层编排与可观测性不足
+3. **不同负载水位下的时延对照**：
 
-**局限**：跨层任务放置、故障域与计费缺少统一控制面；中间层“黑盒”难排障。
-**改进**：以声明式期望状态 + 分层遥测（每层延迟/丢弃率/队列）验收；优先复用已有边缘 Kubernetes 与消息总线，少自研编排内核。
+| 到达率 $\lambda$ ($\text{req/s}$) | 雾利用率 $\rho$ | 雾排队+执行 $\frac{1}{\mu_{\text{fog}}-\lambda}$ | 雾端到端 $T_{\text{fog}}$ | 云端到端 $T_{\text{cloud}}$ | 最优路径判定 |
+|----------------------------------|----------------|------------------------------------------------|--------------------------|----------------------------|------------|
+| $10$（空闲期） | $10\%$ | $11.1\ \text{ms}$ | **$14.1\ \text{ms}$** | $53.0\ \text{ms}$ | 雾节点快 $3.76\times$ |
+| $50$（常规生产） | $50\%$ | $20.0\ \text{ms}$ | **$23.0\ \text{ms}$** | $53.0\ \text{ms}$ | 雾节点净省 $30.0\ \text{ms}$ |
+| **$80$（临界失效点）** | **$80\%$** | **$50.0\ \text{ms}$** | **$53.0\ \text{ms}$** | **$53.0\ \text{ms}$** | **排队完全吃光就近红利** |
+| $95$（产线换班洪峰） | $95\%$ | $200.0\ \text{ms}$ | **$203.0\ \text{ms}$** | $53.0\ \text{ms}$ | **雾节点比上云慢 $3.83\times$** |
 
-### 3. 安全与信任链断裂
+**工程分流推论**：如果网关把流量写死发给本车间雾节点，在 $\lambda = 95\ \text{req/s}$ 时端到端延迟将飙升至 $203\ \text{ms}$。正确的多层雾分流器必须实时监控队列长度或滑动窗口到达率：将不超过安全水位 $\lambda_{\text{safe}} = 75\ \text{req/s}$ 的基准流留在本地雾节点（保证 $T_{\text{fog}} \le 3 + \frac{1000}{25} = 43.0\ \text{ms}$），而把溢出的 $\Delta\lambda = 20\ \text{req/s}$ 优先通过**东西向千兆网**卸载给相邻空闲车间雾节点 B，若全厂雾层均满载则纵向溢出至中心云（前提是广域网上行总带宽未饱和：$20\ \text{req/s} \times 1.6\ \text{Mb} = 32\ \text{Mbps} < 100\ \text{Mbps}$）。
 
-**局限**：路侧/杆上节点物理暴露；多级处理后数据溯源与完整性难证明。
-**改进**：硬件可信根 + 节点身份；关键路径端到端完整性校验；多租户强隔离；敏感推理尽量数据不出域（联邦/本地模型）[9]。
+---
 
-### 4. 移动性与状态迁移成本被低估
+## 3 IEEE 1934-2018（OpenFog）核心设计要求与现代技术栈映射
 
-**局限**：车/无人机切换雾节点时，会话与缓存迁移延迟可抵消“靠近用户”的收益。
-**改进**：预测式预热、无状态优先、状态外置到可跟随的存储；用切换事件 API（若在 MEC）触发迁移窗口[8]。
+IEEE 1934-2018 标准定义了雾计算参考架构的八大支柱（Security、Scalability、Openness、Autonomy、Programmability、Reliability/Availability/Serviceability、Agility、Hierarchy）与跨层功能平面 [2][3]。抛开概念分类，真正决定现场系统能否存活的是以下三项硬机制及其在当前开源边缘栈中的具体落地形态：
 
-## 9 总结
+1. **断网自治（Autonomy）**：当回传中心云的光纤被施工挖断或广域网中断数小时，下层网关与区域雾节点不能因为失去云端控制面而重启容器或拒绝鉴权。
+    - **落地映射**：在编排层对应 OpenYurt 的 `YurtHub` 本地缓存（或 KubeEdge `EdgeCore` 本地 SQLite 元数据持久化），配合车间本地部署的 NATS Leaf Node / 本地镜像仓库，确保断连期间 Pod 故障自愈与车间内东西向控制闭环不断裂。
+2. **水平协同与层次化编排（Hierarchy & East-West Pooling）**：传统“云管边”架构中边缘节点彼此隔离，只能各自向云汇报；雾架构要求同一厂区或同一路段的节点组成本地资源池（NodePool / Service Topology）。
+    - **落地映射**：通过 Kubernetes `NodePool` + `Topology Aware Hints`（或 OpenYurt `YurtAppSet` 单元化部署），让网关采集服务仅访问同机房/同园区的推理 Pod，并在单节点故障时在同层池内就地漂移。
+3. **南向多协议抽象与硬件信任根（Protocol Abstraction & Hardware Root of Trust）**：雾节点物理暴露在弱安防的车间机柜或路侧灯杆内，南向直连无加密能力的传统工业总线。
+    - **落地映射**：南向用 EdgeX Foundry / EMQ Neuron 将 Modbus、BACnet、OPC UA 统一封装为带时间戳的标准事件；节点自身启用 TPM 2.0 度量启动（Measured Boot）与 LUKS 磁盘加密，防止攻击者拔走工控机 SSD 直接拷走专有工艺模型与南北向私钥 [5][7]。
 
-雾计算的品牌热度不及边缘计算，但 Cloud-to-Thing 多层协同仍是大规模 IoT 的设计刚需。IEEE 1934 提供可检查的架构维度；实践中应把雾层当作可观测、可编排的中间处理带，而不是又一个营销标签。
+> **关于“雾计算”与“边缘计算”的术语演进**：2019 年 OpenFog 联盟并入工业互联网联盟（IIC）后，工业界与云厂商产品线大多统一采用“边缘计算（Edge Computing）”命名，不再单独强调“雾”这一品牌词；但现代工业边缘系统（“终端 MCU → 现场协议网关 → 厂区边缘服务器集群 → 中心云”四级架构）在拓扑与分流机制上完整继承了 IEEE 1934 的多层连续体模型 [5][6]。
+
+---
+
+## 4 失效边界与工程代价
+
+1. **广域网上行共享带宽耦合失效**：第 2 节溢出模型假设上云可用带宽 $R_{\text{WAN}} = 100\ \text{Mbps}$ 不受排队影响。一旦溢出到云端的并发流满足 $\Delta\lambda \cdot D \ge R_{\text{WAN}}$（上例中当溢出速率 $\ge 62.5\ \text{req/s}$ 时，$62.5 \times 1.6\ \text{Mb} = 100\ \text{Mbps}$ 直接打满专线），广域网上行网卡自身也退化为第二个饱和队列，此时纵向溢出失效，必须退回 L1 网关执行**源头降帧率或有损压缩降级**。
+2. **移动终端跨雾区状态迁移开销**：在车路协同（V2X）或跨区巡检机器人场景中，终端在相邻区域雾节点间高速移动。若雾节点上维护了数十 MB 的长窗口跟踪状态或 SLAM 局部地图，频繁切换时的跨节点状态序列化拷贝加路由切换时间（数百毫秒）会直接抵消就近推理省下的几十毫秒 RTT [6][8]。对高移动性负载应坚持“计算尽量无状态化，热状态精简外置或依托 5G MEC 切换事件提前预热”。
+3. **多跳排障与链路可观测性税**：单请求穿过“端 → L1 网关 → L2 雾节点 → L3 云”四层异构运行时，任何一层时钟漂移或队列积压都会制造幽灵超时。工程上必须强制下层网关接入 NTP/PTP 授时，并在跨层消息头注入统一的 W3C TraceContext（`traceparent`）与逐跳进出队硬件时间戳，否则现场排障成本远超集中式云架构。
+
+---
 
 ## 参考文献
 
-[1] F. Bonomi, R. Milito, J. Zhu, and S. Addepalli, "Fog Computing and Its Role in the Internet of Things," MCC Workshop on Mobile Cloud Computing, ACM, 2012.
+[1] F. Bonomi, R. Milito, J. Zhu, and S. Addepalli, "Fog Computing and Its Role in the Internet of Things," in *Proc. 1st Edition of the MCC Workshop on Mobile Cloud Computing (MCC)*, ACM, 2012, pp. 13–16.
 
-[2] IEEE Standards Association, "IEEE 1934-2018: Standard for Adoption of OpenFog Reference Architecture for Fog Computing," 2018.
+[2] IEEE Standards Association, *IEEE Standard for Adoption of OpenFog Reference Architecture for Fog Computing*, IEEE Std 1934-2018, Aug. 2018.
 
-[3] OpenFog Consortium, "OpenFog Reference Architecture for Fog Computing," February 2017.
+[3] OpenFog Consortium Architecture Working Group, *OpenFog Reference Architecture for Fog Computing*, OpenFog Consortium Technical Report OPFRA001.020817, Feb. 2017.
 
-[4] M. Chiang and T. Zhang, "Fog and IoT: An Overview of Research Opportunities," IEEE Internet of Things Journal, vol. 3, no. 6, pp. 854-864, 2016.
+[4] M. Chiang and T. Zhang, "Fog and IoT: An Overview of Research Opportunities," *IEEE Internet of Things Journal*, vol. 3, no. 6, pp. 854–864, Dec. 2016.
 
-[5] C. Mouradian et al., "A Comprehensive Survey on Fog Computing: State-of-the-Art and Research Challenges," IEEE Communications Surveys & Tutorials, vol. 20, no. 1, pp. 416-464, 2018.
+[5] C. Mouradian, D. Naboulsi, S. Yangui, R. H. Glitho, M. J. Morrow, and P. A. Polakos, "A Comprehensive Survey on Fog Computing: State-of-the-Art and Research Challenges," *IEEE Communications Surveys & Tutorials*, vol. 20, no. 1, pp. 416–464, Firstquarter 2018.
 
-[6] Industrial Internet Consortium, "The Industrial Internet of Things: An Evolution to a Smart Manufacturing Platform," 2020.
+[6] A. Yousefpour et al., "All One Needs to Know about Fog Computing and Related Edge Computing Paradigms: A Complete Survey," *Journal of Systems Architecture*, vol. 98, pp. 289–330, Sep. 2019.
 
-[7] Y. N. Malek et al., "On the Use of IoT and Big Data Technologies for Real-Time Monitoring and Data Processing," Procedia Computer Science, vol. 113, pp. 429-434, 2017.
+[7] P. Hu, S. Dhelim, H. Ning, and T. Qiu, "Survey on Fog Computing: Architecture, Key Technologies, Applications and Open Issues," *Journal of Network and Computer Applications*, vol. 98, pp. 27–42, Nov. 2017.
 
-[8] T. H. Luan et al., "Fog Computing: Focusing on Mobile Users at the Edge," arXiv:1502.01815, 2015.
-
-[9] P. Hu et al., "Survey on Fog Computing: Architecture, Key Technologies, Applications and Open Issues," Journal of Network and Computer Applications, vol. 98, pp. 27-42, 2017.
-
-[10] R. Dautov et al., "Data Processing in Fog Computing: Taxonomy, Requirements, and Architecture," IEEE Access, vol. 6, pp. 71545-71558, 2018.
-
-[11] ETSI, "Multi-access Edge Computing (MEC); Framework and Reference Architecture," ETSI GS MEC 003, 2024.
+[8] ETSI, *Multi-access Edge Computing (MEC); Framework and Reference Architecture*, ETSI GS MEC 003 V3.2.1, Mar. 2024.
