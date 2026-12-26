@@ -16,94 +16,138 @@ tags:
   - 应变片
   - 温度补偿
   - INA
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # 电桥电路传感器激励与零点调整
 
-> **难度**：🟡 中级 | **领域**：传感器接口 | **阅读时间**：约 14 分钟
+金属箔式应变片在承受 $1000\text{ }\mu\varepsilon$（微应变，相当于钢梁承受约 $200\text{ MPa}$ 应力）时，其阻值 $R_0 = 350\text{ }\Omega$ 的相对变化量 $\Delta R / R_0$ 仅仅只有 **$0.2\%$（$+0.70\text{ }\Omega$）**。如果直接用恒流源测单颗电阻两端总电压，有用的 $0.2\%$ 信号会完全淹没在 $99.8\%$ 的巨大直流基座上——放大器稍微放大 10 倍就已经撞上电源轨饱和了，而且激励源任何 $0.05\%$ 的纹波都会直接变成 $25\%$ 的测量相对误差。
 
-## 日常类比
+**惠斯通电桥（Wheatstone Bridge）**通过两路分压支路做差分减法，把庞大的直流共模基座对消为零，只把正比于 $\Delta R / R_0$ 的毫伏级微小差分信号单独提取出来送入高增益仪表放大器（INA）或 24 位 $\Sigma\Delta$ ADC。但要让电桥在长达数十米电缆、宽温波动与电池低功耗约束下达到 $0.02\%\text{–}0.05\%\text{ FS}$ 工业计量精度，核心全看四件事：**桥臂拓扑的非线性度与温度自补偿条件**、**六线制开尔文（Kelvin）比例式远程传感激励**、**交变斩波/占空比脉冲激励**，以及**不牺牲共模抑制比的零点（Tare）调整架构**。
 
-杆秤移动秤砣直到秤杆水平——惠斯通电桥四臂平衡时差分输出为零。制造公差与温漂像偷偷加的小砝码；零点调整是把秤杆调平，激励则是底座稳不稳[1][2]。
+---
 
-## 摘要
+## 1. 惠斯通电桥精确传递方程、非线性度与共模温度对消
 
-对比 1/4、半桥、全桥，电压/电流激励与比例测量，零点（电位器/DAC/软件）与温补、三/四线制，以及 INA 前端要点。mV/V 与误差数字为量级，**随传感器规格与布线变化**[3][4]。
+设四臂电阻按如下极性连接，顶端加直流或脉冲激励电压 $V_{\text{EXC}}$，底端接地：
 
-## 1. 配置与激励
+```
+                 V_EXC (+激励)
+                   │
+           ┌───────┴───────┐
+           │               │
+         [ R1 ]          [ R4 ]
+           │               │
+           ├───► V_OUT+    ├───► V_OUT-      差分信号 V_diff = (V_OUT+) - (V_OUT-)
+           │               │                 共模电压 V_cm   = [(V_OUT+) + (V_OUT-)] / 2 ≈ V_EXC / 2
+         [ R3 ]          [ R2 ]
+           │               │
+           └───────┬───────┘
+                   │
+                  GND (-激励)
+```
 
-平衡条件：对角乘积相等则 \(V_o\approx 0\)。小信号下灵敏度随有效传感臂数增加（全桥最高）[1]。
+由分压定律直接写出**不加任何小信号近似的精确差分输出方程**：
 
-| 配置 | 灵敏度倾向 | 温补 | 场景 |
-|------|------------|------|------|
-| 1/4 桥 | 低 | 无自补偿 | 低成本 |
-| 半桥 | 中 | 部分 | 弯梁等 |
-| 全桥 | 高 | 同温场自补偿 | 称重/压力 |
+$$
+V_{\text{diff}} = V_{\text{OUT}+} - V_{\text{OUT}-} = V_{\text{EXC}} \left( \frac{R_3}{R_1 + R_3} - \frac{R_2}{R_4 + R_2} \right) = V_{\text{EXC}} \cdot \frac{R_3 R_4 - R_1 R_2}{(R_1 + R_3)(R_2 + R_4)}
+$$
 
-| 激励 | 优先场景 |
-|------|----------|
-| 电压 | 短线应变/称重，易做比例测量 |
-| 电流 | 长线、RTD、多路切换 |
+当对角桥臂阻值乘积相等（$R_1 R_2 = R_3 R_4$）时，电桥严格平衡（$V_{\text{diff}} = 0$），且无论 $V_{\text{EXC}}$ 如何波动，平衡零点都不会移动。设基准桥臂阻值均为 $R_0$，单个敏感元件相对阻值变化率为 $\delta = \frac{\Delta R}{R_0} = \mathrm{GF} \cdot \varepsilon$（金属康铜应变片灵敏系数 $\mathrm{GF} \approx 2.0$，硅压阻压力芯体 $\mathrm{GF} \approx 80\text{–}150$），对比三种标准桥配置的精确数学特性：
 
-比例测量：ADC \(V_{\mathrm{ref}}\) 与 \(V_{\mathrm{ex}}\) 同源，激励波动在比值中抵消[3][5]。
+| 电桥配置 | 桥臂应变排布 | **精确差分输出 $V_{\text{diff}} / V_{\text{EXC}}$** | **固有非线性误差** | 灵敏度倍数 | 均匀温场自补偿能力 |
+|----------|--------------|-----------------------------------------------------|--------------------|------------|--------------------|
+| **1/4 桥（单臂工作）** | $R_3 = R_0(1+\delta)$，其余三臂固定 $R_0$ | $\dfrac{\delta}{4(1 + \delta/2)} \approx \dfrac{\delta}{4}\!\left(1 - \dfrac{\delta}{2}\right)$ | **$\approx \delta / 2$**（硅压阻 $\delta=0.10$ 时非线性高达 **$5\%$**！） | $1\times$ | **无**（单臂 $\mathrm{TCR}$ 直接等效为虚假应变） |
+| **1/2 桥（推挽双臂）** | 梁上拉 $R_3 = R_0(1+\delta)$，梁下压 $R_1 = R_0(1-\delta)$ | **$\dfrac{\delta}{2}$**（分母 $(1-\delta)+(1+\delta)=2$ 严格常数！） | **$0\%$（理论上严格线性）** | $2\times$ | **完全抵消共模 $\mathrm{TCR}$**（需两片处于同一等温面） |
+| **全桥（四臂推挽）** | $R_3, R_4 = R_0(1+\delta)$；$R_1, R_2 = R_0(1-\delta)$ | **$\delta$** | **$0\%$（严格线性）** | **$4\times$** | **完全抵消共模 $\mathrm{TCR}$**（称重与硅压阻传感器标配） |
 
-## 2. 零点、温补与引线
+**手算验证为什么推挽全桥能自动免疫温漂**：设环境温升使四片同批次应变片同时产生巨大的热阻漂移 $\alpha \Delta T$，同时梁弯曲产生差动应变 $\pm \delta$，即拉臂变为 $R_0(1 + \alpha\Delta T + \delta)$，压臂变为 $R_0(1 + \alpha\Delta T - \delta)$。代入精确公式：
 
-偏移来源：臂阻公差、TCR 失配、安装应力、引线、时效。
+$$
+V_{\text{diff}} = V_{\text{EXC}} \cdot \frac{\delta}{1 + \alpha\Delta T}
+$$
 
-| 调零 | 稳定性 | 动态范围 |
-|------|--------|----------|
-| 电位器 | 较差 | 可释放 ADC 量程 |
-| DAC 注入 | 较好 | 可释放量程 |
-| 软件减偏移 | 优 | 仍占用码字 |
+一阶零点温漂（分子中的 $\alpha\Delta T$）被 **100% 精确减掉归零**！残余的仅有分母中极微小的灵敏度温度系数项（以及应变片基底弹性模量随温度软化的 $\mathrm{TCGF} \approx -0.015\%/^\circ\text{C}$，工业称重传感器通过在激励干路上串联镍/铜正温度系数补偿电阻自动降低高温下的有效桥压予以抵消）。
 
-工程上常硬件粗调 + 软件精调。温补：全桥同温自补偿、串并联温补电阻、或测温多项式。引线：二线无补偿；三线降大部分误差；四线（Kelvin）近乎消除压降误差[2][6]。
+---
 
-## 3. 放大与噪声
+## 2. 激励架构与长电缆引线补偿：比例测量、6 线开尔文传感与脉冲斩波
 
-差分小信号经仪表放大器（INA）放大；增益按满量程输出对齐 ADC，并留裕量。注意供电抑制、屏蔽与同步采样；开关激励可抑制失调与部分 1/f，但需时序配合[4][7]。
+### 2.1 4 线制长电缆的增益温漂灾难与 6 线制比例式开尔文（Kelvin）根治方案
 
-## 4. 局限、挑战与可改进方向
+工业地磅或储罐称重传感器（典型 $R_{\text{bridge}} = 350\text{ }\Omega$，灵敏度 $S = 2.0\text{ mV/V}$）常常通过 $L = 25\text{ m}$ 的屏蔽电缆连接到仪表。使用 $24\text{ AWG}$ 铜芯线（约 $0.084\text{ }\Omega/\text{m}$，铜的电阻温度系数高达 **$\mathrm{TCR}_{\text{Cu}} = +3930\text{ ppm}/^\circ\text{C}$**）时，往返激励引线总电阻为 $R_{\text{lead}} = 2 \times 25 \times 0.084 = \mathbf{4.20\text{ }\Omega}$：
+- **若只用 4 线制（`+EXC, -EXC, +SIG, -SIG`）**：尽管仪表端稳出了 $V_{\text{EXC}} = 5.000\text{ V}$，经过 $4.20\text{ }\Omega$ 电缆分压后，真正加到远端电桥顶底两端的有效激励只剩：
 
-### 1. “全桥自补偿”在温度梯度下失效
+    $$
+    V_{\text{bridge}} = 5.000\text{ V} \times \frac{350}{350 + 4.20} = 4.9407\text{ V} \quad (\text{满量程读数直接缩水 } \mathbf{-1.19\%}!)
+    $$
 
-**局限**：四臂不同温时输出随温度漂。
-**改进**：机械上保证同温；加本地温度传感器做残差补偿[2][8]。
+    更致命的是：即使出厂时挂标准砝码把这 $-1.19\%$ 标定掉了，夏天室外电缆暴晒升温 $\Delta T = +30^\circ\text{C}$，$R_{\text{lead}}$ 增大 $4.20 \times 0.00393 \times 30 = +0.495\text{ }\Omega$，桥压再次下跌 **$1400\text{ ppm}$（$0.14\%$）**，直接让三级贸易结算秤（允许误差 $< 0.03\%$）彻底超差报废！
+- **6 线制比例式开尔文连接（6-Wire Ratiometric Kelvin Sensing）**：从远端电桥物理焊点额外拉回两根专用的高阻电压检测线 **`+SENSE` 与 `-SENSE`**，直接接入本地 24 位 $\Sigma\Delta$ ADC（如 ADS1232 / AD7190 / ADS124S08）的高输入阻抗差分基准引脚 **`REFP` 与 `REFN`**：
 
-### 2. 仅软件调零吃掉量程
+```
+本地仪表 +5V ──[ R_wire_exc+ (2.1Ω) ]───┬───► 远端电桥顶节点 ───[ R_wire_sense+ (I≈0!) ]──► ADC REFP (+)
+                                       [350Ω 全桥]              ══► 差分信号 +SIG / -SIG ══► ADC AINP/AINN
+本地仪表 GND ──[ R_wire_exc- (2.1Ω) ]───┴───► 远端电桥底节点 ───[ R_wire_sense- (I≈0!) ]──► ADC REFN (-)
+```
 
-**局限**：大偏移时有效分辨率下降。
-**改进**：DAC/电位器粗调进中点，再软件细调[3][5]。
+    由于 `REFP / REFN` 输入阻抗极高（或开启基准缓冲器后抽流 $< 1\text{ nA}$），两根 `SENSE` 线上压降严格为 $0\text{ V}$，因此 $V_{\text{REF,ADC}} \equiv V_{\text{bridge}}$！ADC 数字输出码变为：
 
-### 3. 长线电阻与共模干扰
+    $$
+    D_{\text{out}} = \frac{V_{\text{diff}}}{V_{\text{REF,ADC}}} \cdot G \cdot 2^{N-1} = \frac{V_{\text{bridge}} \cdot \delta}{V_{\text{bridge}}} \cdot G \cdot 2^{N-1} = \delta \cdot G \cdot 2^{N-1}
+    $$
 
-**局限**：数十米线阻可占满精度预算。
-**改进**：三/四线制；屏蔽双绞；电流激励评估[6][9]。
+    **一箭双雕**：不仅本地 $5\text{ V}$ 激励电源自身的噪声与温漂被彻底约分归零，连 25 米铜电缆随季节暴晒产生的几欧姆压降变化也被 **100% 实时同步抵消**！
 
-### 4. 激励自热改变读数
+### 2.2 脉冲占空比激励与交流极性反转激励（AC Bridge Excitation）
 
-**局限**：应变片/RTD 功耗改变温度。
-**改进**：降低激励、脉冲激励、标定含自热稳态[4][10]。
+1. **电池低功耗脉冲激励**：$350\text{ }\Omega$ 电桥在 $3.3\text{ V}$ 常通激励下静态电流高达 $9.43\text{ mA}$！对于每秒采 2 次的无线压力变送器，用低导通内阻 PMOS 高边开关仅在 ADC 采样窗口开启激励（例如每次通电 $5\text{ ms}$，每秒 2 次，占空比 $1\%$），即可把电桥平均电流从 $9.43\text{ mA}$ 暴砍至 **$94.3\text{ }\mu\text{A}$**（必须保持比例式连接，使开关管 $R_{\text{DS(on)}}$ 压降在 `REFP` 中同步扣除）。
+2. **交流方波换向激励（AC Chopping Excitation，消除热电偶电势与 $1/f$ 失调）**：在百万分之一分度的高精密地磅中，信号线端子处的塞贝克寄生热电偶电势 $V_{\text{emf}}$（几微伏）与放大器输入失调 $V_{\text{OS}}$ 会直接叠加在微伏级称重信号上。用一组全桥 H 桥模拟开关交替施加正向激励 $+V_{\text{EXC}}$（测得 $V_1 = +V_{\text{bridge}} + V_{\text{OS}} + V_{\text{emf}}$）与反向激励 $-V_{\text{EXC}}$（测得 $V_2 = -V_{\text{bridge}} + V_{\text{OS}} + V_{\text{emf}}$），在 MCU 内将前后两拍读数相减取半：
 
-## 5. 实践要点
+    $$
+    \hat{V}_{\text{bridge}} = \frac{V_1 - V_2}{2} = V_{\text{bridge}}
+    $$
 
-1. 先选桥型与激励，再定 INA 增益与 ADC 参考拓扑。
-2. 校准流程写清：零点、跨度、温度点。
-3. 布线对称，激励与参考共点。
+    所有不随激励极性翻转的电缆热电势 $V_{\text{emf}}$、放大器失调 $V_{\text{OS}}$ 及其温漂瞬间被一阶彻底抹平！
+
+---
+
+## 3. 零点偏移（Offset / Tare）预算与仪表放大器 `REF` 引脚的致命陷阱
+
+### 3.1 硬件调零 vs 24 位数字去皮（Software Tare）的量程裕量核算
+
+真实称重或压力电桥在空载时永远不会严格输出 $0.000\text{ mV}$：应变片初始阻值失配（$\pm 0.5\text{ mV/V}$）加上秤盘自身死重（Dead Load，常占满量程 $20\%\text{–}40\%$）会产生显著的初始直流零点偏移 $V_{\text{offset}}$。
+- **严禁在精密桥臂上并联机械可调电位器调零**：机械电位器的滑臂接触电阻与 $100\text{–}250\text{ ppm}/^\circ\text{C}$ 碳膜温漂远劣于应变片本身，震动和受潮后零点会无休止漂移。
+- **现代 24 位高动态范围系统的“适度增益 + 纯软件去皮”准则**：
+    设 $V_{\text{EXC}} = V_{\text{REF}} = 5.0\text{ V}$，$2\text{ mV/V}$ 传感器有效满载增量为 $+10.0\text{ mV}$，秤盘死重 + 初始零偏最高达 $+6.0\text{ mV}$（合计最大峰值输入 $16.0\text{ mV}$）。
+    接入 24 位 $\Sigma\Delta$ ADC 内部 PGA（选 $G = 128$ 档）：此时 PGA 允许的最大不饱和差分输入摆幅为 $\pm \frac{V_{\text{REF}}}{2 G} = \pm \frac{5.0\text{ V}}{256} = \mathbf{\pm 19.53\text{ mV}}$！因为 $16.0\text{ mV} < 19.53\text{ mV}$ 留有充足线性余量，**完全不需要任何硬件调零 DAC 或偏置注入电阻**，直接把空载时的 24 位均值码存为 `tare_code` 在固件中减去即可，零额外噪声、零温漂引入！
+    *何时才需要硬件 DAC 零点抵消？* 仅在使用 12–16 位低位数 ADC + 外部固定高增益仪表放大器（如 $G = 250$），导致初始偏移已经把运放输出推到饱和轨削顶时，才通过低噪声缓冲 DAC 驱动仪表放大器的 `REF` 基准端做粗调平移。
+
+### 3.2 仪表放大器 `REF` 引脚直连分压电阻毁掉 $60\text{ dB}$ 共模抑制比的教训
+
+在使用单电源（$0\text{–}3.3\text{ V}$）供电的三运放仪表放大器（如 TI INA333 / INA128、ADI AD620 / AD8226）放大双向电桥信号时，必须把 `REF` 引脚抬高到中间电平 $1.65\text{ V}$。**无数原理图直接在 $3.3\text{ V}$ 与地之间用两颗 $10\text{ k}\Omega$ 电阻分压后直连 INA 的 `REF` 脚——这会立刻把一颗 $110\text{ dB}$ CMRR 的精密仪表放大器废成不足 $46\text{ dB}$ 的垃圾电路！**
+
+```
+[错误接法: 戴维南等效 5 kΩ 串入内部减法器!]         [正确接法: 运放单位增益缓冲器低阻 (<0.1 Ω) 驱动]
+ 3.3V ──[10kΩ]──┬───────────────► INA REF 引脚       3.3V ──[10kΩ]──┬──(+)  │\
+                │  (内部连在 50kΩ 激光修调电阻一端,                 │       │ >──┬──► INA REF 引脚
+              [10kΩ]  串入 5kΩ 造成 10% 严重桥臂失配!)            [10kΩ] 0.1uF (-)│/   │
+                │                                                   ├───────┴────┘
+               GND                                                 GND
+```
+
+**定量推导原因**：三运放 INA 内部第二级是一个由四颗激光修调到 $0.001\%$ 匹配的精密电阻（典型 $R_{\text{int}} = 50\text{ k}\Omega$）构成的差动减法器，其中 `REF` 引脚正是下臂电阻的接地参考端。如果在 `REF` 脚外串入了分压器的戴维南内阻 $R_{\text{th}} = 10\text{ k}\Omega \parallel 10\text{ k}\Omega = 5\text{ k}\Omega$，下臂总阻瞬间从 $50\text{ k}\Omega$ 变成了 $55\text{ k}\Omega$（相对失配高达 $\frac{\Delta R}{R} = 10\%$），减法器共模抑制比当场坍塌为：
+
+$$
+\mathrm{CMRR}_{\text{degraded}} \approx 20\log_{10}\!\left(\frac{R_{\text{int}}}{R_{\text{th}}}\right) = 20\log_{10}\!\left(\frac{50\text{ k}\Omega}{5\text{ k}\Omega}\right) = \mathbf{20\text{ dB}}\text{（计入前级增益 } G=20 \text{ 后也仅 } 46\text{ dB}!\text{）}
+$$
+
+电桥上高达 $V_{\text{EXC}}/2 = 1.65\text{ V}$ 的共模电压及其纹波会大量漏进差模输出！**硬性设计铁律**：任何仪表放大器的 `REF` 引脚必须由**低输出阻抗（$< 1\text{ }\Omega$）的运放电压跟随器或低阻基准源直驱**（若想保持 $100\text{ dB}$ 系统 CMRR 且前级增益 $G=10$、`REF` 内阻 $50\text{ k}\Omega$，外部 `REF` 源阻抗必须严格 $< 5\text{ }\Omega$）。
+
+---
 
 ## 参考文献
 
-[1] Wheatstone bridge theory in sensor handbooks (Omega / Vishay class).
-[2] Vishay / Micro-Measurements, strain gage temperature compensation notes.
-[3] TI / ADI ratiometric measurement and bridge ANs.
-[4] INA128 / INA333 / AD620 instrumentation amplifier datasheets.
-[5] HX711 and bridge ADC ratiometric reference designs.
-[6] IEC / ASTM practices for multi-wire RTD connections (3-wire/4-wire).
-[7] Kester, W., Analog Devices sensor signal conditioning materials.
-[8] Load-cell temperature effect and span compensation guides.
-[9] Cable resistance and EMI in industrial weighing systems.
-[10] Self-heating errors in resistive sensors application notes.
-[11] DAC offset injection calibration architectures.
-[12] Kelvin sensing for remote bridge excitation.
+1. Kester, W. (Ed.). (1999). *Practical Design Techniques for Sensor Signal Conditioning* (Chapter 2: Bridge Circuits). Analog Devices.
+2. Kugelstadt, T. / Texas Instruments. (2005 / 2020). *SLYT173: Getting the Most out of Your Instrumentation Amplifier Design* & *SBOA220A: Wheatstone Bridge and Ratiometric Measurement Fundamentals*.
+3. Vishay Precision Group (Micro-Measurements). (2019). *Tech Note TN-507: Errors Due to Wheatstone Bridge Nonlinearity* & *TN-509: Temperature-Induced Apparent Strain and Gage Factor Variation*.
+4. Texas Instruments. (2018). *SBAA247: A Basic Guide to Bridge Measurements* (6-Wire Kelvin Sensing, AC Excitation, and 24-Bit Delta-Sigma ADC Integration).

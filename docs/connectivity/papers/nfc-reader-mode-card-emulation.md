@@ -16,98 +16,84 @@ tags:
   - 安全元件
   - 门禁
   - AID
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # NFC读卡器模式与卡模拟在IoT中的应用
 
-> **难度**：🟡 中级 | **领域**：NFC应用模式 | **阅读时间**：约 20 分钟
+一台支持 NFC 的物联网设备（例如智能门锁面板、共享单车车锁、工位考勤机或智能手环），按通信主从角色严格分为两种工程工作模式（注：早期的点对点 P2P 模式已被 Android 10+ 弃用）：
+- **读卡器/写卡器模式（Reader/Writer Mode）**：设备主动开启 $13.56\text{ MHz}$ 射频载波发射交变磁场，去给无源标签/实体门禁卡/手机供电并读写数据（典型如智能门锁读用户手里的门禁卡或手机）；
+- **卡模拟模式（Card Emulation, CE）**：设备自身**关闭主动发射场**，把自己伪装成一张符合 `ISO/IEC 14443-4` 规范的无源非接触智能卡，靠外部读卡器的磁场触发负载调制回复指令（典型如智能手环/手机刷地铁闸机与公司门禁）。
 
-## 日常类比
+在门禁、汽车数字钥匙（CCC Digital Key）和工业巡检落地时，决定系统安全性、刷卡响应速度和电池续航的，是**安全元件卡模拟（SE-CE）与主机卡模拟（HCE）的架构切分**以及读卡器侧的**低功耗寻卡轮询机制（LPCD）**。
 
-实体门禁卡“被闸机读”；手机当卡是“自己变成那张卡”；门锁变聪明后还能主动读你口袋里的标签。这分别对应卡模拟（Card Emulation）与读卡器/读写（Reader/Writer）模式——差别在于谁发出 13.56 MHz 射频场。
+---
 
-## 摘要
+## 1. 读卡器模式底层防碰撞与 ISO-DEP APDU 路由交互
 
-对比读写、卡模拟与点对点；说明防碰撞选卡、基于安全元件（Secure Element, SE）与主机卡模拟（Host Card Emulation, HCE）、应用标识符（AID）路由，以及 NFC+蓝牙低功耗（BLE）带外配对。成本与读距为量级叙述，**以芯片与天线实测为准**[1][2]。
+当智能门锁读卡器芯片（如 NXP PN7160 / ST25R3916）开启 $13.56\text{ MHz}$ 磁场后，读卡器与一张 ISO 14443-4A 卡（或手机卡模拟）在 $150\text{ ms}$ 内走完以下确定性状态机：
 
-## 1. 模式对比
+```text
+智能门锁读卡器 (PCD)                                  手机 / 加密门禁卡 (PICC)
+  │──── 1. REQA / WUPA (26h / 52h) 唤醒寻卡 ───────────►│
+  │◄─── 2. ATQA + 位帧防碰撞 (Cascade Level 1/2 UID) ───│ (多卡同时贴近时按位冲突树逐位裁决唯一 UID!)
+  │──── 3. RATS (Request for Answer to Select) ────────►│ 协商最大帧长与通信速率 (106~848 kbps)
+  │◄─── 4. ATS (进入 ISO-DEP 面向块双向半双工通道) ─────│
+  │──── 5. SELECT AID (APDU: 00 A4 04 00 Lc [AID] 00) ─►│ ◄── 凭 5~16 字节应用标识符 AID 精准路由!
+  │◄─── 6. 90 00 (选中目标门禁/车钥匙 Applet) ──────────│
+  │◄═══ 7. 双向 AES-128 / ECC 挑战-响应鉴权 (APDU) ════►│ ◄── 核验动态签名后驱动电机开锁!
+```
 
-| 模式 | 设备角色 | 对端 | RF 场 | 典型场景 |
-|------|----------|------|-------|----------|
-| 读写 | 主动读卡器 | 被动标签 | 设备 | 读资产/配置标签 |
-| 卡模拟 | 被动“卡片” | 主动读卡器 | 读卡器 | 手机门禁/支付 |
-| 点对点 | 对等 | NFC 设备 | 协商 | 设备交换 |
+关键协议锚点——**应用标识符路由（AID Routing，ISO/IEC 7816-4）**：一部手机里可能同时装着 20 张公交卡、银行卡、小区门禁和汽车钥匙。读卡器发出的第一条 APDU 固定为 `SELECT by AID`（`CLA=0x00, INS=0xA4, P1=0x04, P2=0x00`），手机里的 **NFC 控制器（NFCC）路由表**根据收到的 `AID`（例如 `F0010203040506`）在微秒内决定把该指令直接转给硬件安全元件（eSE），还是唤醒手机主 CPU 交给操作系统里的 HCE 服务处理。
 
-读写：设备供场→标签获能→防碰撞/选择→读 UID 或 NDEF/扇区。卡模拟：设备在外部场中应答 ATQA/UID/APDU，让读卡器以为在对真卡通信[1][5]。
+---
 
-## 2. 读卡器侧
+## 2. 安全元件卡模拟（SE-CE）vs 主机卡模拟（HCE）硬核对决
 
-| 芯片族（例） | 接口 | 备注 |
-|--------------|------|------|
-| PN532 / PN7150 | SPI/I2C | 模式较全、资料多 |
-| RC522 类 | SPI | 低成本、能力偏读卡 |
-| ST25R 等 | SPI | 性能/协议覆盖看型号 |
+| 架构维度 | 硬件安全元件卡模拟（eSE / SIM-SWP CE） | 主机卡模拟（HCE，Host Card Emulation） |
+|---|---|---|
+| **指令执行与密钥位置** | 独立防篡改安全芯片（EAL5+/6+）经 **SWP / SPI** 直连 NFCC，**完全绕过主 CPU / OS** | NFCC 唤醒主 CPU，由 Android 后台 `HostApduService`（应用层进程）处理 APDU |
+| **手机/手环关机没电时** | **依然可用！**（Express Transit / 备用电量模式支持关机后数小时仍靠 NFCC+eSE 刷卡开锁） | **彻底失效**（主 CPU 与操作系统必须开机唤醒） |
+| **单次刷卡鉴权端到端延迟** | **$30 \sim 80\text{ ms}$**（无 OS 调度与冷启开销，地铁秒过闸） | **$120 \sim 350\text{ ms}$**（休眠唤醒主核与 App 进程冷启抖动大） |
+| **抗 Root / 恶意软件窃取** | **极高**：即便手机被完全 Root，攻击者也读不出 eSE 里的私钥 | 较弱：依赖云端定时刷新的一次性短期令牌（Tokenization）或硬件 Keystore 兜底 |
+| **生态准入门槛** | 极高：需与手机厂商（Apple Wallet / 手机厂商钱包）签署 eSE 空间租用商业协议 | **极低**：开发者写标准 Android App 声明 AID 即可零商务门槛上线（注：iOS 仅在特定地区开放有限 HCE） |
 
-IoT：门锁验卡、巡检读资产标签、售货/支付终端跑非接协议。仅比对 UID 易被克隆，应升至密码页或挑战–响应（如 DESFire AES）[2][6]。
+---
 
-## 3. 卡模拟：SE vs HCE
+## 3. 不跳步手算算例：电池智能门锁“全功率寻卡” vs “LPCD 低功耗电容/电感检测”续航账本
 
-| 方式 | 逻辑与密钥位置 | 特点 | 适用 |
-|------|----------------|------|------|
-| SE-based | 硬件 SE | 隔离强、准入严 | 支付、高安全门禁 |
-| HCE | 主机 App | 无 SE 也可做 | 门禁/会员等（视风控） |
+**工程痛点**：家用电池智能门锁采用 8 节 AA 碱性电池（串联成 $6\text{ V}$ 组或降压等效可用容量 $C_{\text{bat}} = 4,000\text{ mAh}$），要求电池待机至少 **$12\text{ 个月}$**（不含电机开锁的纯待机寻卡平均电流红线必须压在 **$< 200\,\mu\text{A}$**）。
+为了做到“用户把卡片/手机往面板上一贴，$0.3\text{ s}$ 内立刻开锁”，读卡器芯片必须每 $T_{\text{poll}} = 250\text{ ms}$（每秒 $4$ 次）检查一次面板前有没有卡靠近！
 
-多应用时 NFC 控制器按 SELECT AID 路由到 SE 或 HCE 服务。支付常强制 SE/令牌化；门禁可用 HCE+云端轮换凭证，仍需防重放[3][7]。
+1. **方案 A：传统全功率射频寻卡（每次轮询全功率开启 $13.56\text{ MHz}$ 发射场发 `REQA`）**：
+    - 全功率驱动 $13.56\text{ MHz}$ 线圈建立磁场、等待卡片电源电容充电并收发 `REQA/ATQA` 至少耗时 $t_{\text{rf}} = \mathbf{8.0\text{ ms}}$，发射电流高达 $I_{\text{rf}} = \mathbf{120\text{ mA}}$；休眠底流 $I_{\text{sleep}} = 10\,\mu\text{A}$；
+    - 仅寻卡一项的平均工作电流高达：
 
-## 4. IoT 组合拳
+        $$I_{\text{avg,A}} = \frac{120\text{ mA} \times 8.0\text{ ms} + 0.01\text{ mA} \times 242\text{ ms}}{250\text{ ms}} = \frac{0.960 + 0.0024}{0.250} \approx \mathbf{3.85\text{ mA}\ (3850\,\mu\text{A})!}$$
 
-- **机器人/AGV**：设备做卡模拟，复用现有闸机，少改基础设施。
-- **NFC→BLE**：碰一下交换 MAC/密钥（OOB），再由 BLE 做持续链路。
-- **NTAG I2C**：RF 与 I2C 共享内存；可场检测中断；部分方案可从场取电驱动短时 MCU 采样[4][8]。
+    - 算一下电池寿命：$\frac{4000\text{ mAh}}{3.85\text{ mA} \times 24\text{ h/day}} = \mathbf{43.3\text{ 天}}$！一个半月就把 8 节干电池抽空，客户直接退货！
 
-近距离本身降低远程窃听概率，但不能替代密码学认证。
+2. **方案 B：开启读卡器芯片硬件低功耗检卡（LPCD，Low-Power Card Detection）**：
+    原理：平时绝不发完整 `REQA` 报文，而是每 $250\text{ ms}$ 仅向线圈打入一个 **$t_{\text{lpcd}} = 40\,\mu\text{s}$** 的极短低幅度探测脉冲（电流 $I_{\text{lpcd}} = 30\text{ mA}$），通过片内 ADC 检测天线谐振回路的**幅度与相位微变**（只要有任何金属/NFC 卡片线圈靠近 $4\text{ cm}$，互感去谐立刻触发阈值中断），**只有确认有物体贴近时才真正打开 $120\text{ mA}$ 全功率射频执行 ISO 14443 通信！**
+    - 无人刷卡时的寻卡平均电流骤降至：
 
-## 5. 局限、挑战与可改进方向
+        $$I_{\text{avg,B}} = \frac{30\text{ mA} \times 0.04\text{ ms} + 0.01\text{ mA} \times 249.96\text{ ms}}{250\text{ ms}} = \frac{0.0012 + 0.0025}{0.250} \approx \mathbf{14.8\,\mu\text{A}}$$
 
-### 1. UID 认证脆弱
+    - 功耗暴降 **$260$ 倍**！即便加上每天 20 次正常开锁通信与 MCU 待机，整锁待机电流轻松压进 $60\,\mu\text{A}$，8 节电池稳稳突破 **$18\sim 24\text{ 个月}$**！
 
-**局限**：只认 UID 的门锁可被复制卡绕过。
-**改进**：挑战–响应；安全型卡；服务端吊销与日志审计。
+---
 
-### 2. HCE 威胁模型
+## 4. 真实失效边界与门禁安全铁律
 
-**局限**：凭证在主机侧，恶意软件/root 风险高于 SE。
-**改进**：短命令牌、设备绑定、生物确认；高价值业务回 SE。
-
-### 3. 天线与金属结构
-
-**局限**：门锁金属面板缩短读距、漏读。
-**改进**：外置天线/铁氧体；多姿态验收；超时重试策略。
-
-### 4. 遗留读卡器兼容
-
-**局限**：老闸机只认特定卡类型或固定 UID 格式。
-**改进**：先协议嗅探再选 CE 参数；必要时发兼容实体卡过渡。
-
-## 6. 实践要点
-
-1. 分清设备是“读别人”还是“被别人读”，再选芯片与天线。
-2. 安全等级写进需求：UID / 密码 / 安全信道，禁止默认最低档。
-3. 与 BLE/Wi-Fi 配网组合时，NFC 只做意图确认与密钥交换通道。
+1. **严禁仅凭卡号 UID 开门（UID 克隆零门槛漏洞）**：
+    无数廉价小区门禁与共享柜仅在读卡器模式读出卡片的 4 字节/7 字节明文 `UID` 就放行。市面上几十块钱的 UID 魔术卡（CUID）和带 NFC 的安卓手机几秒钟就能把任意门禁卡的 UID 完整复制！合规门禁**必须进入 ISO 14443-4 执行双向动态挑战—响应加密认证（如 MIFARE DESFire EV3 AES-128 或国密 SM4）**。
+2. **中继攻击（Relay Attack）击穿“近场安全神话”**：
+    虽然 NFC 物理磁场只有 $4\text{ cm}$，但攻击者可以用两部高速互联的手机/专用代理板：同伙 A 把读卡器贴近受害者口袋里的手机/门禁卡，把收到的 `APDU` 挑战经 5G/Wi-Fi 实时透传给站在 $500\text{ m}$ 外车门/门禁旁的同伙 B 的模拟卡！普通挑战—响应协议无法分辨这 $50\text{ ms}$ 网络转发延迟，高安全场景（如车钥匙）必须引入**严格帧等待时间门限（Distance Bounding / 超时 $< 5\text{ ms}$ 拒认）或叠加 UWB 厘米级飞行时间测距联合鉴权**。
+3. **LPCD 环境温漂误唤醒导致电池早衰**：
+    户外门锁经历白天 $+50^\circ\text{C}$ 暴晒与夜间 $-10^\circ\text{C}$ 降温，天线匹配电容的容值温漂和面板表面雨水滴落都会改变线圈静态阻抗，若 LPCD 基准阈值未开启**周期性自动基线重校准（Auto-Calibration）**，雨天或高温天读卡器会每秒误触发 $4$ 次全功率射频空扫，一夜之间退化回方案 A 抽干电池。
 
 ## 参考文献
 
-[1] NFC Forum, NFC Controller Interface (NCI) Technical Specification.
-[2] NXP, PN532 / PN7150 NFC controller datasheets and application notes.
-[3] Android Developers, Host-based Card Emulation guide.
-[4] NXP, NTAG I2C Plus datasheet.
-[5] ISO/IEC 14443, Identification cards — Contactless integrated circuit cards.
-[6] NXP, MIFARE DESFire security feature overviews (challenge-response context).
-[7] EMVCo / mobile payment security overviews (SE vs HCE; treat as industry practice).
-[8] Bluetooth SIG, NFC as OOB pairing channel related specifications.
-[9] Apple, Wallet / Apple Pay security overview (SE-centric mobile CE).
-[10] STMicroelectronics, ST25R reader IC family documentation.
-[11] NFC Forum, Activity / Digital Protocol specifications (polling and mode switching).
-[12] GlobalPlatform, Secure Element related architecture materials.
+[1] ISO/IEC, *Cards and security devices for personal identification — Contactless proximity objects — Part 3: Initialization and anticollision* & *Part 4: Transmission protocol*, ISO/IEC 14443-3/4:2018.
+[2] ISO/IEC, *Identification cards — Integrated circuit cards — Part 4: Organization, security and commands for interchange (APDU & AID)*, ISO/IEC 7816-4:2020.
+[3] Car Connectivity Consortium (CCC), *Digital Key Technical Specification Release 3.0*, 2021.
+[4] NXP Semiconductors, *AN11783: PN5180 / PN7160 Low-Power Card Detection (LPCD) Design Guide*, Rev. 1.4, 2021.
+[5] L. Francis, G. Hancke, K. Mayes, and K. Markantonakis, "Practical NFC peer-to-peer relay attack using mobile phones," in *Proc. RFIDSec*, Istanbul, Turkey, June 2010, pp. 35–49.

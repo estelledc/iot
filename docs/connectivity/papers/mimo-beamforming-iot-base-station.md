@@ -16,92 +16,121 @@ tags:
   - 阵列增益
   - CSI
   - 基站
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # MIMO波束赋形在IoT基站中的应用
 
-> **难度**：🔴 高级 | **领域**：天线技术 | **阅读时间**：约 20 分钟
+物联网无线链路最核心的矛盾是**高度不对称的资源约束**：散布在野外的百万台传感器节点受限于几美元的 BOM 成本、火柴盒体积和纽扣/锂亚电池，只能配备单根低增益全向天线和 $+14\sim +23\text{ dBm}$ 的微弱发射功放；而另一端的蜂窝基站（gNB）或企业级网关接的是市电与光纤，完全承受得起 $8 \sim 64$ 阵元的天线阵列与专用基带算力。
 
-## 日常类比
+**基站侧 MIMO 波束赋形（Base-Station Beamforming）** 正是把物理复杂度从百万终端“集中转移”到单个基站的杠杆机制：在不改动终端一颗螺丝钉的前提下，基站通过复数相位与幅度加权，将下行电磁波像探照灯一样聚焦在目标传感器方位、在上行用相干阵列孔径把淹没在热噪声与同频干扰中的微弱传感信号“捞”出来，同时在干扰源方向挖出深达 $-25\text{ dB}$ 的空间零陷（Spatial Nulling）。
 
-嘈杂餐厅里对全场喊话易被淹没；凑近耳语则清晰。多输入多输出（Multiple-Input Multiple-Output, MIMO）波束赋形把能量定向到终端，而不是全向泼洒——基站侧升级常能改善覆盖与空间复用，终端仍可保持单天线低成本[1][2]。
+---
 
-## 摘要
+## 1. 均匀线阵（ULA）方向矢量、阵列增益与波束宽度推导
 
-梳理阵列增益、模拟/数字/混合波束赋形、Massive MIMO 与信道状态信息（Channel State Information, CSI）获取，并讨论 NB-IoT/LoRa 网关侧增益叙事。\(10\log_{10}N\) 为理想相干上限示意，**实地受校准、多径与估计误差折损**[1][3]。
+设基站配备由 $M$ 个阵元按间距 $d$（通常取半波长 $d = \lambda/2$ 以消除栅瓣 Grating Lobes）等距排列的**均匀线阵（Uniform Linear Array, ULA）**。考虑远场平面波以偏离阵面法线角 $\theta \in [-\pi/2, \pi/2]$ 入射（或辐射），相邻阵元的几何波程差为 $\Delta l = d\sin\theta$，对应载波相位差 $\Delta\phi = \frac{2\pi d}{\lambda}\sin\theta$。归一化阵列导向矢量（Steering Vector）定义为：
 
-## 1. MIMO 增益与波束赋形
+$$\mathbf{a}(\theta) = \frac{1}{\sqrt{M}} \begin{bmatrix} 1, & e^{-j \frac{2\pi d}{\lambda}\sin\theta}, & e^{-j \frac{2\pi d}{\lambda} 2\sin\theta}, & \cdots, & e^{-j \frac{2\pi d}{\lambda}(M-1)\sin\theta} \end{bmatrix}^T \in \mathbb{C}^{M \times 1}$$
 
-| 增益类型 | 作用 |
-|----------|------|
-| 分集 | 抗衰落 |
-| 复用 | 并行流提吞吐 |
-| 阵列/波束 | 定向提升 SNR、抑干扰 |
+```text
+远场平面波 (方向角 θ)              基站 M 元接收阵列 (间距 d = λ/2)
+     \      \      \
+      \      \      ▼  阵元 0 ──► × w_0* ──┐
+       \      ▼  (多走 d·sinθ)             │
+        \     阵元 1 ──────────► × w_1* ──┼──► Σ 相干叠加输出 y = w^H r
+         ▼  (多走 2d·sinθ)                 │   (目标信号幅度 ×M 功率 ×M^2，白噪声功率仅 ×M
+         阵元 2 ───────────────► × w_2* ──┘    ──► 净输出信噪比抬升 M 倍 = 10·log10(M) dB!)
+```
 
-均匀线阵等通过相位对齐在目标方向相长干涉。理想 N 元阵列功率增益量级约 \(10\log_{10}N\) dB；覆盖半径扩展还依赖路径损耗指数，不可直接把 dB 当距离倍数承诺[1][2]。
+### 1.1 相干阵列增益 $10\log_{10}M$ 与半功率波束宽度
 
-## 2. 模拟 / 数字 / 混合
+在上行接收单个单天线传感器发来的视距信号 $\mathbf{r} = \sqrt{M P_r}\,\mathbf{a}(\theta_0) s + \mathbf{n}$（其中每根天线接收功率为 $P_r$，噪声 $\mathbf{n} \sim \mathcal{CN}(\mathbf{0}, \sigma_n^2 \mathbf{I}_M)$）时，基站取共轭匹配赋形权矢量 $\mathbf{w} = \mathbf{a}(\theta_0)$（即常规延迟求和/最大比合并）：
+- 信号输出功率：$\mathbb{E}\big[\lvert \mathbf{w}^H \sqrt{M P_r}\mathbf{a}(\theta_0) s \rvert^2\big] = M P_r \lvert \mathbf{a}^H(\theta_0)\mathbf{a}(\theta_0) \rvert^2 = M \cdot P_r$；
+- 独立热噪声输出功率：$\mathbb{E}\big[\lvert \mathbf{w}^H \mathbf{n} \rvert^2\big] = \mathbf{w}^H \sigma_n^2 \mathbf{I}_M \mathbf{w} = \sigma_n^2$；
+- 合并后输出信噪比 $\gamma_{\text{BF}} = \frac{M P_r}{\sigma_n^2} = M \cdot \gamma_{\text{single}}$，稳稳赢取**阵列功率增益**：
 
-| 方案 | 特点 | IoT 基站直觉 |
-|------|------|--------------|
-| 模拟 | 单/少 RF + 移相，波束少 | 低成本网关、切换波束 |
-| 数字 | 每天线 RF，多波束灵活 | 容量型蜂窝基站 |
-| 混合 | 少 RF + 模拟网络 | 5G 常见折中 |
+$$G_{\text{array}}(\text{dB}) = 10\log_{10}(M)$$
 
-切换波束（固定码本）降低 CSI 需求，适合偏静止传感器；移动资产需跟踪，复杂度上升[2][5]。
+与此同时，阵列在非目标方向 $\theta$ 的归一化阵列方向图（Array Factor）模值为：
 
-## 3. Massive MIMO 与 IoT
+$$\lvert AF(\theta; \theta_0) \rvert = \lvert \mathbf{a}^H(\theta_0)\mathbf{a}(\theta) \rvert = \frac{1}{M} \left\lvert \frac{\sin\!\left[\frac{M\pi d}{\lambda}(\sin\theta - \sin\theta_0)\right]}{\sin\!\left[\frac{\pi d}{\lambda}(\sin\theta - \sin\theta_0)\right]} \right\rvert$$
 
-基站天线数 ≫ 同时调度用户数时，线性预编码往往够用，信道硬化使链路更可预期。同一时频资源上的空分多址可抬升连接密度；对小包 IoT，价值常在**覆盖/上行灵敏度与调度效率**，而非单用户峰值速率[1][4]。
+当取标准半波长间距 $d = \lambda/2$ 时，主瓣峰值两侧功率跌落一半（$-3\text{ dB}$）对应的**半功率波束宽度（HPBW）** 近似为：
 
-CSI：TDD 互易用上行导频；FDD 更多依赖码本反馈。IoT 挑战包括导频开销占比、导频污染、终端低功率导致估计 SNR 差——短包场景尤甚[2][7]。
+$$\Delta\theta_{3\text{dB}} \approx \frac{0.886\, \lambda}{M d \cos\theta_0} = \frac{1.772}{M \cos\theta_0}\text{ (rad)} \approx \frac{101.5^\circ}{M \cos\theta_0}$$
 
-## 4. 蜂窝 IoT 与免授权网关
+例如法线方向（$\theta_0 = 0^\circ$）：$M = 8$ 阵元时主瓣宽约 $12.7^\circ$（增益 $+9.03\text{ dB}$）；$M = 64$ 阵元时主瓣锐化至 **$1.59^\circ$**（理论增益 $+18.06\text{ dB}$）。
 
-NB-IoT 等可叠加重复传输与网络侧波束/阵列增益以改善 MCL（Maximum Coupling Loss）类指标；具体 dB 与“覆盖倍数”以 3GPP/运营商路测为准[3][8]。LoRa 等多天线网关研究展示容量/抗干扰潜力，商用成熟度与蜂窝 Massive MIMO 不同，**勿直接类比**[5][9]。
+### 1.2 抗 ISM 同频强干扰：MVDR / ZF 空间零陷（Null Steering）
 
-零陷（null steering）/MVDR 等可在干扰方向压低增益，改善 ISM 共存，但依赖干扰协方差估计质量[2]。
+在免授权频段（如多天线工业网关）或邻区强干扰蜂窝网中，比热噪声更致命的是特定方向 $\theta_{\text{int}}$ 处存在一个强干扰源（干噪比 $\text{INR} = +25\text{ dB}$）。若仍用常规匹配波束 $\mathbf{w} = \mathbf{a}(\theta_0)$，干扰信号落入第一旁瓣（仅衰减 $-13.3\text{ dB}$）仍会把目标传感器彻底淹没。
 
-## 5. 局限、挑战与可改进方向
+此时数字基带计算干扰加噪声采样协方差矩阵 $\mathbf{R}_{i+n} = \mathbb{E}[\mathbf{v}\mathbf{v}^H]$，改用**最小方差无失真响应（MVDR / Capon）波束赋形器**（在多用户已知信道矩阵 $\mathbf{H}$ 下对应 **MMSE / 迫零 ZF 接收机**）：
 
-### 1. 把理论阵列增益当链路预算定值
+$$\mathbf{w}_{\text{MVDR}} = \frac{\mathbf{R}_{i+n}^{-1} \mathbf{a}(\theta_0)}{\mathbf{a}^H(\theta_0) \mathbf{R}_{i+n}^{-1} \mathbf{a}(\theta_0)}$$
 
-**局限**：忽略失配、互耦、估计误差。
-**改进**：路测百分位；预留折损余量；周期校准。
+只要阵元数 $M$ 大于强干扰源个数 $K_{\text{int}}$（拥有 $M - 1$ 个空间自由度），$\mathbf{R}_{i+n}^{-1}$ 会自动把方向图的零点精确钉在 $\theta_{\text{int}}$ 处（将干扰压低 $25\sim 35\text{ dB}$），而目标方向 $\theta_0$ 仅付出极微小的增益损失 $\Delta G = 10\log_{10}\big(1 - \lvert \mathbf{a}^H(\theta_0)\mathbf{a}(\theta_{\text{int}})\rvert^2\big)$！
 
-### 2. 导频与小包不经济
+---
 
-**局限**：信道估计开销吞掉 IoT 短包收益。
-**改进**：拉长相干利用（静止场景）；导频复用+空间分离；免授权/免调度策略审慎评估。
+## 2. 模拟、全数字与混合波束赋形硬件架构账本
 
-### 3. 成本落在错误侧
+为什么 5G 宏站 Sub-6 GHz 用全数字 Massive MIMO，而毫米波基站和百元级企业网关却不用？核心卡在**射频通道（RF Chain：LNA/PA + 混频器 + 高速 ADC/DAC）的成本与功耗**：
 
-**局限**：强迫终端上 MIMO，而场景更适合网络侧阵列。
-**改进**：优先基站/网关侧波束；终端保持单天线 unless mmWave 间距允许。
+| 赋形硬件架构 | 射频通道数 $N_{\text{RF}}$ vs 阵元数 $M$ | 同时可生成的独立空间波束数 | 硬件功耗、CSI 机制与真实 IoT 基站落点 |
+|---|---|---|---|
+| **模拟/切换波束 (Analog / Butler Matrix)** | $N_{\text{RF}} = 1$（靠射频移相器或巴特勒矩阵切固定波束） | 同一时刻仅 **$1$ 个**指向波束 | **极省电廉价**，但同一时刻只能朝一个扇区听/发（不能同时全向盲收四面八方随机突发的 ALOHA 上行帧！适合定点轮询 RFID 读写器） |
+| **全数字波束赋形 (Fully-Digital Massive MIMO)** | $N_{\text{RF}} = M$（如 5G Sub-6 GHz **64T64R** AAU） | 最多 **$M$ 个**全频带任意复权重波束 | 整站功耗 $600\sim 1100\text{ W}$；可在数字域**对不同 PRB、不同用户同时回溯合成几十条独立波束**，天然适配海量异步单天线传感器空分复用（SDMA） |
+| **混合波束赋形 (Hybrid Beamforming)** | $1 < N_{\text{RF}} \ll M$（如 FR2 $28\text{ GHz}$ $N_{\text{RF}}=8$ 驱动 $M=256$ 振子） | 最多 **$N_{\text{RF}}$ 个**数字流 | 毫米波唯一可商用折中；靠 SSB 波束扫描（Beam Sweeping，最多 $64$ 个波束逐个轮发同步块）建立初始波束对，给移动 IoT 带来波束训练时延开销 |
 
-### 4. 移动性与波束失效
+---
 
-**局限**：窄波束下移动导致掉线。
-**改进**：切换波束或更宽波束服务移动资产；跟踪算法与测量间隙设计。
+## 3. 不跳步手算算例：Massive MIMO 基站上行抢救地下传感器与短包导频税
 
-## 6. 实践要点
+### 3.1 64T64R 基站上行链路增益与覆盖半径换算
 
-1. 先明确要覆盖增强还是空分容量，再选天线数与模拟/数字架构。
-2. 验收用边缘连接成功率与上行错误率，而不是仅看仿真 SNR。
-3. 免授权频段先做干扰扫描，再谈零陷与多天线增益。
+某工业园区基于 $3.5\text{ GHz}$（n78 频段 TDD）5G 基站接入地下管廊里的单天线 RedCap / 蜂窝传感器（终端最大发射功率 $P_{\text{TX}} = 23\text{ dBm}$）。对比**传统 2R 扇区基站**与 **64T64R Massive MIMO AAU 基站**的上行解调边界：
+1. **理想孔径倍数**：从 $M_1 = 2$ 升级到 $M_2 = 64$，阵元数增加 $32$ 倍，理论最大比合并阵列增益提升：
+
+    $$\Delta G_{\text{ideal}} = 10\log_{10}\!\left(\frac{64}{2}\right) = \mathbf{+15.05\text{ dB}}$$
+
+2. **扣除真实工程非理想折损（切忌把理想 $15\text{ dB}$ 直接写进合同！）**：
+    - 紧凑二维平板阵（如 $8\times 4 \times 2$ 双极化）阵元互耦与边缘绕射效率折损：$-1.2\text{ dB}$；
+    - 低信噪比短包上行 DMRS 信道估计误差（非完美 CSI 导致权矢量失配）：$-2.3\text{ dB}$；
+    - 实际外场实测可稳拿的上行净链路预算增益为：
+
+        $$\Delta G_{\text{net}} = 15.05 - 1.2 - 2.3 = \mathbf{+11.55\text{ dB}}$$
+
+3. **换算覆盖半径与重复次数收益**：
+    在城区非视距路径损耗指数 $n = 3.5$ 下，$+11.55\text{ dB}$ 净预算可把单站同速率覆盖半径扩大 $10^{11.55 / 35} = \mathbf{2.14\text{ 倍}}$（单站覆盖面积扩大 **$4.57\text{ 倍}$**）；若位置不动，则允许地下传感器将重复传输次数削减 $10^{11.55/10} \approx \mathbf{14\text{ 倍}}$，单次上报发射耗电直接降一个数量级！
+
+### 3.2 短包 IoT 的“信道估计导频税”极限核算
+
+为什么 Massive MIMO 到了每次只发 $20\text{ B}$ 的极短包 IoT 上，不能无脑让 $K = 32$ 台传感器在同一时频块上做空分多址（MU-MIMO）？**算清正交导频开销就明白了**！
+
+在 TDD 系统中，基站有 $M = 64$ 根天线，同时空分复用 $K$ 台单天线终端。注意一个关键定理：**上行正交导频序列的最小符号开销取决于同时复用的终端数 $K$，而不是基站天线数 $M$**（因为每台终端只需发 1 根正交序列，基站 $64$ 根天线并行同时采样即可估出全部 $64\times K$ 维矩阵 $\mathbf{H}$）！
+设分配 $1$ 个无线时隙（$14$ 个 OFDM 符号）× $2$ 个 PRB（$24$ 个子载波），总共只有 $N_c = 14 \times 24 = \mathbf{336\text{ 个时频资源粒子（RE）}}$：
+- 若同一块资源只空分复用 **$K = 4$ 台**传感器，正交 DMRS 导频占 $2$ 个符号（$48\text{ RE}$，靠频分梳状 + 循环移位正交区分 $4$ 用户），导频开销占比仅 $48 / 336 = \mathbf{14.3\%}$，剩余 $288\text{ RE}$（QPSK $1/2$ 码率下承载 $288\text{ bits} = 36\text{ B}$）刚好装下每台传感器的 $32\text{ B}$ 小包，小区总空口吞吐净翻 **$4$ 倍**！
+- 若贪心强塞 **$K = 24$ 台**传感器进这 $2$ 个 PRB，为了给 $24$ 台用户分配互不干扰的正交导频，光导频就要占掉约 $8$ 个 OFDM 符号（$192\text{ RE}$，导频税飙升至 **$57.1\%$**），且边缘弱终端单符号导频功率不足导致信道估计均方误差 $\text{MSE}$ 恶化，ZF/MMSE 矩阵求逆病态放大噪声，全部 $24$ 台终端一起译码失败！
+
+---
+
+## 4. 真实失效边界与现网落地四大暗礁
+
+1. **FDD 频段的下行 CSI 反馈死结**：
+    我国与欧美大量优质低频黄金覆盖频段（如 NB-IoT / LTE-M 所在的 $800/900\text{ MHz}$ Band 5/8/20）均为 **FDD（频分双工）**：上下行频差达 $45\text{ MHz}$，瞬时小尺度多径相位**不具备互易性**！如果基站有 $32$ 根发射天线，在 FDD 下行想做精准相干赋形，单天线传感器就得先测量 $32$ 端口 CSI-RS 导频再算码本 PMI 传回基站——光是测这 $32$ 端口导频和发反馈的电量，比收 $20\text{ B}$ 下行指令本身还高十倍！因此 **FDD 窄带物联网基站主要享受上行多天线接收 MRC 增益，而下行只能采用基于上行到达角（DoA）大尺度协方差的粗宽波束或固定广播扇区波束**。
+2. **TDD 射频收发通道失配（Calibration Drift）毁掉下行焦点**：
+    即便在 TDD 频段（如 $2.6\text{ GHz}$ n41 / $3.5\text{ GHz}$ n78），空中电磁信道 $\mathbf{H}_{\text{air}}$ 虽然互易，但基站 $64$ 路接收低噪放（RX LNA）与发射功放（TX PA）随环境温度漂移会产生各自的复增益相位偏差 $\mathbf{C}_{\text{RX}} \ne \mathbf{C}_{\text{TX}}$。若基站未执行周期性内部耦合网络自校准（相位误差超过 $25^\circ$），上行测准的波束发下行时会直接偏离地下传感器，阵列增益瞬间蒸发 $4\sim 8\text{ dB}$。
+3. **广播同步信道的“木桶短板（SSB / NPSS Coverage Bottleneck）”**：
+    业务数据信道（PDSCH/PUSCH）虽然可以靠对准单台传感器的高增益窄波束多赚 $+12\text{ dB}$，但传感器开机搜网时，基站根本不知道它在哪，**主辅同步信号（PSS/SSS）和系统广播块（MIB/SIB）必须覆盖整个扇区**！如果广播信道不配套采用**多窄波束时分轮扫（5G NR SSB Beam Sweeping）**，就会出现“业务信道预算够得着，但终端连小区同步信标都搜不到、永远入不了网”的木桶断板。
+4. **导频污染（Pilot Contamination）与突发碰撞**：
+    在免调度（Grant-free）海量接入或相邻小区复用相同短导频池时，一旦两台传感器抽到同一根导频序列，基站信道估计器得到的是两者的线性叠加 $\hat{\mathbf{h}} = \mathbf{h}_1 + \mathbf{h}_2$，随后下行波束会把一半能量精准投向干扰邻区终端，形成随天线数 $M \to \infty$ 也无法消除的干扰底限。
 
 ## 参考文献
 
-[1] Marzetta, T. L., "Noncooperative Cellular Wireless with Unlimited Numbers of Base Station Antennas," IEEE TWC, 2010.
-[2] Björnson, E., Larsson, E. G., Marzetta, T. L., "Massive MIMO: Ten Myths and One Critical Question," IEEE Commun. Mag., 2016.
-[3] 3GPP TR/TS materials on NB-IoT coverage enhancement.
-[4] Larsson, E. G. et al., Massive MIMO overview articles, IEEE Commun. Mag.
-[5] Semtech / research notes on advanced LoRaWAN gateway architectures (vendor/research-specific).
-[6] 3GPP NR MIMO/beam management specifications (TS 38.214 family).
-[7] Pilot contamination literature in multicell Massive MIMO.
-[8] 3GPP NB-IoT radio related specifications (NPRACH/NPDSCH contexts).
-[9] Academic works on multi-antenna LoRa gateways and spatial separation.
-[10] Van Trees / array signal processing references for MVDR beamforming.
-[11] Shahab, M. B. et al., grant-free / massive access surveys (IEEE COMST related).
+[1] T. L. Marzetta, "Noncooperative cellular wireless with unlimited numbers of base station antennas," *IEEE Transactions on Wireless Communications*, vol. 9, no. 11, pp. 3590–3600, Nov. 2010.
+[2] E. Björnson, E. G. Larsson, and T. L. Marzetta, "Massive MIMO: Ten myths and one critical question," *IEEE Communications Magazine*, vol. 54, no. 2, pp. 114–123, Feb. 2016.
+[3] E. Björnson, J. Hoydis, and L. Sanguinetti, "Massive MIMO networks: Spectral, energy, and hardware efficiency," *Foundations and Trends in Signal Processing*, vol. 11, no. 3–4, pp. 154–655, 2017.
+[4] H. L. Van Trees, *Optimum Array Processing (Part IV of Detection, Estimation, and Modulation Theory)*. New York, NY, USA: Wiley, 2002.
+[5] K. Senel and E. G. Larsson, "Grant-free massive MTC-enabled massive MIMO: A compressive sensing approach," *IEEE Transactions on Communications*, vol. 66, no. 12, pp. 6164–6175, Dec. 2018.
+[6] N. Blenn and F. Kuipers, "LoRaWAN in the wild: Measurements from The Things Network," arXiv:1706.03086, 2017.
+[7] 3GPP, *NR; Physical layer procedures for data*, Technical Specification TS 38.214, V17.5.0, 2023.

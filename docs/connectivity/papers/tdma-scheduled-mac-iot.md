@@ -16,111 +16,115 @@ tags:
   - MAC
   - 确定性
   - 工业物联网
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # TDMA调度式MAC在工业IoT中的确定性通信
 
-> **难度**：🔴 高级 | **领域**：MAC协议 | **阅读时间**：约 18 分钟
+## 1. 工程痛点：CSMA/CA 竞争式 MAC 在工业高负载与多径干扰下的确定性崩盘
 
-## 日常类比
+在炼油厂过程仪表监测、配电柜温度巡检与离散制造产线中，工业现场对无线传感网提出两个硬指标：**$> 99.9\%$ 的端到端数据包送达率（PDR）**与**有界可预测的传输延迟**，同时节点靠一节电池需连续运行 $5 \sim 10$ 年。
 
-流水线工位若随时往传送带放零件会撞车；改成固定时间窗口轮流放，就不碰撞。时分多址（Time Division Multiple Access, TDMA）把时间切成时隙，设备只在自己的格子发送。工业物联网里，控制命令若因碰撞抖动数百毫秒，可能触发停机——确定性比“平均更快”更重要[1][2]。
+传统的随机竞争 MAC（如标准 IEEE 802.15.4 非信标 CSMA/CA 或 Wi-Fi DCF）在工业现场暴露出三重结构性缺陷：
 
-## 摘要
+1. **高负载下的退避碰撞雪崩**：当车间突发故障触发 80 个传感器同时告警上报时，所有节点挤在同一信道里随机退避抢麦，隐藏终端碰撞率飙升，延迟从几十毫秒膨胀至数秒甚至丢包超时。
+2. **固定单信道被多径陷波与工业干扰锁死**：Zigbee 默认长期驻留在单一 $2.4\ \text{GHz}$ 信道上，一旦车间叉车停在链路中间引发局部多径深衰落，或厂区新增 Wi-Fi AP 重叠该频点，整条分支链路将持续丢包。
+3. **空闲监听（Idle Listening）烧干电池**：竞争式节点不知道邻居何时发包，必须保持常开监听或频繁醒来扫描，射频接收功耗（$15\text{–}25\ \text{mA}$）成为电池最大黑洞。
 
-说明 TDMA 帧/时隙、时间同步、集中/动态调度，并对照 IEEE 802.15.4 时隙信道跳频（Time-Slotted Channel Hopping, TSCH）与 WirelessHART。文中 10 ms 时隙、99.9% 可靠、毫秒级延迟为标准/案例**量级**，随跳频集、重试与干扰而变[1][2][3]。
+**时分多址 + 信道跳频（TSCH: Time-Slotted Channel Hopping）**（标准化为 **IEEE 802.15.4e-2012 / 802.15.4-2020**，并成为 **WirelessHART [IEC 62591]、ISA100.11a [IEC 62734] 与 IETF 6TiSCH [RFC 9030]** 的统一核心底层）用全局同步的二维“时间-频率”调度矩阵彻底终结了竞争冲突与单频衰落。
 
-## 1. 帧与时隙
+---
 
-帧循环；帧内时隙分配给链路。时隙内含保护时间、射频稳定、数据、确认（Acknowledgement, ACK）与余量。保护时间吸收晶振漂移与传播时延。
+## 2. TSCH 二维时隙帧矩阵、伪随机跳频与保护带时序解剖
 
-| 设计旋钮 | 变短/变少 | 变长/变多 |
-|----------|-----------|-----------|
-| 帧长 | 延迟上界降 | 每设备带宽升、效率常升 |
-| 时隙长 | 支持更密调度 | 保护与 ACK 占比升 |
-| 时隙数 | 设备少、每设备机会多 | 可纳更多设备 |
+### 2.1 二维时隙帧（Slotframe）与无冲突跳频公式
 
-## 2. 相对载波侦听多路访问
+TSCH 将时间切分为等长微时隙（Timeslot，工业标准典型值 $T_{\text{slot}} = \mathbf{10\ \text{ms}}$），全网维护一个单调递增的 5 字节全局绝对时隙号 **ASN（Absolute Slot Number）**；若干时隙循环组成一个时隙帧（如长度 $L_{\text{sf}} = 101$ 个时隙，循环周期 $1.01\ \text{s}$）。每个通信链路被调度器唯一分配一个二维单元 `(slotOffset, channelOffset)`：
 
-| 维度 | TDMA | CSMA/CA |
-|------|------|---------|
-| 碰撞 | 设计上避免（调度正确时） | 概率降低 |
-| 延迟 | 上界≈等待己方时隙 | 负载相关、难给硬上界 |
-| 同步 | 必须 | 通常不需要 |
-| 低负载效率 | 空闲时隙浪费 | 按需发送更省 |
-| 高负载效率 | 无碰撞开销 | 碰撞与退避恶化 |
-| 入网 | 需分配时隙 | 即可竞争 |
+```text
+channelOffset
+  3 | [共享广播 EB] |               |   C --> D     |               | ...
+  2 |               |   A --> B     |               |   E --> GW    | ...
+  1 |               |               |   B --> GW    |               | ...
+  0 |               |   D --> E     |               |   A --> B     | ...
+    +---------------+---------------+---------------+---------------+----► slotOffset (每格 10 ms)
+         t = 0           t = 1           t = 2           t = 3
+  (注意: 同一格内只有分配到的两个节点醒来收发，全网其余节点 100% 深度休眠；不同行因正交频点可并发无冲突！)
+```
 
-能耗上，省去空闲信道评估（Clear Channel Assessment, CCA）与碰撞重传可降低每包能量，**具体百分比依赖实现与负载**，不宜写死“省 20%”[3]。
+为了对抗静态多径深衰落与同频 Wi-Fi 干扰，同一个 `(slotOffset, channelOffset)` 单元在**每次循环时都会自动跳到不同的物理射频信道**。实际发射物理信道频率 $f$ 由全局 ASN 与逻辑偏移量取模查表确定：
 
-## 3. 时间同步
+$$f = F_{\text{hop}}\Bigl[\bigl(\text{ASN} + \text{channelOffset}\bigr) \bmod N_{\text{ch}}\Bigr]$$
 
-数十 ppm 晶振下，分钟级可累积毫秒漂移；对 ~10 ms 时隙与亚毫秒保护带，必须周期性再同步。常见：信标对齐；或如 TSCH 在 ACK 中带时间校正，通信即同步[1][3]。
+其中 $F_{\text{hop}}$ 是长度为 $N_{\text{ch}}$（IEEE 802.15.4 $2.4\ \text{GHz}$ 全频段为 $16$ 个信道，屏蔽 Wi-Fi 重叠信道后常用黑名单子集）的伪随机跳频序列。**关键设计细节**：时隙帧长度 $L_{\text{sf}}$ 必须与可用信道数 $N_{\text{ch}}$ **互质**（如 $L_{\text{sf}} = 101$ 为素数，$\gcd(101, 16) = 1$），从而保证同一条链路每次重传都均匀遍历所有 $16$ 个物理信道，绝不会永远卡死在某个坏频点上！
 
-## 4. 调度策略
+### 2.2 10 ms 标准 TSCH 微时隙内部精确微秒解剖
 
-- **集中式**：网络管理器全局分配，优但有单点与入网时延。
-- **静态**：部署时按节点号映射时隙，适合流量恒定。
-- **动态**：6TiSCH 调度函数（Scheduling Function, SF）按队列增减单元；最小调度 + 按需是常见路径[4]。
+```text
+|<--------------------------------------- T_slot = 10,000 us --------------------------------------->|
+| TxOffset (2120 us) |   最大 127B 数据帧 (4256 us @250kbps)   | RxAckDelay (1000 us) | ACK (352 us) | 余量 |
+|                    |                                         |                      |              |      |
+|<- RxOffset ->|<- Guard Time (2200 us) ->|                    |<-- RxAckGuard -->|                  |      |
+|   (1020 us)  | 提前 1100 us 开 RX 等帧! |                    |                  |                  |      |
+```
 
-## 5. TSCH 与 WirelessHART
+接收端无法做到与发送端纳秒级绝对零误差同步，因此**接收端必须比发送端标称发射时刻 `TsTxOffset`（$2120\ \mu\text{s}$）提前半个保护带（$\pm T_{\text{guard}}/2$，典型 $\pm 1100\ \mu\text{s}$）打开射频接收机**，直到收到帧头 SFD 才利用该帧到达时刻重新校准本地时钟（基于数据帧的隐式同步 Frame-based Synchronization，或基于 ACK 携带时间偏差字段的 ACK-based Synchronization）。
 
-TSCH 在时间×信道二维调度：`channel = (ASN + channelOffset) mod N`。绝对时隙号（Absolute Slot Number, ASN）递增使同链路跳频，持续干扰被打散[1][3]。
+---
 
-| 项目 | TSCH / 6TiSCH 叙事 | WirelessHART 叙事 |
-|------|--------------------|-------------------|
-| 时隙 | 常 10–15 ms 量级 | 10 ms 常见 |
-| 信道 | 2.4 GHz 上十余信道 | 常避开 Wi-Fi 重叠后约 15 |
-| 路由 | RPL / 图路由等 | 图路由 + 路径冗余 |
-| IP | 6TiSCH 走 IPv6/6LoWPAN | 偏工业过程栈 |
-| 可靠手段 | 跳频 + 重试 + 备路径 | 同类 + 集中网络管理器 |
+## 3. 不跳步手算算例：晶振漂移 $\pm 30\ \text{ppm}$ 下的保护带 sizing、同步周期与极端低功耗占空比账本
 
-WirelessHART（IEC 62591）作为早期工业无线实践，强调高可靠与秒级内确定性；具体 SLA 以项目合同与现场验收为准[2][5]。
+* **硬件与网络约束**：工业传感器采用低成本 $32.768\ \text{kHz}$ 音叉晶振作为休眠时钟，在 $-40\ ^\circ\text{C} \sim +85\ ^\circ\text{C}$ 宽温下最坏相对频偏 $\epsilon = \pm 30\ \text{ppm}$；收发双端晶振反向漂移最坏相对速率为 $2\epsilon = \mathbf{60\ \text{ppm}}$（即每秒钟时钟拉开 $60\ \mu\text{s}$！）。
+* 设定 TSCH 时隙保护带半宽 $T_{\text{guard}}/2 = 1100\ \mu\text{s}$（总保护窗 $2200\ \mu\text{s}$），时隙帧长 $L_{\text{sf}} = 101$（周期 $1.01\ \text{s}$），该节点每时隙帧仅分配 $1$ 个发射槽与 $1$ 个接收槽，且每分钟仅产生 $1$ 个传感器数据包；其余 $99$ 个空时隙与无数据的空闲槽全部休眠。
+* 射频芯片参数：$I_{\text{rx}} = 18\ \text{mA}$，$I_{\text{tx}} = 22\ \text{mA}$，$I_{\text{sleep}} = 2.0\ \mu\text{A}$。
 
-## 6. 混合 MAC
+1. **计算不失步的最大允许免同步间隔（Keep-Alive 周期 $T_{\text{KA, max}}$）**：
+    为保证任何时候收发时钟累计偏差不超过安全余量 $T_{\text{drift, max}} = 900\ \mu\text{s}$（在 $1100\ \mu\text{s}$ 保护带半宽内留出 $200\ \mu\text{s}$ 中断抖动余量）：
 
-IEEE 802.15.4 可在竞争期（Contention Access Period, CAP）用 CSMA，在无竞争期用保证时隙（Guaranteed Time Slot, GTS）。工业现场常：控制回路固定 TDMA；监测走共享时隙；告警预留优先单元[1][4]。
+    $$T_{\text{KA, max}} = \frac{T_{\text{drift, max}}}{2\epsilon} = \frac{900\ \mu\text{s}}{60\ \mu\text{s/s}} = \mathbf{15.0\ \text{秒}}$$
 
-## 7. 局限、挑战与可改进方向
+    - **物理警告**：如果该传感器每 $60\ \text{s}$ 才发一次业务包，却没在协议栈配置每 $15\ \text{s}$ 发一次极短 Keep-Alive 同步包，到了第 $19\ \text{s}$ 时两节点时钟差已达 $1140\ \mu\text{s} > 1100\ \mu\text{s}$，**节点会彻底飘出父节点接收窗并脱网断联**！若改用 $\pm 10\ \text{ppm}$ 高稳晶振，Keep-Alive 周期立刻放宽 $3$ 倍至 **$45.0\ \text{s}$**，同步能耗砍掉三分之二！
 
-### 1. 规模与延迟耦合
+2. **核算空闲接收槽（Idle Listening）与有效射频占空比**：
+    - 在每 $1.01\ \text{s}$ 一次的接收槽中，绝大多数时候父节点并没有发包，但子节点仍必须醒来监听完整个保护窗 $T_{\text{guard}} = 2.2\ \text{ms}$（无 SFD 立刻关射频回睡！），故每周期空闲监听平均电流为：
 
-**局限**：节点增多→帧变长→最坏等待上升。
-**改进**：空间复用远距同隙；多 slotframe 叠加；按关键级拆网[3][4]。
+        $$I_{\text{rx, idle}} = 18\ \text{mA} \times \frac{2.2\ \text{ms}}{1010\ \text{ms}} = \mathbf{39.2\ \mu\text{A}}$$
 
-### 2. 突发流量与静态表不匹配
+    - 每 $15\ \text{s}$ 一次 Keep-Alive（发射短帧 $1.2\ \text{ms}$ + 收 ACK $0.5\ \text{ms}$）折算平均电流：
 
-**局限**：固定分配遇突发则排队或丢弃。
-**改进**：共享时隙 + MSF 类按需；监控队列水位触发扩容[4]。
+        $$I_{\text{KA}} = \frac{22 \times 1.2 + 18 \times 0.5}{15{,}000} = \frac{35.4}{15{,}000} = \mathbf{2.36\ \mu\text{A}}$$
 
-### 3. 同步失败导致“假 TDMA”
+    - 加上休眠底电流 $2.0\ \mu\text{A}$ 与每分钟 1 次业务发包（约 $1.8\ \mu\text{A}$），全节点射频总平均电流仅：
 
-**局限**：漂移使邻隙重叠，确定性崩溃。
-**改进**：缩短同步周期；监测邻居时间源；冗余时间父节点[1]。
+        $$I_{\text{avg}} = 39.2 + 2.36 + 2.0 + 1.8 = \mathbf{45.36\ \mu\text{A}} \quad (\text{有效射频占空比仅 } 0.25\%！)$$
 
-### 4. 协调器/管理器单点
+    - 一节 $2400\ \text{mAh}$ 工业锂亚电池（$85\%$ 可用容量 $2040\ \text{mAh}$）的理论续航时间高达 $\frac{2040\ \text{mAh}}{0.04536\ \text{mA} \times 8760\ \text{h/年}} \approx \mathbf{5.13\ \text{年}}$！且从账本中一眼可见：**$86\%$ 的电量全花在了每 $1.01\ \text{s}$ 醒来 $2.2\ \text{ms}$ 的空保护带监听上**——若将晶振换成 $\pm 10\ \text{ppm}$ 并把保护带收紧到 $1.0\ \text{ms}$、或把时隙帧加长至 $L_{\text{sf}} = 211$，续航可轻松突破 $10$ 年！
 
-**局限**：集中调度实体故障影响入网与重调度。
-**改进**：备份网络管理器；评估分布式 SF；演练切换[2][5]。
+---
 
-## 8. 实践要点
+## 4. 三大工业 TSCH 标准架构横评
 
-1. 先写清延迟上界与可靠目标，再选纯 TDMA 或混合。
-2. 验收：抽断链路、加 Wi-Fi 干扰，看跳频+重试是否仍达标。
-3. 运维盯 ASN 同步健康、黑名单信道、队列与重传率，而非只看在线率。
+| 协议标准 | 调度模式 | 网络层与 IP 支持 | 安全与认证体系 | 典型工业场景 |
+| --- | --- | --- | --- | --- |
+| **WirelessHART (IEC 62591)** | 强集中式（Network Manager 统一算全网路由与时隙表） | 专用网络层（非原生 IPv6），兼容有线 HART 命令 | AES-128-CCM（独立网络密钥 + 会话密钥） | 炼油、化工、制药过程监控仪表 |
+| **ISA100.11a (IEC 62734)** | 集中为主，支持多速率灵活时隙长（$10\text{–}12\ \text{ms}$） | 支持 6LoWPAN / IPv6 头部压缩 | 对称 + 可选非对称公钥入网认证 | 大型石化装置无线传感与网关集成 |
+| **IETF 6TiSCH (RFC 9030)** | 分布式按需调度（MSF 最小调度函数 + 6P 邻居协商协议） | **原生标准 IPv6 + 6LoWPAN + RPL** | CoJP (RFC 9031) + OSCORE 轻量端到端安全 | 开放式工业物联网、智能楼宇与学术/开源（Contiki-NG / OpenWSN） |
+
+---
+
+## 5. 真实失效边界与工程踩坑点
+
+1. **新节点冷启动入网时间极长（Joining Latency 陷阱）**：
+    刚上电的节点既不知道当前全网 ASN，也不知道同步信标（Enhanced Beacon, EB）此刻跳到了 $16$ 个信道里的哪一个！它只能停在某个随机信道上常开接收机死等，直到全网循环跳频的 EB 恰好撞上它所在的信道。若全网设每 $10\ \text{s}$ 发一次 EB 且遍历 $16$ 信道，最坏入网同步耗时可达 **$160\ \text{秒}$ 以上**，冷启动期间 $18\ \text{mA}$ 常开监听极度耗电！工程上常规定同步信标仅在固定的 $3$ 个专用扫描信道上循环广播，把入网时间压回 $15\ \text{s}$ 以内。
+2. **突发流量下的“刚性时隙瓶颈”**：
+    TDMA 的确定性是以牺牲突发弹性为代价的。若一条链路每 $1.01\ \text{s}$ 只分了 $1$ 个专用发射槽，当需要给节点做 $200\ \text{KB}$ 固件 OTA 升级（约 $2000$ 帧）时，单靠静态调度需要耗时半个多小时且极易撑爆发端发送队列。现代 6TiSCH 必须启用 **MSF（RFC 9033）动态增删单元格协议**：监测到队列利用率超过阈值时，自动向父节点通过 6P 信令临时加开 $5 \sim 10$ 个突发时隙，升级完毕立即释放回收。
+3. **集中式调度器的单点重构迟滞**：
+    在 WirelessHART 等强集中式网络中，当现场移动吊车突然阻断某条中继链路时，节点需先上报链路质量报告给远端 Network Manager，再由 Manager 重算全网调度表逐跳下发新时隙——拓扑剧烈移动场景（如高速 AGV）下调度表永远追不上信道变化，因此 TSCH 最适合**拓扑相对静止的工业传感网**，不适合高动态车联网。
+
+---
 
 ## 参考文献
 
-[1] IEEE Std 802.15.4, Low-Rate Wireless Personal Area Networks (TSCH amendments included in later revisions).
-[2] IEC 62591, Industrial communication networks — WirelessHART.
-[3] T. Watteyne et al., Using IEEE 802.15.4e TSCH in the IoT, IEEE ComST, 2015.
-[4] D. Dujovne et al., 6TiSCH: Deterministic IP-enabled Industrial Internet of Things, IEEE Comm. Mag., 2014.
-[5] S. Petersen and S. Carlsen, WirelessHART versus ISA100.11a, IEEE Ind. Electron. Mag., 2011.
-[6] IETF 6TiSCH architecture and scheduling function RFCs (e.g. RFC 8480 family and successors).
-[7] ISA-100.11a / IEC 62734 industrial wireless documentation (contrast).
-[8] IEEE 802.15.4 MAC energy measurement studies in TSCH vs CSMA (treat numbers as study-specific).
-[9] Crystal oscillator ppm and guard-time dimensioning notes for slotted MAC.
-[10] Industrial wireless coexistence with Wi-Fi — channel blacklisting practices.
-[11] Graph routing reliability analysis in WirelessHART deployments (vendor/case studies).
+1. IEEE Std 802.15.4-2020, *IEEE Standard for Low-Rate Wireless Networks (TSCH Mode)*, IEEE, July 2020.
+2. Pascal Thubert (Ed.), *An Architecture for IPv6 over the Time-Slotted Channel Hopping Mode of IEEE 802.15.4 (6TiSCH)*, IETF RFC 9030, May 2021.
+3. Tengfei Chang, Mališa Vučinić, Xavier Vilajosana, Simon Duquennoy, and Diego Dujovne, *6TiSCH Minimal Scheduling Function (MSF)*, IETF RFC 9033, May 2021.
+4. IEC 62591:2016, *Industrial Networks — Wireless Communication Network and Communication Profiles — WirelessHART*, International Electrotechnical Commission, 2016.
+5. Thomas Watteyne, Ankur Mehta, and Kris Pister, "Reliability Through Frequency Diversity: Why Channel Hopping Makes Sense," in *Proc. ACM PE-WASUN*, Oct. 2009, pp. 116–123.

@@ -73,9 +73,6 @@ def extract_meta(path: Path, text: str) -> dict[str, Any]:
         "reading_time": reading_time,
         "prerequisites": "UNKNOWN",
         "tags": [],
-        "source_status": "UNVERIFIED",
-        "review_status": "UNREVIEWED",
-        "last_reviewed": "UNKNOWN",
     }
 
 

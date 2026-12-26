@@ -18,214 +18,87 @@ tags:
 - 格密码
 - 混合TLS
 - 嵌入式安全
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 后量子密码学在 IoT 中的迁移
 
-> **难度**：🟡 中级 | **领域**：密码学、嵌入式安全 | **阅读时间**：约 22 分钟
+服役于智能电网、车路协同与关键工业基础设施中的物联网终端，现场生命周期往往长达 **10–20 年**。这使它们正中量子计算威胁的靶心：
+1. **“先截获存储、待量子成熟后破译”（Harvest Now, Decrypt Later, HNDL）**：今天在无线空口或公网链路上采用 ECDHE-P256 / RSA-2048 协商保护的长期敏感遥测流，攻击者只需录盘保存，一旦容错密码学相关量子计算机（CRQC）落地运行 **Shor 算法**[8]，即可在多项式时间内解出离散对数与大整数分解，倒推还原全部历史会话密钥；
+2. **不可变硬件信任根的远期验签死穴**：今天烧死在芯片 Boot ROM 与 eFuse 里的固件安全启动验签算法若只支持经典 ECDSA-P256，十年后即便软件想发安全补丁，攻击者也能利用量子算力伪造合法的厂商固件数字签名接管设备！
 
-## 日常类比
+与此同时，对称密码与哈希函数在 **Grover 量子搜索算法**下仅承受平方根级加速（密钥穷举复杂度从 $2^k$ 降至 $2^{k/2}$）。因此物联网密码学面向 2030+ 的现代迁移由两条高度互补的 NIST 标准路线共同构成：**控制面公钥基础设施全面迁移至 NIST FIPS 203/204/205 后量子密码（PQC）[1][2][11]；受限数据面对称认证加密采用 128/256-bit 强度或 NIST SP 800-232 轻量密码标准 ASCON[12]**。
 
-想象你家门锁是一把需要特定形状钥匙才能打开的机械锁。现在有人发明了“万能钥匙制造机”（大规模量子计算机）：给足时间，它能试出许多传统锁的钥匙形状。你需要换一种全新原理的锁——比如同时满足多个条件才能开启的组合锁，万能钥匙机也难以在合理时间内破解。
+## 一、对称/轻量密码（ASCON）与非对称公钥（ML-KEM / ML-DSA）的量子边界对比
 
-后量子密码学（Post-Quantum Cryptography, PQC）就是这把“新锁”。它不依赖大数分解、椭圆曲线离散对数等经典难题，而基于量子计算机目前也难以高效求解的数学结构（如格上的最短向量问题）。对物联网（Internet of Things, IoT）设备来说，挑战在于：新锁不能太重（内存）、不能太慢（周期），否则传感器节点根本“装不上”。
+### 1. 受限数据面：为什么 Grover 算法不会打垮对称加密，以及 ASCON 的极小状态账本
+在 Grover 算法下，AES-256 仍保留 $128\text{-bit}$ 量子安全强度；即便是 AES-128 或 **NIST 2025 年正式发布的轻量级密码标准 SP 800-232（ASCON 系列）**[12]，由于 Grover 算法需要极深的串行量子门电路深度（难以并行化），在现实物理量子门错误率约束下依然具有极高的实际抗性（对超长周期绝密存档可启用 `ASCON-80pq` 升级 $160\text{-bit}$ 密钥或 AES-256）。
 
-## 1. 量子计算对现有密码体系的威胁
+对比无硬件 AES 引擎的超低成本 MCU / RFID 传感器节点上 **ASCON-AEAD128** 的资源账本：
+- **仅 $320\text{-bit}$（$40\text{ Bytes} = 5 \times 64\text{-bit}$ 寄存器）的海绵置换内部状态（Sponge State）**！无需像软件 AES 那样在 RAM/Flash 中存放易招致缓存时序侧信道的 $256\text{ B}$ S-Box 查找表，全部非线性层仅由 5-bit 布尔位切片（Bitsliced）与循环移位构成，天然易于实现常量时间与一阶布尔掩码抗功耗分析；
+- 在 32 位 Cortex-M4 / RISC-V 微控制器上，整套**带关联数据的认证加密（AEAD）+ 哈希（ASCON-Hash256）代码体积不足 $2\text{ KB}$ Flash，栈内存仅需百余字节，处理吞吐约 $12\text{--}25\text{ cycles/Byte}$**——数据面加密从来不是受限设备的瓶颈，**真正的硬骨头全在非对称密钥交换与证书签名上**！
 
-### 1.1 Shor 算法的破坏力
+### 2. 控制面公钥层：NIST 三项首批后量子标准与 Module-LWE 机理
+2024 年 8 月 NIST 正式颁布 FIPS 203、FIPS 204 与 FIPS 205 三项后量子公钥标准[1][2][11]。其中主力方案 **ML-KEM（原 CRYSTALS-Kyber）** 与 **ML-DSA（原 CRYSTALS-Dilithium）** 均建立在分圆多项式环 $\mathcal{R}_q = \mathbb{Z}_q[X]/(X^{256} + 1)$（ML-KEM 取素数模 $q = 3329$，ML-DSA 取 $q = 8380417$）上的 **模块格带误差学习困难问题（Module-LWE / Module-SIS）**[5][6]：
 
-1994 年 Peter Shor 提出的量子算法能在多项式时间内分解大整数并求解离散对数。公开文献与标准讨论中的常见结论可概括为：
+$$\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} \pmod{q}$$
 
-| 算法 | 经典安全性（量级） | 量子攻击后（常见表述） |
-|------|-------------------|----------------------|
-| RSA-2048 | 约 112 bit | 可被彻底破解 |
-| ECC P-256 | 约 128 bit | 可被彻底破解 |
-| AES-128 | 约 128 bit | Grover 下约减半 |
-| AES-256 | 约 256 bit | Grover 下约减半 |
+给定公开随机多项式矩阵 $\mathbf{A} \in \mathcal{R}_q^{k \times k}$ 与掺入小系数误差多项式 $\mathbf{e}$ 后的向量 $\mathbf{b}$，无论经典计算机还是已知量子算法，在高维格（维数 $256k$，如 $k=3$ 即 $768$ 维）中还原秘密小多项式向量 $\mathbf{s}$ 的最优格基约减复杂度均呈指数级爆炸。同时由于多项式乘法可通过**数论变换（Number Theoretic Transform, NTT）**在 $\mathcal{O}(n \log n)$ 整数模算术内完成，其纯 CPU 计算速度在嵌入式芯片上反而出人意料地快！
 
-对称密码受 Grover 算法影响相对可控（安全性量级减半），非对称公钥体系则面临结构性失效。[1][8]
+## 二、硬核资源对账：Cortex-M4 周期栈内存 vs 受限无线 MTU 分片灾难
 
-### 1.2 “先存后破”攻击
+根据嵌入式后量子权威基准 **pqm4**（在 ARM Cortex-M4 STM32F4，$168\text{ MHz}$ 无专用格密码硬件下的实测数据[3]）与 FIPS 正式规格，将后量子算法与经典椭圆曲线 ECC P-256 / Ed25519 拉出完整对比账单：
 
-即使大规模密码学相关量子计算机尚未出现，攻击者仍可现在截获密文，待量子能力成熟后再解密。IoT 设备生命周期常达十余年量级，今天部署的链路在退役前可能面临历史流量泄露风险。
+| 算法与 NIST 标准参数集 | 等价安全级 | 公钥尺寸 | 密文 / 签名尺寸 | Cortex-M4 运算周期量级 (`pqm4` 均值) | 峰值栈 RAM 量级 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **ECDH P-256**（经典基线） | 经典 128-bit (量子 0) | **$64\text{ B}$** | **$64\text{ B}$** (共享点) | KeyGen/Shared $\sim 1{,}400\text{k--}2{,}800\text{k}$ | $\sim 1.5\text{--}3\text{ KB}$ |
+| **ML-KEM-512** (FIPS 203, $k=2$) | NIST Level 1 (AES-128) | $800\text{ B}$ | $768\text{ B}$ | Encaps $\sim \mathbf{550\text{k}}$ / Decaps $\sim \mathbf{680\text{k}}$ | $\sim 3\text{--}7\text{ KB}$ (流式优化后) |
+| **ML-KEM-768** (FIPS 203, $k=3$) | NIST Level 3 (AES-192) | $1{,}184\text{ B}$ | $1{,}088\text{ B}$ | Encaps $\sim \mathbf{900\text{k}}$ / Decaps $\sim \mathbf{1{,}100\text{k}}$ | $\sim 4\text{--}10\text{ KB}$ |
+| **ECDSA P-256 / Ed25519**（经典） | 经典 128-bit (量子 0) | **$32\text{--}64\text{ B}$** | **$64\text{ B}$** | Verify $\sim 1{,}500\text{k--}3{,}000\text{k}$ | $\sim 2\text{--}4\text{ KB}$ |
+| **ML-DSA-44** (FIPS 204, 原 Dilithium2) | NIST Level 2 | $1{,}312\text{ B}$ | **$2{,}420\text{ B}$** | Sign $\sim 4{,}100\text{k}$ / Verify $\sim \mathbf{1{,}400\text{k}}$ | Sign $\sim 35\text{--}52\text{ KB}$ / Verify $\sim \mathbf{10\text{ KB}}$ |
+| **ML-DSA-65** (FIPS 204, 原 Dilithium3) | NIST Level 3 | $1{,}952\text{ B}$ | **$3{,}309\text{ B}$** | Sign $\sim 6{,}800\text{k}$ / Verify $\sim \mathbf{2{,}300\text{k}}$ | Sign $\sim 55\text{--}80\text{ KB}$ / Verify $\sim \mathbf{12\text{ KB}}$ |
+| **SLH-DSA-SHA2-128s** (FIPS 205) | NIST Level 1 (纯哈希) | **$32\text{ B}$** | **$7{,}856\text{ B}$** | Sign $\sim >4\times 10^8$ (秒级!) / Verify $\sim \mathbf{4{,}500\text{k}}$ | Verify 仅需 **$\sim 2\text{ KB}$**! |
 
-### 1.3 时间线评估
+从上表直接读出颠覆直觉的三条嵌入式工程真相：
 
-Global Risk Institute 等机构的专家调查给出过阶段性概率区间（不同年份报告数字会变）。[8] 对工程决策更有用的是：**迁移窗口由设备寿命与“先存后破”共同决定**，而不是赌某一精确年份。
+1. **CPU 周期根本不是瓶颈，格密码在 MCU 上比软件 ECC 更快**：在 $100\text{ MHz}$ Cortex-M4 上，一次 `ML-KEM-512` 封装仅需 $5.5\text{ ms}$，甚至比软件跑一次 `ECDH P-256`（约 $15\text{--}28\text{ ms}$）快两到四倍！
+2. **RAM 栈峰值存在“签名重、验签轻”的不对称断层**：`ML-DSA` 在设备端做**签名（Sign）**需要缓存大型多项式矩阵耗费 $35\text{--}80\text{ KB}$ 栈空间（会直接压垮只有 $64\text{ KB}$ 总 RAM 的 Class 1 MCU），但只做**验签（Verify）**或采用无状态哈希签名 **SLH-DSA（公钥仅 $32\text{ B}$，安全假设仅依赖 SHA-256 抗碰撞）** 做低频 Bootloader 固件验签时，流式实现栈峰值可压进 **$2\text{--}10\text{ KB}$**！
+3. **真正的物理死穴是无线空口分片爆炸（MTU Fragmentation）**！
 
-## 2. NIST 后量子密码标准
+### 手算算例：IEEE 802.15.4（$127\text{ B}$ 帧上限）与 LoRaWAN 上的握手分片死线
+算清为什么不能照搬桌面互联网的“双证书链 PQC-TLS 1.3”直接往低功耗无线传感器网里塞：
+- 在传统 **X25519 + Ed25519** 下，一次双向认证握手包含：客户端临时公钥（$32\text{ B}$）$+$ 服务端临时公钥（$32\text{ B}$）$+$ 两级精简证书公钥与两个签名（约 $3 \times 64 + 2 \times 32 = 256\text{ B}$），核心密码学载荷仅约 **$320\text{ Bytes}$**；
+- 切换为纯后量子 **ML-KEM-512 + 两级 ML-DSA-44 证书链**后，单次握手在空口必须传输：客户端 KEM 公钥（$800\text{ B}$）$+$ 服务端 KEM 密文（$768\text{ B}$）$+$ 中间 CA 与服务端两把公钥（$2 \times 1312 = 2624\text{ B}$）$+$ 证书签名与握手 `CertificateVerify` 签名（$2 \times 2420 = 4840\text{ B}$）——仅裸密码字段就暴涨至 **$9{,}032\text{ Bytes}$（膨胀 $28.2$ 倍）**！
+- 放到 **IEEE 802.15.4 / Thread / 6LoWPAN 无线网**（物理帧 $127\text{ B}$，扣除 MAC 头、AES-CCM* 链路安全头与 6LoWPAN 分片头后，每帧净载荷仅约 **$80\text{ B}$**）：
+  - 经典握手仅需 $\lceil 320 / 80 \rceil = \mathbf{4\text{ 个物理帧}}$；
+  - 后量子双证书握手需要切碎为 $\lceil 9032 / 80 \rceil = \mathbf{113\text{ 个 6LoWPAN 分片帧}}$！
+  - 在多跳工厂车间若单帧空口碰撞误帧率仅为温和的 $p = 2\%$，无中间逐片重传机制下 $113$ 个分片一次性完整送达的概率为 $(1 - 0.02)^{113} \approx \mathbf{10.2\%}$（近九成握手都会失败重传，引发灾难性信道雪崩）；而在 **LoRaWAN SF12**（最大单包有效载荷仅 $51\text{ B}$，$1\%$ 免许可占空比限制）上，发完 $9\text{ KB}$ 甚至需要连续排队数小时，彻底不可行！
 
-### 2.1 标准化历程
+## 三、受限物联网的分层后量子迁移工程架构
 
-美国国家标准与技术研究院（National Institute of Standards and Technology, NIST）自 2016 年启动 PQC 标准化，2024 年 8 月发布首批标准：[1][2]
+针对上述算存与带宽约束，物联网后量子迁移绝不能“一刀切”，而须按链路与场景拆解为四条落地准则：
 
-| 标准编号 | 算法名称 | 用途 | 基础数学问题 |
-|---------|---------|------|-------------|
-| FIPS 203 | ML-KEM（CRYSTALS-Kyber） | 密钥封装 | Module-LWE |
-| FIPS 204 | ML-DSA（CRYSTALS-Dilithium） | 数字签名 | Module-LWE/SIS |
-| FIPS 205 | SLH-DSA（SPHINCS+） | 数字签名 | 哈希函数 |
+1. **固件安全启动与 OTA 立即先行（LMS/XMSS 或 ML-DSA / SLH-DSA 双签）**：
+   今天出厂、预计服役超 10 年的芯片，**Boot ROM 必须立刻内置抗量子验签能力**！除无状态 SLH-DSA / ML-DSA 外，固件签名由厂商离线 HSM 统一管理状态，非常适合采用 **NIST SP 800-208 有状态哈希签名（LMS / HSS, RFC 8554）**：公钥仅 $56\text{ B}$、签名约 $1.6\text{--}2.5\text{ KB}$、MCU 验签极快且 RAM 占用不足 $2\text{ KB}$，在固件头同时附带 `ECDSA-P256 + LMS/ML-DSA` **混合双签名（Hybrid Dual-Signature）**，任何一方未被攻破即可守住信任根。
+2. **边缘网关至云端启用混合密钥交换（`X25519MLKEM768`）**：
+   以太网 / Wi-Fi / 5G 接入的边缘网关带宽充裕，为防范年轻格密码潜在的经典数学分析缺陷，采用 IETF TLS 1.3 混合密钥交换[4][9]：将经典 ECDH 共享秘密与 ML-KEM 共享秘密一并送入 HKDF 提取会话密钥 $\text{SS} = \text{HKDF}(\text{SS}_{\text{X25519}} \;\|\; \text{SS}_{\text{ML-KEM-768}})$，确保安全性严格不低于两者中的较强者。
+3. **窄带受限终端砍掉在线大证书链（KEMTLS-PDK / PSK + ASCON）**：
+   在 802.15.4 / BLE / LPWAN 终端上，严禁在线传输 $4\text{--}8\text{ KB}$ 的 ML-DSA X.509 证书链！工程替代方案有二：① **出厂预分发公钥（Pre-Distributed Keys, KEMTLS-PDK）或树状哈希指纹**：终端预置网关 ML-KEM 公钥，通过单次 KEM 隐式认证（彻底砍掉数 KB 的 `ML-DSA` 签名传输，总握手压回 $\sim 1.6\text{ KB}$）[10]；② 针对极窄带 LoRa/NB-IoT 传感器，出厂或近场 NFC 注入 $256\text{-bit}$ 高熵对称根密钥，在线仅运行抗 Grover 的对称密钥派生与 **ASCON-AEAD128 / AES-256-GCM**。
 
-### 2.2 CRYSTALS-Kyber（ML-KEM）
+## 四、实施失效边界与侧信道陷阱
 
-Kyber 是基于格的密钥封装机制（Key Encapsulation Mechanism, KEM），用于替代椭圆曲线 Diffie–Hellman（Elliptic Curve Diffie–Hellman, ECDH）类密钥交换。[5]
-
-```python
-# 概念演示：Kyber KEM 流程（liboqs Python 绑定）
-import oqs
-
-kem = oqs.KeyEncapsulation("Kyber768")
-public_key = kem.generate_keypair()
-ciphertext, shared_secret_client = kem.encap_secret(public_key)
-shared_secret_server = kem.decap_secret(ciphertext)
-assert shared_secret_client == shared_secret_server
-```
-
-规范中的参数集量级（以公开规格为准，实现可能有填充差异）：[5]
-
-| 参数集 | 安全级别（约） | 公钥 | 密文 | 共享密钥 |
-|--------|---------------|------|------|---------|
-| Kyber-512 | AES-128 等价 | ~800 B | ~768 B | 32 B |
-| Kyber-768 | AES-192 等价 | ~1,184 B | ~1,088 B | 32 B |
-| Kyber-1024 | AES-256 等价 | ~1,568 B | ~1,568 B | 32 B |
-
-### 2.3 CRYSTALS-Dilithium（ML-DSA）
-
-Dilithium 用于数字签名，替代 ECDSA/EdDSA。[6] 嵌入式上的毫秒级耗时高度依赖主频、实现与编译选项；下表仅作量级对照，应以本板实测为准。[3]
-
-| 参数集 | 安全级别（约） | 公钥 | 签名大小 | Cortex-M4 量级（公开基准） |
-|--------|---------------|------|---------|---------------------------|
-| Dilithium2 | 128 bit | ~1.3 KB | ~2.4 KB | 毫秒级 |
-| Dilithium3 | 192 bit | ~2.0 KB | ~3.3 KB | 数毫秒 |
-| Dilithium5 | 256 bit | ~2.6 KB | ~4.6 KB | 数毫秒 |
-
-### 2.4 SPHINCS+（SLH-DSA）
-
-SPHINCS+ 是基于哈希的签名方案，数学假设更少，但签名尺寸可达数 KB 至数十 KB 量级，签名更慢。[7] 适合不频繁、对带宽不敏感的固件签名验证。
-
-## 3. 格密码学基础
-
-### 3.1 什么是格
-
-格是 n 维空间中由基向量整数线性组合生成的离散点集。二维直觉：网格纸上的交叉点。
-
-### 3.2 核心困难问题
-
-**最短向量问题（Shortest Vector Problem, SVP）**：给定格基，找最短非零格向量；高维下已知最优算法呈指数级代价。
-
-**带误差学习（Learning With Errors, LWE）**：给定矩阵 A 与带噪声乘积 b = As + e，恢复秘密 s。噪声使问题从线性代数变为困难问题。
-
-### 3.3 Module-LWE
-
-Kyber 与 Dilithium 使用 Module-LWE：在多项式模块上运算，相对标准 LWE 更紧凑，相对 Ring-LWE 假设更灵活。[5][6]
-
-## 4. 受限设备上的实现挑战
-
-### 4.1 资源约束（量级）
-
-| 设备类别 | RAM（量级） | Flash（量级） | CPU（量级） | 代表芯片 |
-|---------|------------|--------------|------------|---------|
-| Class 0 | ~10 KB | ~100 KB | 十余 MHz | ATmega328P 类 |
-| Class 1 | ~50 KB | ~256 KB | 数十 MHz | nRF52832 类 |
-| Class 2 | ~256 KB | ~1 MB | 百 MHz 级 | STM32L4 类 |
-| Class 3 | ~512 KB | ~2 MB | 数百 MHz | ESP32-S3 类 |
-
-### 4.2 性能对照（ARM Cortex-M4）
-
-pqm4 等公开基准表明：Kyber 在周期数上常可快于同类 ECC 操作，但公钥/密文尺寸显著更大。[3][10] **具体倍数随实现与参数变化，部署前必须在目标 MCU 复测。**
-
-| 维度 | Kyber-768（量级） | ECC P-256（量级） | 工程含义 |
-|------|------------------|------------------|---------|
-| 计算 | 常更快 | 相对更慢 | CPU 未必是瓶颈 |
-| 公钥/密文 | KB 级 | 数十字节 | 带宽与 Flash 更痛 |
-| 栈峰值 | 数 KB 起 | 更小 | Class 0/1 需流式/裁剪 |
-
-### 4.3 内存优化
-
-流式数论变换（Number Theoretic Transform, NTT）、关闭未用算法、硬件真随机数（True Random Number Generator, TRNG）、DMA 搬移大数组，是嵌入式移植的常见手段。[3][4]
-
-## 5. 混合经典 + 后量子方案
-
-### 5.1 为什么需要混合
-
-PQC 算法相对年轻，可能存在未发现的经典攻击；混合方案保证“至少不低于经典方案”，并便于兼容现网。[4][9]
-
-### 5.2 混合 TLS 握手（概念）
-
-客户端与服务器同时协商 X25519 与 Kyber 份额，再用密钥派生函数（如 HKDF）拼接派生会话密钥。Cloudflare 等已有真实部署经验可参考。[9]
-
-### 5.3 IoT 混合策略
-
-| 场景 | 建议 | 理由 |
-|------|------|------|
-| 网关/高算力节点 | 混合 KEM + 经典回退 | 兼容与安全冗余 |
-| 带宽极紧（LoRa 等） | 预分发 + 少次在线交换 | 密文膨胀难承受 |
-| 固件签名 | Dilithium 或 SPHINCS+ | 验证频率低、可接受大签名 |
-| 极低 RAM | Kyber-512 + 流式 API | 先活下来再升档 |
-
-## 6. 迁移路线图与工具链
-
-### 6.1 分阶段策略（示意）
-
-| 阶段 | 行动 | 目标 |
-|------|------|------|
-| 评估 | 密码资产清查、威胁建模 | 摸清暴露面 |
-| 试点 | 混合方案、板级基准 | 验证可行性 |
-| 迁移 | 逐步替换纯经典 | 降低“先存后破”风险 |
-| 收尾 | 移除不安全回退 | 全面 PQ 就绪 |
-
-时间表应绑定产品寿命与合规窗口，不宜照搬单一行业白皮书年份。
-
-### 6.2 工具
-
-Open Quantum Safe（OQS）的 liboqs、pqm4（Cortex-M4）是常见起点。[3][4] 生产代码需审计侧信道与常量时间实现。
-
-## 7. 局限、挑战与可改进方向
-
-### 1. 密文与密钥膨胀挤压 LPWAN
-
-**局限**：Kyber 公钥/密文相对 ECC 增大一个数量级以上，LoRa/NB-IoT 等链路难以频繁在线 KEM。[5][10]
-**改进**：会话密钥预分发与轮换；网关终结 TLS、终端只跑对称；压缩握手与证书裁剪。
-
-### 2. 栈与 Flash 吃掉 Class 0/1 余量
-
-**局限**：Dilithium 签名栈可达十余 KB 量级，与业务共存困难。[3][6]
-**改进**：签名下沉到安全元件或网关；设备侧只做验证；选用更小参数集并做流式 NTT。
-
-### 3. 实现侧信道与常量时间缺口
-
-**局限**：规范安全 ≠ 芯片上安全；NTT、拒绝采样等步骤易泄漏。[3][10]
-**改进**：采用经审计的 pqm4/厂商 IP；强制掩码与时序测试；把 TRNG 质量纳入量产测试。
-
-### 4. 混合部署增加状态机复杂度
-
-**局限**：双算法协商、回退与证书体积上升，易引入配置错误。[9]
-**改进**：明确“仅混合 / 仅 PQ”策略矩阵；CI 中做互操作矩阵测试；监控回退比例。
-
-### 5. 标准与库版本漂移
-
-**局限**：Kyber→ML-KEM 命名与参数迁移期，库标识不一致会导致互操作失败。[1][5]
-**改进**：锁定 FIPS 编号与测试向量；SBOM 记录算法 OID；OTA 支持算法能力位协商。
-
-## 8. 实践建议（简）
-
-1. 先清点：哪些链路怕“先存后破”，哪些只需短期机密性。
-2. 网关先混合上线，终端按 RAM/带宽分级。
-3. 固件签名可优先 PQ；高频会话密钥交换要算字节账。
-4. 一切性能数字以目标板 + 目标库复测为准。
+1. **格密码拒绝采样与 NTT 的新型物理侧信道**：不要以为换上后量子算法就自带物理防弹衣！`ML-KEM` 解封装中的藤崎-冈本变换（Fujisaki-Okamoto Transform）重加密密文比对，以及 `ML-DSA` 签名循环中的系数边界拒绝采样与有条件模约减，曾多次在 `pqm4` 早期非掩码版本上被单条电磁/功耗轨迹攻破恢复出私钥[3]。在物理暴露的终端上运行 PQC 私钥操作（解封装或签名）时，必须采用掩码化（Masked）且全路径常量时间的加固库，并确保片上硬件 TRNG 提供足熵随机源。
+2. **标准草案与正式 FIPS 203/204 的二进制不兼容暗坑**：NIST 在 2024 年发布正式版 `FIPS 203 (ML-KEM)` 时，相比早期 Round 3 `CRYSTALS-Kyber` 修改了封装哈希绑定逻辑（移除了预哈希步骤并更新了域分离 OID），两者**密文与共享密钥互不兼容**！跨端云部署必须用 NIST 官方 ACVP 标准测试向量严格锁死正式 FIPS 版本，并在固件中保留密码敏捷性（Crypto-Agility）升级槽位。
 
 ## 参考文献
 
-[1] NIST, "FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard," Aug. 2024.
-[2] NIST, "FIPS 204: Module-Lattice-Based Digital Signature Standard," Aug. 2024.
-[3] M. Kannwischer et al., "pqm4: Testing and Benchmarking NIST PQC on ARM Cortex-M4," IACR ePrint, 2024.
-[4] D. Stebila and M. Mosca, "Post-Quantum Key Exchange for the Internet and the Open Quantum Safe Project," SAC, 2016.
-[5] P. Schwabe et al., "CRYSTALS-Kyber: Algorithm Specifications and Supporting Documentation," v3.02, 2024.
-[6] R. Avanzi et al., "CRYSTALS-Dilithium: Algorithm Specifications," v3.1, 2024.
-[7] A. Hülsing et al., "SPHINCS+: Submission to the NIST PQC Standardization," Round 3, 2022.
-[8] Global Risk Institute, "Quantum Threat Timeline Report," 2024.
-[9] Cloudflare, "Post-Quantum Cryptography in TLS: Real-World Deployment," Blog, 2024.
-[10] T. Müller et al., "Post-Quantum Cryptography for Embedded Systems: A Performance Study," IEEE Internet of Things Journal, 2024.
-[11] NIST, "FIPS 205: Stateless Hash-Based Digital Signature Standard," Aug. 2024.
-[12] IETF, "Hybrid key exchange in TLS 1.3" (draft work), ongoing.
+[1] NIST, *Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)*, Federal Information Processing Standards Publication (FIPS) 203, Aug. 2024.
+[2] NIST, *Module-Lattice-Based Digital Signature Standard (ML-DSA)*, Federal Information Processing Standards Publication (FIPS) 204, Aug. 2024.
+[3] M. J. Kannwischer, J. Rijneveld, P. Schwabe, and K. Stoffelen, "pqm4: Testing and Benchmarking NIST PQC on ARM Cortex-M4," IACR Cryptology ePrint Archive, Paper 2019/844 (Benchmark Suite Continuous Release), 2024.
+[4] D. Stebila, S. Fluhrer, and S. Gueron, "Hybrid Key Exchange in TLS 1.3," IETF Internet-Draft `draft-ietf-tls-hybrid-design-11`, Oct. 2024.
+[5] J. Bos et al., "CRYSTALS -- Kyber: A CCA-Secure Module-Lattice-Based KEM," Proc. IEEE European Symp. Security and Privacy (EuroS&P), 2018, pp. 353–367.
+[6] L. Ducas et al., "CRYSTALS-Dilithium: A Lattice-Based Digital Signature Scheme," IACR Trans. Cryptographic Hardware and Embedded Systems (TCHES), vol. 2018, no. 1, pp. 238–268, 2018.
+[7] D. J. Bernstein et al., "The SPHINCS+ Signature Framework," Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS), 2019, pp. 2129–2146.
+[8] P. W. Shor, "Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer," SIAM J. Computing, vol. 26, no. 5, pp. 1484–1509, Oct. 1997.
+[9] P. Schwabe, D. Stebila, and T. Wiggers, "Post-Quantum TLS Without Handshake Signatures (KEMTLS)," Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS), 2020, pp. 1461–1480.
+[10] R. Gonzalez and T. Wiggers, "KEMTLS vs. Post-Quantum TLS: Performance on Embedded Systems," Proc. Int. Conf. Security, Privacy, and Applied Cryptography Engineering (SPACE), LNCS 13783, 2022, pp. 99–117.
+[11] NIST, *Stateless Hash-Based Digital Signature Standard (SLH-DSA)*, Federal Information Processing Standards Publication (FIPS) 205, Aug. 2024.
+[12] M. S. Turan, K. McKay, D. Chang, J. Kelsey, and L. Bassham, *Ascon-Based Lightweight Cryptography Standards for Constrained Devices: Authenticated Encryption, Hash, and Extendable Output Functions*, NIST Special Publication 800-232, Aug. 2025.

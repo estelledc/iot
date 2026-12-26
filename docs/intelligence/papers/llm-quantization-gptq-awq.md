@@ -5,155 +5,156 @@ title: 大模型推理量化：GPTQ 与 AWQ
 layer: 5
 content_type: technical_analysis
 difficulty: intermediate
-reading_time: 24
+reading_time: 26
 prerequisites:
   - model-compression-edge
   - neural-network-quantization-int8
 tags:
-- GPTQ
-- AWQ
-- LLM量化
-- PTQ
-- INT4
-- GGUF
-- QLoRA
-- 边缘推理
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
+  - GPTQ
+  - AWQ
+  - LLM量化
+  - PTQ
+  - INT4
+  - GGUF
+  - QLoRA
+  - 边缘推理
 ---
 # 大模型推理量化：GPTQ 与 AWQ
 
-> **难度**：🟡 中级 | **领域**：模型压缩、大语言模型、边缘推理 | **关键词**：GPTQ, AWQ, PTQ, INT4 | **阅读时间**：约 24 分钟
+## 1. 为什么 4-bit 权重量化是端侧与边缘跑通大模型的硬门槛？
 
-## 日常类比
+在边缘设备上部署大语言模型（LLM），第一道死线不是浮点算力（TOPS），而是**物理内存容量**与**内存带宽**。
 
-整面墙精装书（FP16 权重）要搬进只有四分之一书架的公寓（边缘内存）。GPTQ 像逐本压缩并微调邻书位置补偿信息损失；AWQ 先看你常翻哪 1% 的书（激活显著通道），对其加保护再大胆压其余——空间省了，阅读体验往往仍可用[1][2]。
+以单请求（Batch Size = 1）推理 7B 与 13B 参数模型为例：首先，模型权重必须完整常驻内存（否则一旦发生闪存/磁盘 Swap，吞吐会暴跌两个数量级至 $<0.2\text{ tokens/s}$）；其次，自回归解码每吐出 1 个 token，都要把全部权重从 DRAM 读进芯片计算核一次。不同位宽下的纯权重体积与带宽上限对比如下：
 
-## 摘要
+| 权重精度 | 每参数字节（含分组元数据前 → 后） | 7B 模型权重体积 | 13B 模型权重体积 | Jetson Orin Nano（8GB 内存，$68\text{ GB/s}$ 带宽）可行性与理论解码上限 |
+| --- | --- | ---: | ---: | --- |
+| **FP16** | $2.00\text{ B}$ | $14.0\text{ GB}$ | $26.0\text{ GB}$ | **不可行**（直接超出 8 GB 物理内存 OOM） |
+| **INT8** | $1.00\text{ B}$ | $7.0\text{ GB}$ | $13.0\text{ GB}$ | **极度受限**（OS + CUDA 上下文 + KV Cache 后 7B 也会 OOM） |
+| **INT4（g128）** | $0.50\text{ B} \to \mathbf{0.531\text{ B}}$ | **$3.72\text{ GB}$** | $6.91\text{ GB}$ | **7B 主流甜点区**（留出 $>4\text{ GB}$ 给系统与 KV Cache；单步读权重约 $54.7\text{ ms}$，上限 $\approx 18.3\text{ tok/s}$） |
+| **INT3（g128）** | $0.375\text{ B} \to \mathbf{0.406\text{ B}}$ | **$2.84\text{ GB}$** | **$5.28\text{ GB}$** | **13B 极限单机可塞入**，但朴素四舍五入（RTN）精度会严重崩塌 |
 
-对比训练后量化（Post-Training Quantization, PTQ）路线下的 GPTQ 与 AWQ，并对照 GGUF、bitsandbytes、SmoothQuant 等。困惑度（Perplexity, PPL）、耗时与 tokens/s 来自公开论文或社区报告量级，换模型/换板会变，部署须实测。
+> **分组量化元数据账本怎么算？** 工程上默认采用 `group_size = 128`（每 128 个连续输入通道共享 1 个 FP16 缩放因子 $\Delta$ 和 1 个 INT4/FP16 零点）。以每组附加 $2\text{ B}$ 缩放 + $2\text{ B}$ 零点计，平均每个参数分摊 $4\text{ B} / 128 = 0.03125\text{ B}$（即 $0.25\text{ bit}$），因此 INT4-g128 真实等效位宽为 **$4.25\text{ bit}$（$0.53125\text{ B}$/参数）**。
 
-## 1 量化基础
+由于对数十亿参数模型做全量量化感知训练（QAT）动辄消耗数百 GPU 小时，边缘部署几乎全部依赖**仅用百余条无标签校准样本、在几分钟到十几分钟内完成的训练后量化（Post-Training Quantization, PTQ）**。当位宽压到 4-bit 及 3-bit 时，直接就近取整（Round-to-Nearest, RTN）会让困惑度（Perplexity）暴涨甚至乱码——**GPTQ**[1] 与 **AWQ**[2] 正是解决极低比特 PTQ 精度保持的两条核心技术路线。
 
-### 1.1 为何需要
+---
 
-| 精度 | 每参数 | 7B 量级 | 13B 量级 | 70B 量级 |
-|------|--------|---------|----------|----------|
-| FP32 | 4 B | ~28 GB | ~52 GB | ~280 GB |
-| FP16 | 2 B | ~14 GB | ~26 GB | ~140 GB |
-| INT8 | 1 B | ~7 GB | ~13 GB | ~70 GB |
-| INT4 | 0.5 B | ~3.5 GB | ~6.5 GB | ~35 GB |
+## 2. GPTQ：基于二阶海森逆信息的逐列重构误差补偿
 
-上表为参数存储粗算，不含 KV Cache 与运行时碎片。Jetson Orin Nano 等约 8 GB 统一内存跑 7B，通常至少需要约 4-bit 权重[3]。
+Elias Frantar 等人在 ICLR 2023 提出的 **GPTQ**[1] 源自经典最优脑量化（Optimal Brain Quantization, OBQ）。它不孤立地对每个权重取整，而是逐层求解使**量化前后层输出激活均方误差最小**的优化问题：
 
-### 1.2 PTQ vs QAT
+$$\min_{\widehat{W}} \| W X - \widehat{W} X \|_F^2$$
 
-| 特性 | PTQ | 量化感知训练（QAT） |
-|------|-----|---------------------|
-| 数据 | 少量校准集 | 完整训练集 |
-| 成本 | 分钟–小时级 | 天–周级 |
-| 精度 | 中–好 | 通常最佳 |
-| LLM 主流 | GPTQ, AWQ, SmoothQuant[1][2][4] | LLM-QAT 等，成本高 |
+其中 $W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ 为当前线性层的原始 FP16 权重，$X \in \mathbb{R}^{d_{\text{in}} \times N_{\text{cal}}}$ 为少量校准样本（通常 128 段 2048 长度序列）流经该层时的输入激活。目标函数关于任意一行权重的二阶海森矩阵（Hessian）恰好由输入协方差决定，且所有输出行共享同一个海森矩阵：
 
-## 2 GPTQ
+$$H = 2 X X^\top + \lambda I \in \mathbb{R}^{d_{\text{in}} \times d_{\text{in}}}$$
 
-目标近似 \(\min \|WX - Q(W)X\|_2^2\)：逐列量化并用 Hessian 信息补偿后续列误差（Optimal Brain Quantization 思路）[1]。实践要点：列排序、lazy batch 更新、分组量化（常见 group_size=128）。
+（其中阻尼项 $\lambda$ 取对角均值的 $1\%$，防止激活低秩导致求逆数值发散）。
 
-校准样本量论文常用约 128 条量级；7B 在 A100 上量化常为数分钟至十余分钟量级，视实现而定[1]。
+### GPTQ 误差补偿公式与分块提速机制
 
-## 3 AWQ
+当按固定列顺序把第 $q$ 个输入通道权重 $w_q$ 量化为 $\mathrm{quant}(w_q)$ 时，必然产生量化残差 $w_q - \mathrm{quant}(w_q)$。为了不让这个误差直接破坏输出 $WX$，GPTQ 利用尚未被量化的剩余自由列集合 $F$ 的逆海森矩阵 $H_F^{-1}$，最优地微调剩余所有未量化权重来抵消当前列的误差[1]：
 
-观察：少数与大激活对应的权重通道对输出影响大（论文称约 1% 量级显著通道）[2]。通过逐通道缩放放大重要权重再量化，反缩放后保护显著方向，且可用标准 GEMM，硬件友好。
+$$\boldsymbol{\delta}_F = -\frac{w_q - \mathrm{quant}(w_q)}{\left[H_F^{-1}\right]_{qq}} \cdot \left(H_F^{-1}\right)_{:, q}$$
 
-### GPTQ vs AWQ（公开报告量级）
+原本 OBQ 对每行都要按误差大小动态挑列，复杂度高达 $\mathcal{O}(d_{\text{out}} \cdot d_{\text{in}}^3)$，根本算不动大模型。GPTQ 做了三项关键工程改造将其提速数个数量级（7B 模型单卡约 10 分钟内完成）：
 
-| 特性 | GPTQ[1] | AWQ[2] |
-|------|---------|--------|
-| 策略 | Hessian 误差补偿 | 激活感知缩放 |
-| 校准 | ~128 样本 | ~128 样本 |
-| 7B 量化时间 | 常略长 | 常略短 |
-| LLaMA-7B 4-bit PPL | 论文约 5.85 量级 | 论文约 5.78 量级 |
-| 推理 | 依赖专用 kernel | 标准 GEMM 友好 |
-| 内存 | 需 Hessian 相关结构 | 主要需激活统计 |
+1. **统一列顺序**：证明对大模型而言，所有输出行按同一列顺序（固定顺序或按海森对角线降序 `act-order / desc_act`）量化，精度与贪心挑列几乎一致，$H^{-1}$ 只需对全层算一次；
+2. **Cholesky 分解预求逆**：用 Cholesky 分解一次性提取所有步所需的逆海森切片，消除大尺寸矩阵反复求逆带来的浮点累积崩溃；
+3. **惰性批更新（Lazy Batch-Updates）**：逐列量化在 GPU 上访存比极差；GPTQ 每 $B=128$ 列组合成一个块，块内只做局部更新，算完一整块后再用一次高吞吐矩阵乘把误差统一补偿到右侧剩余矩阵。
 
-PPL 数字绑定具体模型与评测集，换 Llama-2/3 或领域数据会漂移[1][2][5]。
+---
 
-## 4 其他方案
+## 3. AWQ：激活感知逐通道等价缩放（免重构、防过拟合）
 
-| 方法 | 位宽 | 框架 | 备注 |
-|------|------|------|------|
-| GGUF q4_k_m 等[6] | 混合约 4–5 bit | llama.cpp | CPU/Metal/CUDA 生态成熟 |
-| bitsandbytes NF4[3] | 4 | HF Transformers | 加载即用；双重量化可选 |
-| SmoothQuant[4] | 常 W8A8 | 研究/部分引擎 | 迁激活 outlier 到权重 |
-| OmniQuant 等[7] | 可变 | 研究 | 可学习量化参数 |
-| KV 量化（如 KIVI）[8] | KV 可至 2–4 bit | 研究/集成中 | 长上下文内存关键 |
+Ji Lin 等人在 MLSys 2024 提出的 **AWQ（Activation-aware Weight Quantization）**[2] 指出了 GPTQ 的两个隐患：① 用二阶重构强行拟合 128 条校准文本，在跨领域/多模态分布偏移时容易**过拟合校准集**；② `act-order` 重排通道会导致推理时随机内存访问，拖慢边缘端矩阵核。
 
-### WikiText 类 PPL 对照（示意，非排行榜）
+### 3.1 核心实验发现：决定量化死活的只有 0.1%–1% 激活显著通道
 
-| 方法 | 位宽 | PPL 量级 | 权重大小量级 |
-|------|------|----------|--------------|
-| FP16 | 16 | ~5.5 | ~14 GB |
-| GPTQ | 4 | ~5.8–5.9 | ~3.6 GB |
-| AWQ | 4 | ~5.7–5.8 | ~3.6 GB |
-| GGUF q4_k_m | ~4.5 | 常接近上列 | ~4 GB |
-| 3-bit 诸方法 | 3 | 常明显升高 | ~2.7–3 GB |
+LLM 激活张量中普遍存在少数幅度极大的离群特征通道（Outlier Channels）。AWQ 在 OPT-6.7B（INT3-g128，WikiText-2 困惑度越低越好）上做了一组一针见血的对照（Table 1）[2]：
 
-## 5 边缘部署要点
+- FP16 原模型 PPL 为 **$10.86$**，直接 RTN 量化暴涨至 **$23.54$**；
+- 若按**权重自身绝对值大小**挑选 $1\%$ 权重保留为 FP16，PPL 仍高达 **$22.37$**（与随机挑 $1\%$ 的 $24.23$ 几乎一样无效）；
+- 若按**输入激活通道的平均绝对幅度 $s_X$** 挑选最大的 $1\%$ 输入通道保留为 FP16，PPL 瞬间从 $23.54$ 暴跌回 **$11.39$**！
 
-### 5.1 内存预算
+然而在硬件里把 $1\%$ 通道留成 FP16、$99\%$ 存成 INT4（混合精度交错）会严重破坏 SIMD/Tensor Core 内存对齐。AWQ 提出：**无需保留 FP16，只需在量化前把显著通道权重乘以缩放因子 $s > 1$、同时把对应输入激活除以 $s$，就能把全部权重统一量化成规整的 INT4/INT3！**
 
-总内存 ≈ 权重量化大小 + KV Cache（常 FP16，除非另量化）+ 激活与碎片。7B、4-bit、ctx≈2048 时，权重约 3.5 GB 量级，KV 可达约 1 GB 量级，合计常需约 5 GB+ 余量——8 GB 设备可行但紧张[3][11]。
+### 3.2 为什么放大权重能降低误差？公式推导与手算算例
 
-### 5.2 位宽与任务
+设一组权重 $\mathbf{w}$ 采用 $N$-bit 对称量化，量化步长为 $\Delta = \frac{\max(|\mathbf{w}|)}{2^{N-1}}$，量化算子为 $Q(w) = \Delta \cdot \mathrm{Round}(w / \Delta)$。
 
-公开 scaling 观察：8→4 bit 对许多生成任务可接受；3 bit 及以下在数学/代码上退化更明显；混合精度（嵌入/lm_head 更高位）可改善均值位宽与质量折中[5][9]。
+- **未缩放前**，单个元素乘积 $w x$ 的量化误差为：
 
-### 5.3 QLoRA
+    $$\mathrm{Err}(Q(w)x) = \Delta \cdot \mathrm{RoundErr}\!\left(\frac{w}{\Delta}\right) \cdot x$$
 
-在 4-bit 基座上挂 LoRA 适配器微调，可训练参数远小于全量，消费级 GPU 常可完成[3]。边缘推理仍需合并或保留适配器加载路径。
+- **引入等价缩放 $w x = (w \cdot s)(x / s)$ 后**，设组最大绝对值变为 $\Delta'$，新误差为：
 
-## 6 实践建议
+    $$\mathrm{Err}\!\left(Q(w s)\frac{x}{s}\right) = \Delta' \cdot \mathrm{RoundErr}\!\left(\frac{w s}{\Delta'}\right) \cdot \frac{x}{s}$$
 
-- GPU 服务优先试 AWQ/vLLM 生态；CPU/多后端优先 GGUF[2][6]。
-- 校准数据尽量贴近下游分布。
-- 验收看下游任务，不只看 PPL。
-- 不同工具的“4-bit”不可互换；注意 chat template。
-- Jetson 上 llama.cpp CUDA 常需源码编译[6]。
+- 由于取整舍入误差 $\mathrm{RoundErr}(\cdot)$ 在 $[0, 0.5]$ 上近似均匀分布（均值 $\approx 0.25$，与缩放无关），且一组 128 个通道里仅放大约 1 个显著通道通常不会改变组最大值（即 $\Delta' \approx \Delta$），新旧误差之比为[2]：
 
-## 7 局限、挑战与可改进方向
+    $$\frac{\text{缩放后误差}}{\text{原始误差}} \approx \frac{\Delta'}{\Delta} \cdot \frac{1}{s} \approx \frac{1}{s} \quad (s > 1)$$
 
-### 1. 校准集与域偏移
+**最小手算算例（看懂为什么 $s$ 也不能无限放大）**：
+设某组步长 $\Delta = 0.4$，取整误差取期望 $0.25$，某显著通道输入激活 $x = 2.0$：
 
-**局限**：通用 C4/Wiki 校准在垂直术语、代码、多语言上可能次优。
-**改进**：用目标域无标签文本做校准；固定黄金集做回归。
+1. **不缩放（$s=1$）**：输出误差 $= 0.4 \times 0.25 \times 2.0 = \mathbf{0.20}$；
+2. **适度放大（$s=2$，组最大值未变 $\Delta' = 0.4$）**：输出误差 $= 0.4 \times 0.25 \times (2.0 / 2) = \mathbf{0.10}$，显著通道误差直接减半，且同组其余 127 个非显著通道误差完全不受损；
+3. **过度放大（如 $s=4$，显著权重被放大得超过了原组最大值，把步长顶到了 $\Delta' = 1.0$）**：不仅该显著通道误差反弹至 $1.0 \times 0.25 \times (2.0 / 4) = \mathbf{0.125}$，更致命的是**同组其余 127 个未缩放通道的量化步长全从 $0.4$ 恶化到了 $1.0$（误差放大 $2.5\times$）**！论文 Table 2 实测 OPT-6.7B 上 $s=2$ 时 PPL 为 $11.92$（仅 $8.2\%$ 的组 $\Delta$ 改变），而 $s=4$ 时 $21.2\%$ 的组 $\Delta$ 被顶大，PPL 反而恶化至 $12.36$[2]。
 
-### 2. Kernel 与可移植性
+### 3.3 单超参网格搜索与算子融合
 
-**局限**：GPTQ 速度强依赖 kernel；MCU/NPU 工具链支持参差。
-**改进**：优先选目标运行时原生格式（TRT-LLM、GGUF、厂商 INT4）；抽象“量化产物”与“运行时”接口[10]。
+为自动平衡显著与非显著通道，AWQ 统计校准集逐输入通道平均激活幅度 $\mathbf{s}_X \in \mathbb{R}^{d_{\text{in}}}$，将缩放向量参数化为单一指数 $\alpha \in [0, 1]$：
 
-### 3. 低于 4-bit 与激活量化
+$$\mathbf{s} = \mathbf{s}_X^{\alpha}, \qquad \alpha^* = \arg\min_{\alpha \in [0, 1]} \left\| Q\big(W \cdot \mathrm{diag}(\mathbf{s})\big)\big(\mathrm{diag}(\mathbf{s})^{-1} X\big) - W X \right\|_F^2$$
 
-**局限**：权重量化不等于激活/KV 也低比特；端到端 W4A4 仍难。
-**改进**：权重 4-bit + INT8 KV；关注 BiLLM 等极低比特研究但谨慎上生产[9]。
+无需反向传播，仅在 $[0, 1]$ 区间做 **20 个网格点**的前向搜索（加权重截断 Weight Clipping）即可定出每层最优 $\mathbf{s}$；推理时逆缩放 $\mathrm{diag}(\mathbf{s})^{-1}$ 直接离线融合进前一层 RMSNorm/LayerNorm 或激活算子的权重里，**推理阶段零额外乘法开销**。
 
-### 4. 评测单一
+---
 
-**局限**：只报 PPL 会掩盖指令遵循与安全退化。
-**改进**：任务套件 + 延迟/功耗/热节流联合验收。
+## 4. 横向对比与边缘端全套显存账本
+
+### 4.1 GPTQ vs AWQ vs SmoothQuant vs GGUF 核心对照
+
+| 方案 | 量化形态 | 核心机制 | 实测代表指标（原论文核对） | 边缘部署生态与硬件匹配 |
+| --- | --- | --- | --- | --- |
+| **GPTQ**[1] | W4A16 / W3A16（仅权重） | 逆海森矩阵逐列误差补偿 | Llama-2-7B INT3-g128 WikiText-2 PPL = **$6.43$**（重排 `GPTQ-R` 为 $6.42$）[2] | 校准分布不一致时 PPL 多退化 $+2.3\text{–}4.9$；适合目标域文本明确且有专用 CUDA 核场景 |
+| **AWQ**[2] | W4A16 / W3A16（仅权重） | 激活幅度 $s_X^\alpha$ 等价通道缩放 | Llama-2-7B INT3-g128 PPL = **$6.24$**；OpenFlamingo-9B INT4 CIDEr 仅降 $1.17$（GPTQ 降 $6.72$） | 泛化稳健（分布偏移仅 $+0.5\text{–}0.6$）；配套 **TinyChat** 在 **Jetson Orin** 上较 FP16 实测提速最高 **$3.5\times$** |
+| **SmoothQuant**[3] | **W8A8**（权重+激活同量化） | 用 $s_j = \max(\lvert X_j\rvert)^\alpha / \max(\lvert W_j\rvert)^{1-\alpha}$ 将激活尖峰迁移给权重 | 调用硬件原生 INT8 GEMM 指令，加速大 Batch 或长 Prompt Prefill | 适合边缘 NPU（如昇腾、RK3588、Hexagon）只支持整数乘加（W8A8）而无 W4A16 反量化核的场景 |
+| **GGUF (`q4_k_m`)**[4] | 4–6 bit 超级块混合量化 | K-quants 分层超级块，敏感投影层（`attn_v`/`ffn_down`）自动保留 5/6-bit | 体积较纯 INT4 略增约 $10\%$，PPL 极接近 FP16 | `llama.cpp` 原生格式，ARM Cortex-A NEON、Apple Metal 与嵌入式 Linux CPU/GPU 通用首选 |
+
+### 4.2 8 GB 边缘设备运行 Llama-2/3-7B 的精确内存预算表
+
+许多开发者看到“7B INT4 权重只有 3.7 GB”就以为能在 8 GB 开发板上跑 8K 长上下文，结果现场频繁崩溃。必须在上线前把四项内存全部加总（以 Llama-2-7B：$L=32$ 层，$H_{\text{kv}}=32$ 头，$d_h=128$，上下文长度 $N=2048$，Batch=1 为例）：
+
+1. **量化权重 + 分组缩放零点**：$7 \times 10^9 \times 0.53125\text{ B} \approx \mathbf{3.72\text{ GB}}$；
+2. **FP16 KV Cache 占用**（注意：仅权重量化不会缩小 KV Cache！）：
+
+    $$M_{\text{KV}} = 2 \times L \times H_{\text{kv}} \times d_h \times N \times 2\text{ B} = 2 \times 32 \times 32 \times 128 \times 2048 \times 2\text{ B} = \mathbf{1.07\text{ GB}}$$
+
+    （注：若换用采用 GQA 的 Llama-3-8B，$H_{\text{kv}}=8$，同长度 KV Cache 降为 $0.27\text{ GB}$；若上下文拉到 $N=8192$，Llama-2-7B 的 KV Cache 会膨胀到 $4.29\text{ GB}$ 直接爆仓！）
+3. **运行时计算缓冲区（Scratchpad / 激活工作区）与 CUDA/驱动上下文**：约 **$0.8\text{–}1.2\text{ GB}$**；
+4. **Linux OS 与采集/通信守护进程常驻内存**：约 **$1.0\text{–}1.5\text{ GB}$**。
+
+**合计**：$3.72 + 1.07 + 1.0 + 1.2 = \mathbf{6.99\text{ GB}}$——在 8 GB 统一内存边缘板上刚好贴近水位线！若要进一步扩长上下文或给视觉编码器腾空间，必须同时开启 **INT8 / 2-bit 非对称 KV Cache 量化（如 KIVI[5]）**。
+
+---
+
+## 5. 工程失效边界与选型红线
+
+1. **W4A16 在线反量化核缺失导致“省了内存反而变慢”**：通用硬件没有直接的 `INT4 × FP16` 硬件乘法器，必须把打包在 32-bit 整数里的 8 个 INT4 权重加载进寄存器后，用位运算在线解包反量化为 FP16 再乘激活（不写回 DRAM，如 TinyChat 在 ARM NEON 上用 3 条 SIMD 向量指令解开 32 个交错 4-bit 权重[2]）。如果直接套用未做反量化融合（Dequant-GEMV Fusion）的朴素框架，反量化写回内存会使推理比 FP16 还慢。
+2. **专用嵌入式 NPU 的硬件指令集错配**：多数面向摄像头的低功耗边缘 NPU（如瑞芯微 RKNPU、地平线 BPU、高通 Hexagon）硬件脉动阵列只原生加速 **W8A8** 或 **W4A8** 定点卷积/矩阵乘，不支持 FP16 激活。在这类芯片上应选 SmoothQuant / OmniQuant（W8A8 或 W4A8），而非 GPU 导向的 W4A16 GPTQ。
+3. **极低比特（$\le 3\text{-bit}$）下的指令遵循与数值推理退化**：即使 WikiText-2 PPL 只上升 $0.5$，3-bit 及以下模型在精确 JSON 格式化输出、多步算术与工业故障码精确匹配上的错误率仍显著高于 4-bit。边缘生产环境应以 **INT4-g128（或 GGUF `q4_k_m`）为底线**，词嵌入层（Embedding）与输出分类头（`lm_head`）保持 FP16/INT8 不压入 4-bit。
 
 ## 参考文献
 
-[1] E. Frantar et al., "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers," ICLR, 2023.
-[2] J. Lin et al., "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration," MLSys, 2024.
-[3] T. Dettmers et al., "QLoRA: Efficient Finetuning of Quantized Language Models," NeurIPS, 2023.
-[4] G. Xiao et al., "SmoothQuant," ICML, 2023.
-[5] T. Dettmers et al., "The case for 4-bit precision: k-bit Inference Scaling Laws," ICML, 2023.
-[6] G. Gerganov et al., "llama.cpp / GGUF," GitHub, 2023–2025.
-[7] W. Shao et al., "OmniQuant," ICLR, 2024.
-[8] Z. Liu et al., "KIVI: Asymmetric KV Cache Quantization," ICML, 2024.
-[9] W. Huang et al., "BiLLM," ACL, 2024.
-[10] NVIDIA, "TensorRT-LLM," 2024.
-[11] W. Kwon et al., "PagedAttention / vLLM," SOSP, 2023.
-[12] B. Jacob et al., "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference," CVPR, 2018.
+[1] E. Frantar, S. Ashkboos, T. Hoefler, and D. Alistarh, "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers," in *International Conference on Learning Representations (ICLR)*, 2023. arXiv:2210.17323.
+
+[2] J. Lin, J. Tang, H. Tang, S. Yang, W.-M. Chen, W.-C. Wang, G. Xiao, X. Dang, C. Gan, and S. Han, "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration," in *Proceedings of Machine Learning and Systems (MLSys)*, vol. 6, pp. 87–100, 2024. arXiv:2306.00978.
+
+[3] G. Xiao, J. Lin, M. Seznec, H. Wu, J. Demouth, and S. Han, "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models," in *Proceedings of the 40th International Conference on Machine Learning (ICML)*, PMLR vol. 202, pp. 38087–38099, 2023.
+
+[4] T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, "QLoRA: Efficient Finetuning of Quantized Language Models," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 36, pp. 10088–10115, 2023.
+
+[5] Z. Liu, J. Yuan, H. Jin, S. Zhong, Z. Xu, V. Braverman, B. Chen, and X. Hu, "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache," in *Proceedings of the 41st International Conference on Machine Learning (ICML)*, 2024. arXiv:2402.02750.

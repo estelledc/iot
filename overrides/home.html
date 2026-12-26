@@ -17,11 +17,10 @@
   /* ── Hero Tile ── */
   .iot-hero {
     display: grid;
-    grid-template-columns: minmax(0, 0.82fr) minmax(560px, 1.18fr);
+    grid-template-columns: minmax(0, 0.86fr) minmax(540px, 1.14fr);
     align-items: center;
-    gap: clamp(var(--jx-space-7), 6vw, 92px);
-    min-height: calc(100svh - 112px);
-    padding: clamp(64px, 8vw, 112px) max(var(--jx-gutter), calc((100vw - var(--jx-container)) / 2));
+    gap: clamp(var(--jx-space-7), 5vw, 80px);
+    padding: clamp(56px, 7vw, 96px) max(var(--jx-gutter), calc((100vw - var(--jx-container)) / 2));
     text-align: left;
     background:
       linear-gradient(var(--iot-grid) 1px, transparent 1px),
@@ -30,9 +29,7 @@
       var(--jx-paper);
     background-size: 32px 32px, 32px 32px, auto, auto;
   }
-  .iot-hero__copy {
-    min-width: 0;
-  }
+  .iot-hero__copy { min-width: 0; }
   .iot-hero__eyebrow {
     font-family: var(--jx-font-mono);
     font-size: var(--jx-fs-sm);
@@ -40,34 +37,26 @@
     text-transform: uppercase;
     letter-spacing: var(--jx-tracking-eyebrow);
     color: var(--jx-ink-2);
-    margin-bottom: var(--jx-space-4);
+    margin-bottom: var(--jx-space-3);
   }
   .iot-hero h1 {
     font-family: var(--jx-font-display);
-    font-size: clamp(36px, 6vw, 56px);
+    font-size: clamp(34px, 5vw, 50px);
     font-weight: var(--jx-weight-heading);
     line-height: var(--jx-leading-tight);
     letter-spacing: 0;
     color: var(--jx-ink);
-    margin: var(--jx-space-4) 0 var(--jx-space-5);
-    max-width: 12ch;
+    margin: var(--jx-space-3) 0 var(--jx-space-5);
+    max-width: 15ch;
   }
   .iot-hero__lead {
     font-family: var(--jx-font-sans-zh);
-    font-size: clamp(17px, 2.2vw, 21px);
+    font-size: clamp(16px, 2vw, 19px);
     font-weight: 400;
-    line-height: 1.6;
+    line-height: 1.68;
     color: var(--jx-ink-2);
     max-width: 620px;
     margin: 0 0 var(--jx-space-6);
-  }
-  .iot-hero__en {
-    max-width: 620px;
-    margin: calc(-1 * var(--jx-space-4)) 0 var(--jx-space-6);
-    color: var(--jx-ink-muted);
-    font-family: var(--jx-font-sans-latin);
-    font-size: var(--jx-fs-sm);
-    line-height: 1.65;
   }
   .iot-hero__actions {
     display: flex;
@@ -75,7 +64,7 @@
     justify-content: flex-start;
     flex-wrap: wrap;
   }
-  .iot-hero__role {
+  .iot-hero__note {
     max-width: 620px;
     margin: var(--jx-space-5) 0 0;
     padding-top: var(--jx-space-4);
@@ -84,22 +73,9 @@
     font-size: var(--jx-fs-sm);
     line-height: 1.65;
   }
-  .iot-hero__role strong {
-    color: var(--jx-ink);
-  }
-  .iot-hero__status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--jx-space-2) var(--jx-space-4);
-    color: var(--jx-ink-muted);
-    font-family: var(--jx-font-mono);
-    font-size: var(--jx-fs-micro);
-    letter-spacing: var(--jx-tracking-mono);
-  }
-  .iot-hero__status b { color: var(--jx-ink); }
+  .iot-hero__note strong { color: var(--jx-ink); }
 
-  /* ── Explorable eight-layer dependency lab ── */
+  /* ── Eight-layer system dependency console ── */
   .iot-stack-lab {
     min-width: 0;
     overflow: hidden;
@@ -114,13 +90,12 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--jx-space-4);
-    min-height: 68px;
+    min-height: 64px;
     padding: var(--jx-space-3) var(--jx-space-5);
     border-bottom: 1px solid var(--iot-console-line);
   }
   .iot-stack-lab__head div { display: grid; gap: 2px; }
-  .iot-stack-lab__head span,
-  .iot-stack-lab__truth {
+  .iot-stack-lab__head span {
     color: var(--iot-console-muted);
     font-family: var(--jx-font-mono);
     font-size: var(--jx-fs-micro);
@@ -130,12 +105,10 @@
     color: var(--iot-console-ink);
     font-size: var(--jx-fs-sm);
   }
-  .iot-stack-lab__truth { color: var(--iot-console-good); white-space: nowrap; }
   .iot-stack-map {
     margin: 0;
     padding: var(--jx-space-3) var(--jx-space-4);
     list-style: none;
-    counter-reset: layer;
   }
   .iot-stack-map li { position: relative; margin: 0; }
   .iot-stack-map li + li::before {
@@ -147,10 +120,10 @@
   }
   .iot-stack-map a {
     display: grid;
-    grid-template-columns: 42px minmax(92px, 0.7fr) minmax(150px, 1.35fr) auto auto;
+    grid-template-columns: 38px minmax(88px, 0.55fr) minmax(180px, 1.45fr) auto;
     gap: var(--jx-space-3);
     align-items: center;
-    min-height: 54px;
+    min-height: 52px;
     padding: var(--jx-space-2) var(--jx-space-3);
     color: inherit !important;
     border: 1px solid transparent;
@@ -179,113 +152,33 @@
   .iot-stack-map strong { font-size: var(--jx-fs-sm); }
   .iot-stack-map small {
     color: var(--iot-console-muted);
-    font-family: var(--jx-font-mono);
-    font-size: var(--jx-fs-micro);
+    font-family: var(--jx-font-sans-zh);
+    font-size: var(--jx-fs-xs);
   }
-  .iot-stack-map em,
-  .iot-stack-map b {
-    padding: 3px 7px;
+  .iot-stack-map em {
+    padding: 3px 8px;
     border-radius: var(--jx-radius-pill);
     font-family: var(--jx-font-mono);
-    font-size: 9px;
+    font-size: 10px;
     font-style: normal;
-    font-weight: var(--jx-weight-heading);
-    letter-spacing: 0.04em;
+    color: var(--iot-console-signal);
+    background: rgba(125, 226, 216, 0.1);
     white-space: nowrap;
   }
-  .iot-stack-map em { color: var(--iot-console-good); background: var(--iot-console-good-bg); }
-  .iot-stack-map b { color: var(--iot-console-warn); background: var(--iot-console-warn-bg); }
   .iot-stack-lab__legend {
     display: flex;
     flex-wrap: wrap;
     gap: var(--jx-space-2) var(--jx-space-4);
     align-items: center;
+    justify-content: space-between;
     padding: var(--jx-space-3) var(--jx-space-5);
     color: var(--iot-console-muted);
     border-top: 1px solid var(--iot-console-line);
     font-size: var(--jx-fs-micro);
   }
-  .iot-stack-lab__legend span { display: inline-flex; align-items: center; gap: 7px; }
-  .iot-stack-lab__legend i { width: 7px; height: 7px; border-radius: 50%; }
-  .iot-stack-lab__legend i[data-state="review"] { background: var(--iot-console-good); }
-  .iot-stack-lab__legend i[data-state="source"] { background: var(--iot-console-warn); }
-  .iot-stack-lab__legend a { margin-inline-start: auto; color: var(--iot-console-signal); }
+  .iot-stack-lab__legend a { color: var(--iot-console-signal); }
 
-  /* ── Project proof ── */
-  .iot-case {
-    max-width: var(--jx-container);
-    margin: 0 auto;
-    padding: var(--jx-section-y) var(--jx-gutter);
-  }
-  .iot-case__header {
-    max-width: 760px;
-    margin-bottom: var(--jx-space-7);
-  }
-  .iot-case__header h2 {
-    max-width: 18ch;
-    margin: var(--jx-space-3) 0 var(--jx-space-4);
-    padding: 0;
-    border: 0;
-    color: var(--jx-ink);
-    font-family: var(--jx-font-display);
-    font-size: clamp(30px, 5vw, 48px);
-    line-height: var(--jx-leading-tight);
-  }
-  .iot-case__header > p:last-child {
-    max-width: 680px;
-    color: var(--jx-ink-2);
-    font-size: var(--jx-fs-lg);
-    line-height: 1.65;
-  }
-  .iot-case .jx-proof {
-    color: var(--jx-ink);
-  }
-  .iot-case .jx-proof__summary,
-  .iot-case .jx-proof__summary-en {
-    margin-block: var(--jx-space-4) 0;
-  }
-  .iot-case .jx-proof__metric strong {
-    font-variant-numeric: tabular-nums;
-  }
-  .iot-case .jx-proof__links a {
-    color: var(--jx-ink-2);
-  }
-  .iot-case .jx-proof code {
-    white-space: normal;
-  }
-
-  /* ── Stats strip ── */
-  .iot-stats {
-    display: flex;
-    justify-content: center;
-    gap: clamp(24px, 5vw, 64px);
-    padding: var(--jx-space-6) var(--jx-gutter);
-    border-top: 1px solid var(--jx-rule);
-    border-bottom: 1px solid var(--jx-rule);
-    background: var(--jx-surface-sunk);
-  }
-  .iot-stats__item {
-    text-align: center;
-  }
-  .iot-stats__num {
-    display: block;
-    font-family: var(--jx-font-display);
-    font-size: clamp(28px, 4vw, 44px);
-    font-weight: var(--jx-weight-heading);
-    color: var(--jx-ink);
-    line-height: 1.1;
-  }
-  .iot-stats__label {
-    display: block;
-    font-family: var(--jx-font-mono);
-    font-size: var(--jx-fs-sm);
-    letter-spacing: var(--jx-tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--jx-ink);
-    margin-top: var(--jx-space-2);
-  }
-
-  /* ── Layers grid (satellites style) ── */
+  /* ── Layers grid ── */
   .iot-layers {
     padding: var(--jx-section-y) var(--jx-gutter);
     max-width: var(--jx-container);
@@ -307,7 +200,7 @@
   .iot-layers__header p {
     font-size: var(--jx-fs-body);
     color: var(--jx-ink-2);
-    max-width: 600px;
+    max-width: 660px;
     margin: 0 auto;
   }
   .iot-layers__grid {
@@ -363,7 +256,7 @@
   .iot-layer-card__meta {
     font-family: var(--jx-font-mono);
     font-size: var(--jx-fs-xs);
-    color: var(--jx-ink-2);
+    color: var(--jx-ink-muted);
     letter-spacing: var(--jx-tracking-mono);
   }
 
@@ -393,7 +286,7 @@
   /* ── Canonical Markdown prose ── */
   .iot-prose {
     box-sizing: border-box;
-    width: min(100%, 960px);
+    width: min(100%, 980px);
     margin: 0 auto;
     padding: var(--jx-space-7) var(--jx-gutter);
   }
@@ -403,9 +296,7 @@
     margin-left: 0;
     overflow-x: auto;
   }
-  .iot-prose .md-typeset__table {
-    max-width: 100%;
-  }
+  .iot-prose .md-typeset__table { max-width: 100%; }
 
   /* ── Bottom CTA ── */
   .iot-cta {
@@ -433,7 +324,7 @@
       grid-template-columns: 1fr;
       min-height: auto;
     }
-    .iot-hero h1 { max-width: 15ch; }
+    .iot-hero h1 { max-width: 18ch; }
     .iot-stack-lab { max-width: 760px; }
   }
 
@@ -443,26 +334,21 @@
       gap: var(--jx-space-2);
     }
     .iot-stack-map small { grid-column: 2 / -1; }
-    .iot-stack-map b { grid-column: 3; grid-row: 2; }
     .iot-stack-map em { grid-column: 3; grid-row: 1; }
   }
 
   @media (max-width: 640px) {
-    .iot-hero h1 { font-size: 32px; }
+    .iot-hero h1 { font-size: 30px; }
     .iot-hero__actions {
       align-items: stretch;
       flex-direction: column;
     }
     .iot-hero__actions .jx-action { width: 100%; }
-    .iot-hero__role { text-align: left; }
-    .iot-case__header { margin-bottom: var(--jx-space-5); }
     .iot-layers__grid { grid-template-columns: 1fr; }
-    .iot-stats { flex-direction: column; gap: var(--jx-space-4); }
     .iot-stack-lab__head { align-items: flex-start; flex-direction: column; padding-block: var(--jx-space-4); }
     .iot-stack-map { padding-inline: var(--jx-space-2); }
     .iot-stack-map a { padding-inline: var(--jx-space-2); }
     .iot-stack-lab__legend { align-items: flex-start; flex-direction: column; }
-    .iot-stack-lab__legend a { margin-inline-start: 0; }
   }
 </style>
 

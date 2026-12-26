@@ -11,239 +11,170 @@ prerequisites:
   - federated-learning-privacy
   - intrusion-detection-edge
 tags:
-- 对抗样本
-- 边缘AI
-- 模型窃取
-- 后门攻击
-- 认证鲁棒性
-- RobustBench
-- 物理世界攻击
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
+  - 对抗样本
+  - 边缘AI
+  - 模型窃取
+  - 后门攻击
+  - 认证鲁棒性
+  - RobustBench
+  - 物理世界攻击
 ---
 # 边缘AI对抗攻击与防御：当智能模型遭遇恶意对手
 
-> **难度**：🔴 研究前沿 | **领域**：AI 安全 / 对抗机器学习 | **阅读时间**：约 30 分钟
+## 1. 为什么边缘端 AI 的安全处境比云端恶劣一个量级
 
-## 日常类比
+云端机器学习服务躲在企业网关之后：攻击者拿不到模型权重文件，只能通过受限速、受审计的 HTTP API 做黑盒查询，且每次输入都是干净标准的数字张量。一旦把神经网络下沉到物联网边缘设备（车载视觉相机、智能门锁人脸模组、语音网关、工业异常听诊盒），安全假设瞬间反转：
 
-对抗样本像给路标贴上人眼几乎看不见的贴纸：人仍读出"停车"，车载视觉模型却可能读成"限速"。模型窃取像反复试探一台自动售货机的出货规律，最终仿造一台功能相近的机器。后门则像在钥匙上留了只有攻击者知道的暗扣——平时正常开门，特定触发才走旁路。
+1. **物理拆机直接把黑盒降维成白盒（Model Extraction $\to$ White-Box Adversarial）**：大量低成本边缘计算盒把编译好的 `.tflite`、`.onnx` 或 NPU 权重明文存放在板载 SPI Nor Flash 或 eMMC 分区里。攻击者买一台同款设备，用编程器夹住芯片引脚读出固件解包，就能拿到完整网络结构与浮点/INT8 权重，在本地 GPU 上精确求导生成 $100\%$ 迁移命中的白盒对抗样本！
+2. **物理模拟前端成为跨层信号注入通道**：边缘模型直接连接麦克风、CMOS 图像传感器、毫米波雷达等物理换能器。攻击者不仅能贴打印图案，还能利用模拟放大器的非线性失真或快门曝光时序，把人眼、人耳完全无感的超声波与调制激光直接转换成数字张量里的致命扰动。
+3. **端侧算力与功耗锁死了重型防御空间**：为了塞进几 MB 内存做毫秒级实时推理，边缘模型经过重度剪枝与量化，决策边界本就比百亿参数大模型更脆弱；而要求在几瓦功耗的边缘 NPU 上每帧跑上百次蒙特卡洛前向采样，又会直接撞上实时帧率红线。
 
-边缘设备把模型放在现场，物理接近、直接喂输入、甚至拆机读 Flash，都比云端 API 更容易。
+---
 
-## 摘要
+## 2. 数字域与物理世界对抗样本：从 PGD 投影梯度到传感器物理注入
 
-部署在边缘的人工智能（Artificial Intelligence, AI）模型面临三类核心威胁：对抗样本（Adversarial Examples）可导致误分类；模型窃取（Model Stealing / Extraction）可复制功能甚至参数；后门攻击（Backdoor）可在特定触发下劫持行为。本文梳理其在边缘场景的表现、轻量防御与认证鲁棒性（Certified Robustness），并给出局限与可执行改进。
+### 2.1 白盒一阶最强基线：PGD 投影梯度攻击与极小极大对抗训练
+设边缘分类模型为 $f_\theta: [0, 1]^d \to \mathbb{R}^K$，损失函数为交叉熵 $\mathcal{L}(f_\theta(x), y)$。早期单步攻击 FGSM（Goodfellow et al., ICLR 2015）[1] 仅沿输入梯度符号走一步 $x_{\text{adv}} = x + \epsilon \cdot \text{sign}(\nabla_x \mathcal{L})$，容易卡在局部非凸曲面上。Madry 等人（ICLR 2018）[2] 将寻找 $\ell_\infty$ 范数球 $\mathcal{B}_\infty(x, \epsilon) = \{x' \in [0,1]^d : \lVert x' - x \rVert_\infty \le \epsilon\}$ 内最强扰动的过程形式化为多步**投影梯度下降（Projected Gradient Descent, PGD）**：
 
-## 1 边缘 AI 安全的特殊性
+从球内均匀随机起点 $x^0 \sim \text{Unif}(\mathcal{B}_\infty(x, \epsilon))$ 出发，以步长 $\alpha$（常取 $\alpha \approx \epsilon / 4$，如图像像素归一化下 $\epsilon = 8/255 \approx 0.0314, \alpha = 2/255$）迭代 $T$ 步：
 
-| 威胁维度 | 云端 AI | 边缘 AI |
-|----------|---------|---------|
-| 物理访问 | 数据中心安保 | 设备可能暴露在公共环境 |
-| 模型保护 | 安全服务器内 | 本地模型文件可被读取 |
-| 输入控制 | API 限速/过滤 | 直接面对物理世界输入 |
-| 更新能力 | 可热更新 | 带宽/算力受限，更新困难 |
-| 计算资源 | 可跑复杂防御 | 防御受资源约束 |
-| 攻击反馈 | API 可监控 | 物理输入难限流 |
+$$
+x^{t+1} = \Pi_{\mathcal{B}_\infty(x, \epsilon) \cap [0,1]^d}\Big(x^t + \alpha \cdot \text{sign}\big(\nabla_{x^t} \mathcal{L}(f_\theta(x^t), y)\big)\Big)
+$$
 
-边缘攻击面更大：物理接近、操控摄像头前场景、侧信道推断架构，甚至拆机提取模型[7][10]。
+其中投影算子 $\Pi$ 对每个输入维度 $i$ 执行确定性逐元素双边裁剪：
 
-## 2 对抗样本（Adversarial Examples）
+$$
+\big[\Pi_{\mathcal{B}_\infty(x, \epsilon) \cap [0,1]^d}(u)\big]_i = \min\big(1, \; \max(0, \; \min(x_i + \epsilon, \; \max(x_i - \epsilon, u_i)))\big)
+$$
 
-### 2.1 基本原理
+与之对应的经验防御标准基线是求解**鞍点极小极大优化（Adversarial Training）**[2]：
 
-对分类器 \(f\)，寻找扰动 \(\delta\) 使 \(f(x+\delta)\neq f(x)\)，且 \(\|\delta\|<\epsilon\)（对人眼常不可察觉）[1][9]。
+$$
+\min_\theta \mathbb{E}_{(x,y) \sim \mathcal{D}} \left[ \max_{\lVert \delta \rVert_\infty \le \epsilon} \mathcal{L}\big(f_\theta(x + \delta), y\big) \right]
+$$
 
-### 2.2 攻击方法演进
+即训练期每步先在内部跑 $7\text{–}10$ 步 PGD 造出最毒对抗样本，再在外层更新权重 $\theta$。
 
-下表为文献与基准中常见量级，具体成功率依赖数据集、威胁模型与是否自适应攻击，不宜当作跨场景常数。
+- **警惕“伪鲁棒防御（Obfuscated Gradients）”**：很多边缘轻量方案试图不重训模型，只在摄像头输入前加一道 JPEG 有损压缩、位深截断或不可微随机离散变换，宣称把 PGD 攻击成功率压到了 $5\%$ 以下。Athalye 等人（ICLR/ICML 2018 BPDA）[3] 与 Croce & Hein（ICML 2020 AutoAttack）[4] 早已证明：这类预处理只是打断了朴素反向传播导数链（梯度掩盖），只要攻击者在前向保留 JPEG、反向传播用恒等函数近似雅可比矩阵（BPDA），一秒钟就能将其鲁棒精度重新打穿到 $0\%$！任何经验防御声明必须通过 **AutoAttack（含无梯度黑盒 Square Attack 组合）** 自适应测试才算有效。
 
-| 方法 | 年份 | 类型 | 扰动特征 | 物理可行 | 代表工作 |
-|------|------|------|----------|----------|----------|
-| FGSM | 2015 | 白盒 | 单步、较大 | 低 | [1] |
-| C&W | 2017 | 白盒 | 优化最小扰动 | 低 | [9] |
-| PGD | 2018 | 白盒 | 多步投影 | 低 | [2] |
-| Physical Patch | 2018 | 物理 | 可见贴片 | 高 | [3] |
-| Square / AutoAttack | 2020 | 黑盒/集成 | 可控 | 低–中 | [4] |
-| Acoustic / Laser 等 | 近年 | 物理 | 声波/光照 | 中–高 | 见物理攻击节 |
+### 2.2 物理世界传感器跨层注入机理（不碰固件直接改张量）
+在真实物理空间中，攻击者无法逐像素修改内存里的 `uint8_t` 数组，扰动必须经受空气信道衰减、视角畸变和传感器模拟电路变换：
 
-### 2.3 物理世界对抗攻击
+1. **视觉对抗贴片与变换期望优化（EOT / RP$^2$, Eykholt et al., CVPR 2018）**[5]：
+    为了让贴在停车标志（STOP Sign）或安全帽上的彩色贴纸 $\delta_{\text{patch}}$ 在任意拍摄距离、水平倾角（$\pm 30^\circ$）、阴晴色温及打印机色域误差下都不失效，攻击者在优化贴片图案时对物理几何与光度变换分布 $\mathcal{T}$ 取数学期望（Expectation Over Transformation, EOT）：
 
-边缘最大威胁常来自物理输入，而非改数字像素：
+    $$
+    \delta_{\text{patch}}^* = \arg\max_{\delta_{\text{patch}}} \; \mathbb{E}_{t \sim \mathcal{T}}\Big[\mathcal{L}\big(f_\theta(A(x, \delta_{\text{patch}}, t)), y\big) - \lambda \cdot \text{NPS}(\delta_{\text{patch}})\Big]
+    $$
 
-- **对抗贴片（Adversarial Patch）**：物体表面图案使检测器漏检或误检；公开实验显示贴片可显著降低行人检测召回，具体降幅随模型与场景变化[3]。
-- **对抗服饰**：特定图案服装干扰行人检测。
-- **激光注入**：低功率激光照射图像传感器制造扰动；远距离交通标志误识别已有安全会议演示（需复现条件约束）。
-- **声学对抗**："海豚攻击"等用超声向语音助手注入人耳难闻指令。
+    其中 $A(\cdot)$ 为带掩码的透视投影贴合算子，$\text{NPS}$（Non-Printability Score）惩罚普通喷墨打印机印不出来的超色域 RGB 值。
 
-### 2.4 边缘场景威胁映射
+2. **MEMS 麦克风超声波非线性解调注入（DolphinAttack, Zhang et al., ACM CCS 2017）**[6]：
+    人耳听觉上限约为 $20\text{ kHz}$，而智能门锁、车机与家庭语音网关普遍采用的微型 MEMS 麦克风振膜及前置模拟放大器在超声频段（$25\text{–}40\text{ kHz}$）存在固有的**二阶非线性失真**。
+    - **信号变换全链路**：攻击者把频率为 $0.3\text{–}4\text{ kHz}$ 的恶意开锁语音基带信号 $m(t)$ 幅度调制到 $f_c = 30\text{ kHz}$ 的超声波载波上发射：$s(t) = \big(1 + m(t)\big)\cos(2\pi f_c t)$（房间里的人听不见任何声音）；
+    - 声波打在 MEMS 振膜上，非线性传递函数输出 $v_{\text{out}}(t) = A_1 s(t) + A_2 s^2(t) + \dots$。展开平方项：
 
-| 应用场景 | 攻击方式 | 后果 | 严重度 |
-|----------|----------|------|--------|
-| 自动驾驶 | 路标贴片/激光 | 标志误识别 | 致命级 |
-| 人脸门禁 | 对抗眼镜/贴纸 | 冒充通过 | 高 |
-| 工业质检 | 对抗涂层 | 缺陷漏检 | 高 |
-| 监控告警 | 对抗服饰 | 逃避检测 | 高 |
-| 语音控制 | 超声指令 | 未授权控制 | 中–高 |
-| 医疗影像 | 噪声注入 | 假阴/假阳 | 致命级 |
+        $$
+        A_2 s^2(t) = A_2 \big(1 + 2m(t) + m^2(t)\big) \cdot \frac{1 + \cos(4\pi f_c t)}{2}
+        $$
 
-## 3 模型窃取（Model Stealing）
+    - 后级 ADC 前的 $8\text{ kHz}$ 抗混叠低通滤波器滤除了 $30\text{ kHz}$ 载波和 $60\text{ kHz}$ 倍频分量，却把落回基带频段的差频包络 **$A_2 m(t)$** 原封不动放进了数字音频缓冲区，直接唤醒端侧语音识别模型执行静默开锁！
+3. **CMOS 卷帘快门激光条纹注入与强光致盲（Light Commands / Rolling Shutter Injection）**[7]：
+    绝大多数边缘低功耗 CMOS 相机采用**逐行曝光卷帘快门（Rolling Shutter）**而非昂贵的全局快门（Global Shutter）。攻击者在数十米外用几毫瓦激光笔按行读出频率（如几 kHz）精确调制激光脉冲闪烁，即可在单帧图像特定行区域叠加出高对比度彩色水平条纹对抗扰动，误导交通标志分类器或条码识别器。
 
-### 3.1 原理与边缘易感性
+---
 
-攻击者查询目标模型，收集输入–输出对，训练功能近似的替代模型[7]。边缘更易被窃取的原因：模型常存本地；功耗/电磁侧信道可泄露架构线索；缺少云端式 API 速率限制。
+## 3. 模型窃取与预训练供应链后门
 
-### 3.2 方法对比
+### 3.1 边缘模型窃取（Model Stealing）的四条通道与硬件隔离
+除了前文所述的**拆焊 Flash 直接拷贝权重文件**，当模型被基础文件系统加密保护时，本地攻击者还会利用两类边缘侧信道窃取知识产权（Tramèr et al., USENIX Security 2016）[8]：
 
-| 方法 | 假设 | 目标 | 查询量级（示意） |
-|------|------|------|------------------|
-| 物理提取（读 Flash） | 物理访问 | 完美复制文件 | 0 |
-| 侧信道分析 | 物理接近 | 架构/部分参数 | 0 |
-| 知识蒸馏式查询 | 黑盒 API | 功能等价 | 约 \(10^4\)–\(10^5\) |
-| 梯度估计 | 黑盒+软标签 | 高精度复制 | 约 \(10^3\)–\(10^4\) |
-| 元模型/硬标签 | 黑盒硬标签 | 近似模型 | 常 \(>10^5\) |
+- **功耗与电磁侧信道逆向结构（CSI / EM Side-Channel）**：在 MCU 或边缘开发板供电电阻两端挂示波器采集推理功耗波形，不同算子（$3\times 3$ Depthwise Conv vs 全连接层 vs ReLU）的内存访存周期与电流包络截然不同，可先扒出精确层数与通道维度，再训练高保真替代模型（Surrogate Model），充当白盒对抗样本跳板。
+- **工程硬防御**：模型文件在 Flash 上必须使用由芯片 OTP 唯一硬件根密钥（HUK）派生的 AES-GCM 密钥静态加密；推理期仅在 **ARM TrustZone / OP-TEE 安全世界内存（Secure RAM）**或支持总线加密的隔离 NPU 内部动态解密执行，禁止向普通富操作系统（Rich OS）暴露中间层 logits 概率向量（对外仅返回硬分类标签或带温度平滑截断的粗粒度置信度）。
 
-### 3.3 防御
+### 3.2 供应链后门（Backdoor）与推理期轻量 STRIP 熵检测
+边缘团队极少从零训练视觉/语音骨干网，普遍从公开模型仓库下载预训练权重再微调量化。若上游权重被植入后门（BadNets, Gu et al.）[9]，平时在干净测试集上 mAP 丝毫不降，一旦画面角落出现特定颜色几何触发贴纸（Trigger），输出即强制锁定为攻击者预设类别（如人脸门禁无条件识别为管理员）。
 
-| 防御 | 原理 | 精度影响（量级） | 边缘适配 |
-|------|------|------------------|----------|
-| TEE 内执行 | 可信执行环境解密运行 | 通常很小 | 适合有 TEE 的 SoC |
-| 输出扰动 | 对 logits/标签加噪 | 小幅 | 可行 |
-| 查询异常检测 | 检测探测式查询 | 近零 | 仅防远程查询 |
-| 水印/指纹 | 事后证明所有权 | 近零 | 追责用，非实时阻断 |
-| 结构混淆 | 改结构保功能 | 小幅 | 弱–中 |
+离线部署前可用 Neural Cleanse（Wang et al., IEEE S&P 2019）[10] 逆向优化每个类别所需的最小触发掩码 $\ell_1$ 范数排查离群异常类；而在边缘在线运行期，资源消耗最低的防线是 **STRIP（STRong Intentional Perturbation，Gao et al., ACSAC 2019）**[11]：
 
-模型水印包括后门触发式、参数隐写与可验证水印等方向；边缘部署需权衡存储与推理开销。
+- **机制**：当门禁相机收到一帧高权限放行请求图像 $x$ 时，网关从本地安全存储随机抽出 $M$ 张（如 $M = 8$）已知干净的不同背景锚点图 $\{x^{(m)}_{\text{clean}}\}$，构造线性叠加混合图 $\tilde{x}^{(m)} = 0.5 x + 0.5 x^{(m)}_{\text{clean}}$ 送入模型，计算平均预测香农熵：
 
-## 4 后门攻击（Backdoor）
+    $$
+    \bar{H}(x) = -\frac{1}{M}\sum_{m=1}^M \sum_{k=1}^K p_k\big(\tilde{x}^{(m)}\big) \log_2 p_k\big(\tilde{x}^{(m)}\big)
+    $$
 
-### 4.1 原理与分类
+- **判别物理直觉**：正常人脸被强行叠加上另一张不同背景图片后，特征严重混杂，分类输出概率分布趋于平坦，平均熵 $\bar{H}$ **显著偏高**；而携带强后门触发器的输入即便叠加上任意背景图，后门神经元依然被触发器死死锁死在目标管理员类别上（$p_{c^*} \approx 0.99$），导致平均预测熵 **接近 $0$**，一旦检测到超低熵即可当场拦截告警。
 
-训练阶段植入触发器：正常输入表现正常，含触发器时输出攻击者指定标签[6]。
+---
 
-| 类型 | 触发器 | 隐蔽性 | 典型路径 |
-|------|--------|--------|----------|
-| 可见贴片后门 | 固定小贴片 | 低 | 供应链投毒 |
-| 隐形后门 | 全图微扰 | 高 | 联邦学习投毒 |
-| 自然/语义后门 | 颜色、"戴帽"等 | 很高 | 预训练模型投毒 |
-| 动态后门 | 随输入变化 | 极高 | 高级攻击 |
+## 4. 认证鲁棒性（Certified Robustness）：随机平滑半径手算与边缘时延账单
 
-供应链路径：公开模型库 → 微调部署 → 边缘运行 → 触发器出现 → 恶意输出。公开模型库中"可检测后门行为"的比例随扫描方法与定义变化，不宜引用单一百分比为行业常数；部署前应做后门检测与来源审计。
+经验对抗训练只能防已知的 PGD 迭代步数，无法从数学上排除存在某种尚未被发现的新优化算法把模型打穿。**认证鲁棒性**则追求严格的可证明保证：对当前输入 $x$，给出一个确定性的范数半径 $R > 0$，数学证明球 $\mathcal{B}_2(x, R)$ 内**绝对不存在任何对抗样本**。
 
-### 4.2 检测方法（示意）
+### 4.1 随机平滑（Randomized Smoothing）闭式半径公式
+目前唯一能无缝扩展到高分辨率视觉网络（无需拆解网络内部激活层做昂贵的线性规划松弛）的认证技术是 Cohen 等人（ICML 2019）[12] 提出的**随机平滑**。
 
-| 方法 | 原理 | 计算成本 | 边缘可行性 |
-|------|------|----------|-----------|
-| Neural Cleanse | 逆向最小触发器 | 高 | 离线[8] |
-| STRIP | 输入叠加一致性 | 低 | 可在线 |
-| Spectral Signatures | 特征空间异常 | 中 | 离线 |
-| Fine-Pruning | 剪枝可疑神经元 | 低 | 部署时 |
-| 元学习/可解释性检测器 | 训练检测器 | 高 | 离线 |
+给定任意基础分类器 $f: \mathbb{R}^d \to \{1, \dots, K\}$，构造加噪投票平滑分类器 $g(x)$，它返回当输入叠加各向同性高斯噪声 $\varepsilon \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I}_d)$ 时出现概率最高的类别：
 
-检测率与误报强依赖数据集与后门类型，上表仅作方法选型参考。
+$$
+g(x) = \arg\max_{c \in \{1,\dots,K\}} \Pr_{\varepsilon \sim \mathcal{N}(\mathbf{0}, \sigma^2 \mathbf{I}_d)}\big(f(x + \varepsilon) = c\big)
+$$
 
-## 5 边缘特有防御
+设在点 $x$ 处，平滑分类器头号胜出类别 $c_A$ 的真实命中概率下界为 $\underline{p_A} \in (0.5, 1]$，次高竞争类别 $c_B$ 的命中概率上界为 $\overline{p_B} \le 1 - \underline{p_A}$（满足 $\underline{p_A} > \overline{p_B}$）。Cohen 等人利用高斯分布平移下的 Neyman-Pearson 最优似然比引理，严格推导出只要攻击扰动满足 $\lVert \delta \rVert_2 < R$，必有 $g(x + \delta) = c_A$，其中 $\ell_2$ 认证鲁棒半径 $R$ 为：
 
-### 5.1 运行时策略
+$$
+R = \frac{\sigma}{2}\Big(\Phi^{-1}(\underline{p_A}) - \Phi^{-1}(\overline{p_B})\Big)
+$$
 
-| 防御策略 | 计算开销 | 防御对象 | 效果特征 |
-|----------|----------|----------|----------|
-| 输入预处理（如 JPEG） | 低 | 对抗样本 | 可被自适应攻击削弱 |
-| 随机裁剪+投票 | 随采样次数线性 | 对抗样本 | 中–强 |
-| 模型集成 | 随模型数线性 | 对抗+后门 | 强但贵 |
-| 输出一致性/时序检查 | 中 | 后门/异常 | 中 |
-| TEE 保护模型 | 中 | 窃取 | 强（防明文提取） |
-| 对抗训练 | 推理近零 | 对抗样本 | 经验鲁棒[2] |
-| 认证防御 | 推理可很高 | 对抗样本 | 有界保证[5] |
+式中 $\Phi^{-1}: (0, 1) \to \mathbb{R}$ 为标准正态分布 $\mathcal{N}(0,1)$ 的逆累积分布函数（分位数函数）。若在多分类中仅估计头号类别概率下界、对次高类取最保守上界 $\overline{p_B} = 1 - \underline{p_A}$，利用反对称性 $\Phi^{-1}(1 - p) = -\Phi^{-1}(p)$，公式直接化简为单参数形式：$R = \sigma \cdot \Phi^{-1}(\underline{p_A})$。
 
-### 5.2 对抗训练
+### 4.2 最小可跟手算算例：认证半径核算与边缘 NPU 帧率崩塌账本
+设某智能变电站巡检边缘盒使用平滑噪声标准差 **$\sigma = 0.25$**（输入像素归一化至 $[0,1]$）对刀闸分合状态图像分类：
 
-标准：\(\min_\theta L(f(x),y)\)；对抗：\(\min_\theta \max_{\|\delta\|<\epsilon} L(f(x+\delta),y)\)[2]。训练成本常升数倍；干净精度通常略降。RobustBench 等基准跟踪 CIFAR-10 等上的 AutoAttack 鲁棒精度，排行随时间更新，引用时应对齐具体条目与日期[4][10]。
+1. **认证半径手算**：
+    对同一帧图像采样高斯噪声统计投票，经 Clopper-Pearson 二项置信区间校准（置信水平 $1 - \alpha = 99.9\%$）后，得到头号类“刀闸断开”的概率下界 **$\underline{p_A} = 0.90$**，次高类“刀闸闭合”的概率上界 **$\overline{p_B} = 0.06$**（其余 $0.04$ 落在“遮挡未知”类）。
+    查标准正态分布分位数表：$\Phi^{-1}(0.90) \approx +1.2816$，$\Phi^{-1}(0.06) \approx -1.5548$。代入公式：
 
-## 6 认证鲁棒性（Certified Robustness）
+    $$
+    R = \frac{0.25}{2}\big(1.2816 - (-1.5548)\big) = 0.125 \times 2.8364 \approx 0.3546
+    $$
 
-经验防御无法证明对所有攻击有效。认证方法给出：在给定范数球内预测不变的数学保证。
+    （若用保守单侧公式不区分第三类，则 $R_{\text{conservative}} = 0.25 \times 1.2816 \approx 0.3204$）。这意味着无论攻击者用什么自适应白盒算法，只要总扰动 $\ell_2$ 能量小于 $0.3546$，在 $99.9\%$ 统计保证下绝对无法翻转该判定！
 
-| 方法 | 原理 | 半径特征 | 可扩展性 |
-|------|------|----------|----------|
-| 区间传播 (IBP) | 逐层区间 | 偏保守 | 较好 |
-| 线性松弛 (CROWN 等) | 非线性层松弛 | 中 | 中 |
-| 随机平滑 (RS) | 高斯噪声投票 | \(L_2\) 可控 | 好但多次推理[5] |
-| MIP / SDP | 精确或紧松弛 | 紧 | 差（小网） |
+2. **边缘算力与时延致命代价核算**：
+    注意 $\Phi^{-1}(p)$ 依赖的是通过蒙特卡洛采样估算出的**置信下界 $\underline{p_A}$**，而不是样本频率均值 $\hat{p}_A$！
+    - 如果为了省算力只跑 $N_{\text{mc}} = 10$ 次前向推理，哪怕 $10$ 次全中（$10/10$），在显著性 $\alpha = 0.001$ 下的单侧 Clopper-Pearson 概率下界也只有 $\underline{p_A} = 0.001^{1/10} = 0.5012$！代入 $\Phi^{-1}(0.5012) \approx 0.0030$，算出来的认证半径只有 $R \approx 0.00075$，几乎等于零！
+    - 要让 $100\%$ 命中的采样拿到 $\underline{p_A} \ge 0.95$ 的紧致下界，最少需要连续采样 $N_{\text{mc}} \ge \frac{\ln(0.001)}{\ln(0.95)} \approx 135$ 次（工业与学术标准认证通常取 $N_{\text{mc}} = 500\text{–}10{,}000$ 次）！
+    - **放在边缘硬件上看后果**：假设一颗 $2\text{ TOPS}$ 边缘 NPU 跑单次轻量 ResNet-18 / MobileNetV3 前向推理耗时 $6.5\text{ ms}$（原本可跑 $153\text{ FPS}$ 高速视频流）；一旦开启 $N_{\text{mc}} = 150$ 次随机平滑认证，单帧处理延迟立刻暴涨 $150$ 倍至 **$150 \times 6.5\text{ ms} = 975\text{ ms}$（帧率跌至 $1.0\text{ FPS}$）**，芯片持续满载发热功耗翻数倍！
 
-随机平滑可在不改架构下推理时认证，但常需 \(N\) 约 \(10^2\)–\(10^3\) 次前向；边缘可用自适应采样（先少后多）降低平均延迟。
+---
 
-## 7 评估基准与规模权衡
+## 5. 边缘 AI 纵深防御工程规范与失效边界
 
-RobustBench 是常用对抗鲁棒性排行平台，并逐步纳入更小边缘友好模型[10]。趋势性观察：参数更少、更适合 MCU/边缘的模型，在相同威胁模型下鲁棒精度往往更低——存在精度–鲁棒–体积的三维权衡，具体数字应以当时排行榜条目为准。
+由于没有任何单一算法能在几瓦功耗下同时挡住白盒扰动、物理声光注入和模型拆机，生产级边缘 AI 系统必须依靠**硬件前端滤波 + 跨模态物理不变量交叉核验 + 安全降级状态机**：
 
-| 模型量级（示意） | 参数量级 | 相对鲁棒趋势 |
-|------------------|----------|--------------|
-| 大宽残差网 | \(10^8\) | 相对更高 |
-| ResNet-18 级 | \(10^7\) | 中 |
-| MobileNet / EfficientNet-Lite | \(10^6\)–\(10^7\) | 偏低 |
-| MCUNet 级 | \(<10^6\) | 更低 |
+| 防护层级 | 具体工程落地手段 | 针对性阻断的攻击面 | 额外资源代价 |
+| --- | --- | --- | --- |
+| **L1 传感器硬件模拟前端** | 麦克风前置放大器前串联截止频率 $20\text{ kHz}$ 的无源 RC 模拟低通滤波器（或在差分结构上做超声能量检测告警）；关键视觉场景改用全局快门 + 红外滤光片 | 从物理根源彻底废掉 DolphinAttack 超声调制注入与部分带外激光干扰 | 几美分无源器件，零软件推理延迟 |
+| **L2 固件与内存硬件隔离** | 安全启动校验模型签名 + Flash 权重由硬件 HUK 加密存储 + TrustZone/TEE 内在线解密供 NPU DMA 直读 | 阻断拆机读 Flash 白盒化模型窃取与恶意后门权重篡改替换 | 启动加载耗时增加数十毫秒 |
+| **L3 模型训练与按需抽检** | 针对核心高危类别做轻量 PGD/TRADES 对抗微调（推理期零额外开销）；仅在门禁放行、刀闸确认等低频静态关键帧触发 $N_{\text{mc}}=64\text{–}150$ 次自适应随机平滑与 STRIP 混合检测 | 抬高白盒/迁移对抗攻击门槛，拦截供应链强触发器后门 | 平时高速流零损耗，关键确认帧增加 $0.3\text{–}0.8\text{ s}$ 延迟 |
+| **L4 跨模态物理不变量与安全降级** | 异构传感器物理交叉校验（如车载视觉分类“前方空旷”，但毫米波雷达回波与超声波测距报 $8\text{ m}$ 实体反射，物理矛盾立即触发保守制动降级）；工控置信度异常切回传统 PID / 人工复核 | 兜底未知自适应物理贴片与单模态致盲攻击（攻击者极难同时伪造光学纹理与 $77\text{ GHz}$ 雷达多普勒回波） | 需异构传感器融合逻辑，牺牲极端误报下的自动化吞吐换取生命安全 |
 
-## 8 综合防御与安全降级
-
-```
-第1层: 物理/TEE 保护模型
-第2层: 输入验证与多传感器交叉校验
-第3层: 对抗训练 + 可选认证
-第4层: 输出一致性与时序合理性
-第5层: 安全降级与人机协同
-```
-
-| 场景 | 降级策略 | 安全结果 |
-|------|----------|----------|
-| 自动驾驶疑似对抗输入 | 降速 + 请求接管 | 可控停车 |
-| 门禁异常人脸 | 拒绝 + 告警 | 宁拒勿放 |
-| 质检不确定 | 人工复检 | 不漏缺陷 |
-| 语音命令异常 | 二次确认 | 防误操作 |
-
-## 9 前沿方向（简）
-
-多模态联合攻击（视觉+语言、相机+激光雷达）、端侧大模型的提示注入、可验证 AI 安全、联邦对抗训练，以及强制经受自适应攻击（如 AutoAttack）评估的防御声明[4][10]。
-
-## 10 局限、挑战与可改进方向
-
-### 1. 经验防御在自适应攻击下易失效
-
-**局限**：JPEG、随机化等"一次性"防御在攻击者知晓防御后常被绕过；论文报告的高成功率未必可迁移到生产威胁模型。
-**改进**：以 AutoAttack/自适应评估为默认门槛[4]；防御声明必须写清威胁模型（范数、查询、物理约束）。
-
-### 2. 认证半径与边缘时延冲突
-
-**局限**：随机平滑等认证方法需要大量前向，MCU/实时视觉难承受。
-**改进**：自适应采样；仅对安全关键帧做认证；离线用紧松弛、在线用轻量检测器。
-
-### 3. 模型越小鲁棒越差
-
-**局限**：边缘压缩与剪枝常牺牲鲁棒边界，安全关键任务若只追 mAP/延迟会埋雷。
-**改进**：把鲁棒精度纳入模型选型 KPI；关键类别单独对抗训练与物理测试场验收。
-
-### 4. 供应链后门检测覆盖不全
-
-**局限**：检测器对语义/动态后门误报漏报并存；公开扫描比例不可外推。
-**改进**：来源签名 + SBOM；部署前 Neural Cleanse/STRIP 等组合；关键模型自训或可信供应商。
-
-### 5. 物理攻击评估难标准化
-
-**局限**：贴片/激光/声学结果依赖光照、距离、传感器，实验室数字难复现。
-**改进**：建立场景化物理测试规程（距离、角度、天气）；安全降级策略与单车/单机智能回退写进产品需求。
+**核心失效底线**：在模型参数量压缩到 $1\text{ MB}$ 以下的 TinyML 微控制器节点（如 MCUNet 级）上，网络容量（Capacity）本身不足以在记住正常分类流形的同时撑开宽阔的对抗分类间隔（RobustBench 基准一致印证参数量越小的轻量网在同等 $\epsilon = 8/255$ 下的 AutoAttack 鲁棒精度越低[13]）——**绝对禁止在无多传感器物理冗余的情况下，让百万参数以下的纯端侧单模态小模型独立裁决致命级物理执行动作**。
 
 ## 参考文献
 
-[1] I. Goodfellow et al., "Explaining and Harnessing Adversarial Examples," ICLR, 2015.
-[2] A. Madry et al., "Towards Deep Learning Models Resistant to Adversarial Attacks," ICLR, 2018.
-[3] K. Eykholt et al., "Robust Physical-World Attacks on Deep Learning Visual Classification," CVPR, 2018.
-[4] F. Croce and M. Hein, "Reliable Evaluation of Adversarial Robustness with an Ensemble of Attacks," ICML, 2020 (AutoAttack).
-[5] J. Cohen et al., "Certified Adversarial Robustness via Randomized Smoothing," ICML, 2019.
-[6] T. Gu et al., "BadNets: Evaluating Backdooring Attacks on Deep Neural Networks," IEEE Access, 2019.
-[7] F. Tramèr et al., "Stealing Machine Learning Models via Prediction APIs," USENIX Security, 2016.
-[8] B. Wang et al., "Neural Cleanse: Identifying and Mitigating Backdoor Attacks in Neural Networks," IEEE S&P, 2019.
-[9] N. Carlini and D. Wagner, "Towards Evaluating the Robustness of Neural Networks," IEEE S&P, 2017.
-[10] F. Croce et al., "RobustBench: A Standardized Adversarial Robustness Benchmark," NeurIPS Datasets and Benchmarks, 2021 (持续更新).
-[11] A. Athalye et al., "Obfuscated Gradients Give a False Sense of Security: Circumventing Defenses to Adversarial Examples," ICML, 2018.
-[12] Y. Liu et al., "Trojaning Attack on Neural Networks," NDSS, 2018.
+[1] I. J. Goodfellow, J. Shlens, and C. Szegedy, "Explaining and Harnessing Adversarial Examples," in *Proc. International Conference on Learning Representations (ICLR)*, San Diego, CA, USA, May 2015.
+[2] A. Madry, A. Makelov, L. Schmidt, D. Tsipras, and A. Vladu, "Towards Deep Learning Models Resistant to Adversarial Attacks," in *Proc. International Conference on Learning Representations (ICLR)*, Vancouver, BC, Canada, Apr. 2018.
+[3] A. Athalye, N. Carlini, and D. Wagner, "Obfuscated Gradients Give a False Sense of Security: Circumventing Defenses to Adversarial Examples," in *Proc. 35th International Conference on Machine Learning (ICML)*, Stockholm, Sweden, Jul. 2018, pp. 274–283.
+[4] F. Croce and M. Hein, "Reliable Evaluation of Adversarial Robustness with an Ensemble of Attacks," in *Proc. 37th International Conference on Machine Learning (ICML)*, Jul. 2020, pp. 2206–2216.
+[5] K. Eykholt et al., "Robust Physical-World Attacks on Deep Learning Visual Classification," in *Proc. IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*, Salt Lake City, UT, USA, Jun. 2018, pp. 1625–1634.
+[6] G. Zhang, C. Yan, X. Ji, T. Zhang, T. Zhang, and W. Xu, "DolphinAttack: Inaudible Voice Commands," in *Proc. ACM SIGSAC Conference on Computer and Communications Security (CCS)*, Dallas, TX, USA, Oct. 2017, pp. 103–117.
+[7] T. Sugawara, B. Cyr, S. Rampazzi, D. Genkin, and K. Fu, "Light Commands: Laser-Based Audio Injection Attacks on Voice-Controllable Systems," in *Proc. 29th USENIX Security Symposium*, Aug. 2020, pp. 2631–2648.
+[8] F. Tramèr, F. Zhang, A. Juels, M. K. Reiter, and T. Ristenpart, "Stealing Machine Learning Models via Prediction APIs," in *Proc. 25th USENIX Security Symposium*, Austin, TX, USA, Aug. 2016, pp. 601–618.
+[9] T. Gu, K. Liu, B. Dolan-Gavitt, and S. Garg, "BadNets: Evaluating Backdooring Attacks on Deep Neural Networks," *IEEE Access*, vol. 7, pp. 47230–47244, Apr. 2019.
+[10] B. Wang et al., "Neural Cleanse: Identifying and Mitigating Backdoor Attacks in Neural Networks," in *Proc. IEEE Symposium on Security and Privacy (SP)*, San Francisco, CA, USA, May 2019, pp. 707–723.
+[11] Y. Gao, C. Xu, D. Wang, S. Chen, D. C. Ranasinghe, and S. Nepal, "STRIP: A Defence Against Trojan Attacks on Deep Neural Networks," in *Proc. 35th Annual Computer Security Applications Conference (ACSAC)*, San Juan, PR, USA, Dec. 2019, pp. 113–125.
+[12] J. Cohen, E. Rosenfeld, and Z. Kolter, "Certified Adversarial Robustness via Randomized Smoothing," in *Proc. 36th International Conference on Machine Learning (ICML)*, Long Beach, CA, USA, Jun. 2019, pp. 1310–1320.
+[13] F. Croce et al., "RobustBench: A Standardized Adversarial Robustness Benchmark," in *Proc. NeurIPS Datasets and Benchmarks Track*, Dec. 2021.

@@ -16,102 +16,92 @@ tags:
   - LoRaWAN
   - 生态
   - 开放标准
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # Weightless协议族在IoT LPWAN中的定位
 
-> **难度**：🟡 中级 | **领域**：LPWAN协议 | **阅读时间**：约 16 分钟
+## 1. 工程痛点：纯 ALOHA 碰撞丢包与单向确认缺失下的 LPWAN 工业级诉求
 
-## 日常类比
+在 2012–2016 年 LPWAN 标准群雄逐鹿时期，LoRaWAN 与 Sigfox 虽然凭借极低芯片成本迅速铺开，但在早期架构上暴露出两个令工业与公用事业客户头疼的短板：
 
-性能更好的电动车若没有充电网与经销商，仍卖不过“够用且到处能修”的车。Weightless 像前者：开放标准与若干协议亮点齐全，却缺芯片—模组—部署闭环；LoRaWAN 等像后者[1][2][3]。
+1. **纯 ALOHA 随机盲发导致高密度容量坍塌**：当单座基站下接入数千台周期抄表终端时，未协调的随机发包理论信道利用率上限被死锁在 **$1/(2e) \approx 18.4\%$**；一旦叠加下行确认帧（Confirmed Uplink），半双工网关发下行时直接盲掉所有并发上行，容量急剧雪崩。
+2. **下行控制与可靠 OTA 能力极弱**：Sigfox 几乎无下行能力，早期 LoRaWAN Class A 也只能在发完上行后的两个极短窗口内收下行，且物理层由 Semtech 单一专利芯片垄断。
 
-## 摘要
+由英国 Weightless SIG 推出的开放标准家族——尤其是第三代主力 **Weightless-P**——试图用**完全基于通用窄带商用射频芯片（非专利锁定）、同步时分+频分调度（TDMA/FDMA）与 100% 双向对称可靠确认**，在免授权 Sub-GHz 频段上造出“媲美蜂窝调度质量、却免运营商牌照费”的工业 LPWAN。
 
-Weightless-W/N/P 分别面向 TVWS、窄带上行与 Sub‑GHz 双向。技术上 P 强调 FDMA/TDMA、ACK、ADR 类能力；商业上因生态与 Neul 被收购等因素未成主流。参数表为规范/综述量级，**以原规范为准**[1][4]。
+---
 
-## 1. 背景与时间线
+## 2. Weightless 三代协议演进与 Weightless-P 核心机制拆解
 
-Neul（剑桥）与 Weightless SIG 推动免版税 LPWAN 愿景。约 2012–2014 发布 W/N/P；2015 年 Neul 被华为收购后，团队与专利叙事更多并入蜂窝 IoT/NB‑IoT 方向，SIG 动能下降[5][6]。
+### 2.1 三代演进谱系：从 TVWS 到同步窄带双向调度
 
-| 时期 | Weightless | 竞品态势（简述） |
-|------|------------|------------------|
-| 早期 | 规范迭代 | LoRa/Sigfox 起量 |
-| 中期 | P 主推 | LoRa Alliance 扩张 |
-| 后期 | 事实停滞 | NB‑IoT 标准化 |
+| 标准版本 | 频谱与物理层体制 | 速率与方向性 | 工程命运与定位 |
+| --- | --- | --- | --- |
+| **Weightless-W** (2013) | 电视白频谱（TVWS, $470\text{–}790\ \text{MHz}$），多阶调制 + 扩频 | $1\ \text{kbps} \sim 10\ \text{Mbps}$，双向 | 全球各国 TVWS 法规迟缓、地理数据库接入成本高，**已停止商用推进** |
+| **Weightless-N** (2015) | Sub-GHz ISM 超窄带 UNB（$200\ \text{Hz}$ 频宽，DBPSK，类似 Sigfox） | $30\text{–}100\ \text{bps}$，**仅单向上行** | 极低成本抄表补位，缺乏双向控制与生态，被 LoRaWAN/NB-IoT 边缘化 |
+| **Weightless-P** (2016) | Sub-GHz ISM 窄带 **$12.5\ \text{kHz}$ 信道**，GMSK / OQPSK + 卷积 FEC | **$200\ \text{bps} \sim 100\ \text{kbps}$，全双向对称确认** | **技术最完备主力版**：原生 TDMA/FDMA 同步调度、完整 ARQ/ACK 与组播 OTA |
 
-## 2. 三变体
+### 2.2 Weightless-P 同步 TDMA/FDMA 超帧结构
 
-| 变体 | 频谱叙事 | 定位 |
-|------|----------|------|
-| W | TV 白频谱 | 覆盖/带宽潜力大，监管与数据库冷启动难 |
-| N | Sub‑GHz 窄带 | 类 Sigfox 开放版，差异化弱 |
-| P | Sub‑GHz ISM | 双向、结构化接入，最终主推 |
+与 LoRaWAN 终端“想发就发”的异步 ALOHA 不同，Weightless-P 基站像精简版 4G/NB-IoT 基站一样周期广播下行同步头，把时间与 $12.5\ \text{kHz}$ 频点精确切片分配给终端：
 
-**Weightless‑P 要点（综述口径）**：窄信道、GMSK/偏移 QPSK 等、FDMA+TDMA、速率自适应、AES‑128 与帧计数等[1][4]。
+```text
+|<--------------------------- Weightless-P 同步帧周期 (Frame) --------------------------->|
+| 下行同步与调度分配 (DL Sync + Resource Allocation) | 下行数据槽 (DL) | 上行调度槽 (UL) | 随机接入槽 (RACH) |
+| (告知每个终端在哪个精确微秒槽 & 哪个 12.5 kHz 信道收发) | (支持组播 OTA!) | (零碰撞独占槽!) | (仅新入网/突发申请用)|
+```
 
-相对 LoRaWAN 纯 ALOHA 叙事，P 的时隙/频分旨在降冲突、提高可预期性；相对 Sigfox，强调对称双向与 ACK[2][4]。
+* **自适应调制与速率（ADR）**：单 $12.5\ \text{kHz}$ 信道内，物理层根据链路余量在 **GMSK（恒包络高效率功放）**与 **OQPSK（叠加扩频因子 $SF = 1, 2, 4, 8$）**之间无缝切换，速率覆盖 **$625\ \text{bps}$（长距高灵敏度）至 $100\ \text{kbps}$（近距高速，甚至支持短距绑定多信道）**；
+* **硬件非垄断设计**：由于标准采用常规 GMSK/OQPSK 调制，理论上任何支持 $12.5\ \text{kHz}$ 窄带的商用 Sub-GHz 芯片（如 TI CC1310、Silicon Labs EFR32FG）均可通过固件跑通物理层。
 
-## 3. 与主流对比（示意）
+---
 
-| 维度 | Weightless‑P | LoRaWAN | Sigfox |
-|------|--------------|---------|--------|
-| 开放度叙事 | 免版税规范 | 开放联盟；PHY 专利格局不同 | 偏专有网络 |
-| 接入 | FDMA/TDMA | ALOHA 类 | 随机窄带 |
-| 双向/ACK | 设计内建 | Class 相关 | 下行受限 |
-| 生态 | 弱/消亡 | 强 | 曾强后变 |
+## 3. 不跳步手算算例：Weightless-P $12.5\ \text{kHz}$ 窄带链路预算与同步 TDMA 相比纯 ALOHA 的容量增益
 
-## 4. 失败机制（可证伪的工程教训）
+* **设定对比场景**：在欧洲 $868\ \text{MHz}$ 免授权频段（总计划出 $B_{\text{tot}} = 100\ \text{kHz}$ 带宽），对比 **Weightless-P（划分为 $8$ 个 $12.5\ \text{kHz}$ 正交信道，同步 TDMA 调度）**与**纯异步 ALOHA 窄带系统**在同等 $P_{\text{tx}} = 14\ \text{dBm}$ 下的链路灵敏度与最大并发容量。
 
-无量产芯片 → 无模组/网关 → 无参考设计与案例 → 客户无法在数月内交付——形成死亡螺旋。完全开放但无硅，不敌“足够开放 + 可采购”[3][6]。
+1. **核算 Weightless-P 最远覆盖模式（$625\ \text{bps}$，OQPSK $SF = 8$ + 码率 $1/2$ 卷积码）接收灵敏度**：
+    - 基站噪声系数 $\text{NF} = 4.0\ \text{dB}$，单信道带宽 $B_{\text{ch}} = 12.5\ \text{kHz}$（$10\log_{10}(12{,}500) = 40.97\ \text{dB}\cdot\text{Hz}$）；
+    - 信道热噪声底：$N_{\text{floor}} = -174 + 40.97 + 4.0 = \mathbf{-129.03\ \text{dBm}}$；
+    - 借助 $SF = 8$ 扩频（$+9.03\ \text{dB}$ 处理增益）与 $R = 1/2$ 卷积编码增益，解调门限等效所需带宽信噪比压至 $\text{SNR}_{\min} \approx \mathbf{-6.0\ \text{dB}}$；
+    - **基站接收灵敏度**：$P_{\text{sens}} = -129.03 + (-6.0) = \mathbf{-135.0\ \text{dBm}}$；
+    - **最大耦合损耗（MCL，含基站 $5\ \text{dBi}$ 天线）**：$\text{MCL} = 14 + 5 - (-135.0) = \mathbf{154.0\ \text{dB}}$（略逊于 LoRa SF12 的 $157\text{–}160\ \text{dB}$，但足以覆盖城市 $2\ \text{km}$、郊区 $5\text{–}8\ \text{km}$）。
 
-TVWS 版还面临：查数据库需要先联网的冷启动、各国监管不一[7]。
+2. **核算同步 TDMA 调度 vs 纯异步 ALOHA 的有效吞吐量鸿沟**：
+    - 假设每个终端发送 $25\ \text{Bytes}$ 含开销帧（$200\ \text{bits}$），在中速 $6.25\ \text{kbps}$ 档位下，单帧空口时长 $T_{\text{pkt}} = 32\ \text{ms}$。
+    - **纯异步 ALOHA**：在 $8$ 个 $12.5\ \text{kHz}$ 信道上，最高无崩盘负载仅 $G = 0.5$，最大有效信道利用率 $\eta_{\text{ALOHA}} = \frac{1}{2e} \approx \mathbf{18.39\%}$，全系统峰值有效包吞吐为：
 
-## 5. 遗产
+        $$S_{\text{ALOHA}} = 8 \times \frac{0.1839}{0.032\ \text{s}} \approx \mathbf{46.0\ \text{包/秒}}$$
 
-窄带、调度、自适应等思路在后续蜂窝 IoT 与其他 LPWAN 中以不同形式出现；作为标准竞争案例，权重常被归纳为：**生态与窗口 > 纸面指标**[2][5][8]。
+        且在峰值点上仍有 $1 - e^{-1} = \mathbf{63.2\%}$ 的发包因碰撞失败必须重传！
+    - **Weightless-P 同步 TDMA 调度**：扣除 $20\%$ 下行同步信标、资源分配表与保护带开销后，剩余 **$80\%$** 均为零碰撞独占时隙（$\eta_{\text{TDMA}} = 80\%$）：
 
-## 6. 局限、挑战与可改进方向
+        $$S_{\text{WP}} = 8 \times \frac{0.80}{0.032\ \text{s}} = \mathbf{200.0\ \text{包/秒}} \quad (\text{有效容量是纯 ALOHA 的 } \mathbf{4.35\ \text{倍}}，且碰撞丢包率趋近于 } 0！)$$
 
-### 1. 以规范完备替代供应完备
+---
 
-**局限**：选型只看开放与特性表。
-**改进**：检查清单强制“可买芯片/模组/SDK/案例”[3][6]。
+## 4. 为什么技术架构扎实优雅的 Weightless-P，最终却在商业生态上败给了 LoRaWAN 与 NB-IoT？
 
-### 2. 标准多变体稀释焦点
+这是物联网工程选型中极其经典的一课——**“协议论文上的指标优雅，不等于产业生态的胜利”**：
 
-**局限**：W→N→P 迭代耗尽窗口。
-**改进**：新协议先锁一场景一 PHY，再扩展[1][8]。
+1. **卡在两大巨头的“夹心死角”**：
+    - 当客户需要**免牌照、极简自建私网、超长距覆盖**时，Semtech 用开放联盟 + 极易上手的模块生态把 **LoRaWAN** 做成了全球事实标准，且单跳覆盖比 Weightless-P 还多出 $5\text{–}8\ \text{dB}$ 余量；
+    - 当客户真正需要**同步调度、大并发高可靠、全双向确认与安全 OTA**时，电信运营商与芯片巨头（高通、华为、联发科）直接把 **3GPP NB-IoT** 铺满全国基站并把模组价格打到了 $3\text{–}5$ 美元，还自带授权频谱免干扰保护！Weightless-P 既没有 NB-IoT 的授权频谱保护，又没有 LoRaWAN 庞大的开源与供应链底座。
+2. **同步调度的隐性电池成本**：
+    要维持全网 TDMA 同步，Weightless-P 终端必须定期醒来接收基站同步信标并校准晶振。对于每天只发 $1$ 条心跳的极低频传感器，同步维护耗电反而高于 LoRaWAN Class A“醒来盲发 50 ms 直接深睡”的极简模式。
+3. **芯片与网关供应商过度集中**：
+    尽管标准号称开源免专利锁定，但实际量产完整协议栈与商用基站的企业屈指可数（如 Ubiik 等少数垂直能源/电力表计方案商），导致采购议价权与长期供应链抗风险能力远弱于 LoRaWAN 与 3GPP 蜂窝。
 
-### 3. 与巨头路线冲突
+---
 
-**局限**：核心公司被收购后开源/SIG 治理真空。
-**改进**：标准托管于多元治理；多芯片厂预承诺[5]。
+## 5. 选型边界结论
 
-### 4. 忽视共存策略
+当前新建通用物联网项目**不应首选 Weightless 作为主接入协议**；仅在特定存量专网（如基于 Ubiik 私有电表/AMI 部署）或研究“免授权频段同步窄带 TDMA/FDMA 调度机制”时具备极高参考价值。其核心工程思想（窄带同步调度 + 双向自适应速率）已被后续的 **DECT NR+ (ETSI DECT-2020)**、**Wi-SUN** 与 **3GPP NB-IoT** 充分吸收。
 
-**局限**：定位成“全面替代 LoRa/NB‑IoT”。
-**改进**：像后来者一样做互补场景（恶劣信道、特定工业带）[8][9]。
-
-## 7. 实践要点
-
-1. 历史协议用于学习，不用于新项目默认量产选型。
-2. 评估新 LPWAN（MIOTY、DECT‑2020 NR+ 等）时套用 Weightless 检查清单。
-3. 需要 TVWS 时单独评估监管与数据库，勿与 ISM LPWAN 混为一谈。
+---
 
 ## 参考文献
 
-[1] Weightless SIG, Weightless-P System Specification (historical).
-[2] Raza, U. et al., "Low Power Wide Area Networks: An Overview," IEEE ComST, 2017.
-[3] Mekki, K. et al., comparative LPWAN study, ICT Express, 2019.
-[4] Webb, W., Weightless technology talks/papers (Cambridge Wireless et al.).
-[5] Huawei, Neul acquisition press materials, 2015.
-[6] Industry analyses on Weightless market traction (treat cautiously).
-[7] Ofcom/FCC TV white space frameworks (for W variant context).
-[8] Adelantado et al. / other LoRaWAN limit papers (contrast ecosystem).
-[9] ETSI MIOTY / DECT-2020 NR+ introductory materials.
-[10] Sigfox / UnaBiz public history (proprietary LPWAN contrast).
-[11] 3GPP NB-IoT overview (post-Neul cellular path).
-[12] LPWAN standardization process case studies.
+1. Weightless SIG, *Weightless-P System Specification*, Version 1.02, Weightless Special Interest Group, 2016.
+2. Usman Raza, Parag Kulkarni, and Mahesh Sooriyabandara, "Low Power Wide Area Networks: An Overview," *IEEE Communications Surveys & Tutorials*, vol. 19, no. 2, pp. 855–873, 2017.
+3. William Webb, *Understanding Weightless: Technology, Equipment, and Network Deployment for M2M Communications in White Space*, Cambridge University Press, 2012.
+4. Kais Mekki, Eddy Bajic, Frederic Chaxel, and Fernand Meyer, "A Comparative Study of LPWAN Technologies for Large-Scale IoT Deployment," *ICT Express*, vol. 5, no. 1, pp. 1–7, Mar. 2019.

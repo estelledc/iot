@@ -15,96 +15,80 @@ tags:
   - 协作感知
   - 能量检测
   - IoT频谱
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 认知无线电频谱感知在IoT中的应用前景
 
-> **难度**：🔴 高级 | **领域**：频谱管理 | **阅读时间**：约 22 分钟
+## 1. 工程痛点：免许可频段拥堵不堪，而大量授权频段却在 80% 时间里空转
 
-## 日常类比
+$2.4\text{ GHz}$ 与 $868/915\text{ MHz}$ ISM 频段已被 Wi-Fi、BLE、Zigbee 和 LoRa 挤得水泄不通，而广电 VHF/UHF 电视白频谱（TVWS）及部分雷达/专网频段在特定时空维度下的实际信道占用率极低。**认知无线电（Cognitive Radio, CR）**允许物联网次级用户（Secondary User, SU）在**不干扰授权主用户（Primary User, PU）**的前提下见缝插针接入空闲“频谱空洞（Spectrum Hole）”。
 
-公寓楼有 100 间房，同时只有约 20 间亮灯。若每户只能用“自己的房”，空房就浪费；若允许在空闲房活动且房主回来立刻退出，整栋利用率上升。无线电频谱类似：授权频段常有时间/空间空闲（频谱空洞），认知无线电（Cognitive Radio, CR）让次级用户在不干扰主用户（Primary User, PU）前提下机会式使用[1]。
+但要把频谱感知真正搬上电池供电的 IoT 终端，立刻撞上两道硬物理墙：
+1. **隐藏主用户与阴影衰落**：单个传感节点恰好躲在建筑物阴影后，听不见正在发射的授权基站，贸然发射就会干扰主用户；
+2. **噪声不确定度导致的“信噪比墙（SNR Wall）”**：受限终端无法精确标定自身前端热噪声方差随温度的微小漂移，低于某一信噪比门限后，哪怕把采样时间拉长到无穷大也根本测不准信道到底有没有主用户！
 
-## 摘要
+---
 
-物联网（Internet of Things, IoT）挤在工业科学医疗（ISM）免授权频段，而测量研究常报告授权频段平均利用率仅数成甚至更低（口径随频段与地点变化）[1][5]。本文对比能量检测、匹配滤波、循环平稳特征检测，说明电视白空间（TV White Space, TVWS）、地理位置数据库与协作感知，并强调感知–吞吐–能量三重权衡。案例中的网关数与丢包率为示意对比，非通用现场指标。
+## 2. 二元假设检验与三大感知算法对比
 
-## 1. 稀缺与浪费并存
+频谱感知本质上是在 $N$ 个复基带采样点 $y[n]$ 上求解二元假设检验：
 
-ISM（433/868/915 MHz、2.4 GHz 等）免许可但拥挤；电视/部分蜂窝子带等授权频谱存在空洞。CR 循环：观察 → 决策 → 行动 → 学习 → 主用户返回时退出（Vacate）[1]。
+$$\mathcal{H}_0 \text{（信道空闲）}: y[n] = w[n], \qquad \mathcal{H}_1 \text{（主用户占用）}: y[n] = h \cdot s[n] + w[n]$$
 
-## 2. 感知方法
+其中 $w[n] \sim \mathcal{CN}(0, \sigma_w^2)$ 为加性高斯白噪声，$s[n]$ 为主用户信号，$h$ 为信道增益。
 
-| 方法 | 先验知识 | 复杂度 | 低信噪比 | IoT 适用 |
-|------|----------|--------|----------|----------|
-| 能量检测 | 几乎无 | 最低 | 差（存在噪声不确定“SNR 墙”） | 最广 |
-| 匹配滤波 | 信号模板完整 | 中 | 最优（AWGN） | 硬件重 |
-| 循环平稳特征 | 部分周期统计 | 高 | 较好 | 受限节点难 |
+| 感知算法 | 判决统计量原理 | 是否需要主用户先验知识 | 抗噪声不确定度 | IoT 终端算力与能耗代价 |
+|----------|----------------|------------------------|----------------|------------------------|
+| **能量检测（Energy Detection, ED）** | $T_{\text{ED}} = \frac{1}{N}\sum_{n=1}^{N} \lvert y[n] \rvert^2 \gtrless \lambda$ | **不需要**（盲检测） | **极差（存在 SNR Wall）** | 最低（仅平方累加，MCU 可跑） |
+| **匹配滤波器（Matched Filter）** | 与已知前导码/导频做相干互相关 | 需要完整波形与定时同步 | 最好（最优最大 SNR） | 中（需针对每种 PU 定制接收机） |
+| **循环平稳特征检测（Cyclostationary）** | 利用调制载波/符号周期的谱相关函数（SCF） | 需要已知符号率/载频周期 | **极强**（白噪声无循环平稳性） | 极高（二维 FFT，仅网关/FPGA 可跑） |
 
-能量检测：功率与阈值比较，无法区分 PU 与其他干扰。匹配滤波需专用相关器。循环平稳利用调制信号周期统计，观测时间与算力开销大[5][2]。
+### 2.1 能量检测虚警概率 $P_{fa}$、检测概率 $P_d$ 与“SNR 墙”定理
 
-## 3. TVWS 与数据库
+在无噪声不确定度的理想大样本（$N \gg 1$）条件下，给定噪声方差 $\sigma_w^2$ 与接收信噪比 $\gamma = P_s / \sigma_w^2$，中心极限定理给出能量检测的虚警率与检测率 [1]：
 
-超高频（UHF）电视频段传播与穿透相对有利。IEEE 802.22 无线区域网、IEEE 802.11af 等面向 TV 频段接入；美国联邦通信委员会（FCC）、英国通信管理局（Ofcom）等允许次级使用，但多要求数据库查询和/或感知能力[3][4]。
+$$P_{fa} = Q\!\left(\left(\frac{\lambda}{\sigma_w^2} - 1\right)\sqrt{N}\right), \qquad P_d = Q\!\left(\left(\frac{\lambda}{\sigma_w^2} - 1 - \gamma\right)\frac{\sqrt{N}}{1 + \gamma}\right)$$
 
-| 步骤 | 内容 |
-|------|------|
-| 定位 | 设备获地理位置 |
-| 查询 | 向频谱数据库提交位置与设备参数 |
-| 授权参数 | 返回可用信道、功率上限、有效期 |
-| 重询 | 周期刷新（量级常为分钟级，依监管） |
+**Tandra & Sahai 噪声不确定度“SNR 墙” [2]**：现实中廉价 IoT 射频前端随温度与老化存在 $\pm \rho_{\text{dB}}$ 的噪声功率标定误差（记线性因子 $\rho = 10^{\rho_{\text{dB}}/10} \ge 1$，真实噪声方差落在 $[\sigma_w^2/\rho,\; \rho\sigma_w^2]$）。最坏情况下，若信号功率仍不足以越过噪声上界与下界之差，能量检测彻底失灵，由此定义不可逾越的 **SNR Wall**：
 
-优点：比纯本地感知更可审计。局限：引导连接可能依赖已有回传（“先有网才能查库”）；对高度动态占用不够灵敏；库维护责任重[3]。
+$$\text{SNR}_{\text{wall}} = \frac{\rho^2 - 1}{\rho}$$
 
-## 4. 动态接入与协作
+---
 
-动态频谱接入（Dynamic Spectrum Access, DSA）：感知/查库 → 选信道 → 传数并监测 → PU 出现则切换 → 记录模式以利预测。
+## 3. 最小手算算例：1 dB 噪声误差锁死能量检测，以及多节点协作感知（CSS）破局
 
-单节点有隐藏终端、深衰落与多径导致漏检。协作感知由融合中心汇聚硬/软判决（OR/AND/多数/似然比），提高检测概率，但上报本身耗能与带宽[2]。
+### 算例 A：仅 $1.0\text{ dB}$ 噪声标定误差带来的 SNR Wall
 
-## 5. 感知–吞吐–能量
+设一块廉价 Sub-GHz 模组的前端噪声系数温漂不确定度为 $\rho_{\text{dB}} = 1.0\text{ dB}$（线性比 $\rho = 10^{0.1} \approx 1.2589$）：
 
-单射频下感知时间 \(T_s\) 与数据时间互斥：\(T_s\) 升则检测更好、吞吐降。IoT 还要把接收机开启能耗计入目标函数，常需睡眠–感知–传输调度、轮值协作或唤醒无线电（Wake-up Radio）把主射频大部分时间关掉[6][8]。
+$$\text{SNR}_{\text{wall}} = \frac{1.2589^2 - 1}{1.2589} = \frac{1.5849 - 1}{1.2589} \approx 0.4646 \implies \mathbf{-3.33\text{ dB}}$$
 
-## 6. 案例要点（智慧城市示意）
+**物理判决**：哪怕你的 MCU 连续采样 10 秒钟（$N = 10^7$ 个点），能量检测器也**永远无法可靠检出信噪比低于 $-3.33\text{ dB}$ 的微弱主用户信号**（而 IEEE 802.22 TVWS 法规要求检出低至 $-20\text{ dB}$ 的电视信号！）。
 
-环境监测传感器在 ISM 干扰重时，可经网关查询 TVWS 使用 UHF 上行：传播更好、可用带宽潜力更大、网关密度可下降——幅度依赖城市地形与可用白空间，文中“网关减半、丢包降一个数量级”仅作机制说明，部署前必须做覆盖与合规验证[3][4][9]。
+### 算例 B：$K = 5$ 个节点协作频谱感知（OR 融合法则）拯救阴影隐藏节点
 
-## 7. 局限、挑战与可改进方向
+设 $K = 5$ 台空间分散的边缘节点各自独立执行频谱感知并将 1-bit 硬判决上报给融合中心（FC），单节点因阴影衰落导致漏检率偏高（单节点检测率仅 $P_d = 0.70$，虚警率 $P_{fa} = 0.05$）。融合中心采用保守的 **OR 规则**（只要任意 1 台节点报告“有主用户”，全组即退避静默）：
+- **全局协作检测率 $Q_d$**：
 
-### 1. 受限节点算不动“好检测器”
+    $$Q_d = 1 - (1 - P_d)^K = 1 - (1 - 0.70)^5 = 1 - 0.00243 = \mathbf{99.76\%}$$
 
-**局限**：循环平稳/深度学习感知超出微控制器预算。
-**改进**：默认能量检测 + 网关侧协作/数据库；把重计算上移。
+    （漏检概率从 $30\%$ 骤降至 **$0.24\%$**，几乎彻底消除阴影隐藏干扰！）
+- **全局协作虚警率 $Q_{fa}$ 代价**：
 
-### 2. 监管碎片与商用稀疏
+    $$Q_{fa} = 1 - (1 - P_{fa})^K = 1 - (1 - 0.05)^5 = \mathbf{22.62\%}$$
 
-**局限**：各国 TVWS/CR 规则不一，模组与认证生态弱于 ISM。
-**改进**：产品按目标市场做合规矩阵；优先数据库模式满足审计。
+    （虽然保住了主用户安全，但有 $22.6\%$ 的空闲好时机被误报浪费——工程上改用 $k\text{-out-of-}K$ 多数表决如 $k=2$ 可将 $Q_{fa}$ 压回 **$2.26\%$**，同时维持 $Q_d = \mathbf{96.9\%}$）。
 
-### 3. 退出时限与业务连续性
+---
 
-**局限**：PU 返回后须在短时内腾频（量级常为百毫秒级要求，依条款），切换造成丢包。
-**改进**：多信道预留、快速重配射频；关键告警走蜂窝/有线备份。
+## 4. 失效边界与工程落地现实
 
-### 4. 隐藏终端无法靠协作彻底消除
+1. **纯终端本地频谱感知已基本被“地理数据库驱动（Database-Driven）”取代**：由于单靠能量检测撞死在 $-3\text{ dB}$ SNR Wall 上，且高阶循环平稳检测功耗远超电池节点预算，FCC 与 ETSI 现行商用规范（如 TVWS 与美国 3.5 GHz CBRS）**不再信任廉价终端自己“听一听就随便发”**，而是要求设备先通过已有窄带链路向云端频谱管理数据库（SAS / WSDB）报位置坐标获取合法可用信道清单，仅由极少数常供电专用高敏探针（ESC）负责监听雷达信号。
+2. **控制信道悖论与感知-吞吐折中**：协作感知要求节点把判决结果传回融合中心，需要一条免干扰的公共控制信道（CCC）；且感知时间 $\tau_s$ 占帧周期 $T$ 的比例越大，留给业务传输的有效吞吐 $(1 - \tau_s/T) C$ 越低，频繁唤醒听频谱还会快速消耗传感节点电量。
 
-**局限**：协作节点若同处阴影，仍会集体漏检。
-**改进**：数据库主用、感知备用；保守功率与排除区。
+---
 
 ## 参考文献
 
-[1] S. Haykin, "Cognitive Radio: Brain-Empowered Wireless Communications," IEEE JSAC, 2005.
-[2] I. F. Akyildiz et al., "Cooperative spectrum sensing in cognitive radio networks: A survey," Physical Communication, 2011.
-[3] FCC, "Unlicensed Operation in the TV Broadcast Bands," Second Memorandum Opinion and Order, FCC 10-174.
-[4] IEEE 802.22, "Cognitive Wireless RAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications," TV 频段 WRAN.
-[5] T. Yucek and H. Arslan, "A Survey of Spectrum Sensing Algorithms for Cognitive Radio Applications," IEEE Communications Surveys & Tutorials, 2009.
-[6] R. Zhang et al., "Energy-efficient spectrum sensing for cognitive radio-based IoT," IEEE Internet of Things Journal（及同类能效感知研究）.
-[7] J. Mitola III, "Cognitive Radio: An Integrated Agent Architecture for Software Defined Radio," PhD dissertation, KTH, 2000.
-[8] Y.-C. Liang et al., "Sensing-Throughput Tradeoff for Cognitive Radio Networks," IEEE Trans. Wireless Communications, 2008.
-[9] Ofcom, "TV White Spaces" 监管与数据库框架相关文件.
-[10] IEEE 802.11af, "Television White Spaces (TVWS) operation" 相关标准.
-[11] ITU-R, "Definitions of Software Defined Radio (SDR) and Cognitive Radio System (CRS)," SM.2152.
-[12] ETSI, "EN 301 598: White Space Devices (WSD)" 欧洲白空间设备要求.
+[1] T. Yucek and H. Arslan, "A Survey of Spectrum Sensing Algorithms for Cognitive Radio Applications," *IEEE Communications Surveys & Tutorials*, vol. 11, no. 1, pp. 116–130, 2009.  
+[2] R. Tandra and A. Sahai, "SNR Walls for Signal Detection," *IEEE Journal of Selected Topics in Signal Processing*, vol. 2, no. 1, pp. 4–17, Feb. 2008.  
+[3] I. F. Akyildiz, B. F. Lo, and R. Balakrishnan, "Cooperative Spectrum Sensing in Cognitive Radio Networks: A Survey," *Physical Communication*, vol. 4, no. 1, pp. 40–62, Mar. 2011.

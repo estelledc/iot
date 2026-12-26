@@ -18,159 +18,103 @@ tags:
 - 安全启动
 - NIST-800-161
 - 安全供应
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # IoT 供应链安全：从芯片到云端的信任链
 
-> **难度**：🟡 中级 | **领域**：供应链安全、硬件安全 | **关键词**：SBOM, SLSA, C-SCRM, 安全启动 | **阅读时间**：约 25 分钟
+一台物联网设备在最终通电接入客户内网之前，要跨越漫长而割裂的全球物理与数字供应链：**第三方 RTL 硅知识产权核（IP Core）$\to$ 晶圆代工与封测厂 $\to$ 芯片原厂 BSP SDK 与开源依赖库 $\to$ 研发交叉编译 CI 构建机 $\to$ 外包 EMS 贴片与固件烧录代工厂 $\to$ 经销物流与现场零接触入网**。
 
-## 日常类比
+攻击者早已发现：与其在现场一台台硬啃开了安全启动和 TLS 的终端，不如直接攻陷上游**构建服务器（如 SolarWinds Sunburst 在编译瞬间注入后门，让厂商自己的合法 HSM 私钥给木马签上正版数字签名！）**[9]、投毒开源基础组件（如 2024 年 XZ Utils `liblzma` 构建脚本后门[10]），或在外包代工厂烧录工装上截留根密钥超量盗产克隆机（Overproduction & Cloning）[6]。一旦上游失守，设备端的安全启动不仅拦不住攻击，反而会成为帮攻击者拒绝非官方修复的帮凶。
 
-网购高档橄榄油时，你会看产地、防伪码、封条——但若工厂换原料、运输途中调包、防伪标本身是假的，标签帮不上忙。物联网（Internet of Things, IoT）供应链更复杂：芯片、电路板、固件、第三方库、云软件开发工具包（Software Development Kit, SDK）任一环被篡改，都可能污染整批设备。SolarWinds、Log4j、XZ Utils 等事件表明：攻破一个上游节点，等于同时打击大量下游用户[2][9][10]。
+## 一、软硬双链条全栈供应链攻击面与信任断裂点
 
-## 摘要
+将物联网供应链按“硅片物理流”与“固件代码流”两条汇合线拆开，逐站锁定核心信任断裂点（体系框架对齐 **NIST SP 800-161 Rev. 1 C-SCRM**[1]）：
 
-本文按芯片→固件→软件→云服务分层梳理 IoT 供应链攻击面，覆盖硬件木马、软件物料清单（Software Bill of Materials, SBOM）、构建完整性（SLSA / in-toto）、NIST SP 800-161 供应链风险管理（Cybersecurity Supply Chain Risk Management, C-SCRM）与安全供应（Secure Provisioning）。文中事件影响规模与响应时间来自公开复盘/调查口径，跨组织差异大，宜作量级参考。
+```
+[硅片与硬件制造链]
+ 第三方 RTL IP ──► 晶圆制造/封测 ──► 元器件分销(防翻新/仿冒IC) ──► 外包 EMS PCB 贴片与产测烧录工装
+       │                                                                    │
+  (硬件木马 HT)                                                (产线窃取明文烧录密钥 / 超量灰色克隆机)
+                                                                            ▼
+[固件与软件构建链]                                                ┌────────────────────┐
+ 开源库/原厂 SDK ──► Git 源码仓 ──► CI 交叉编译机 ──► HSM 镜像签名 ─►│ 出厂设备 (IDevID)  │──► 客户现场 FDO 入网
+       │                                 │                        └────────────────────┘
+ (XZ/依赖投毒)               (SolarWinds 式构建环境篡改)
+```
 
-## 1. IoT 供应链攻击向量
+| 供应链环节 | 典型高危攻击模式 | 为何传统末端防御失效 | 核心密码学与工程反制锚点 |
+| --- | --- | --- | --- |
+| **开源与 SDK 依赖** | 恶意维护者后门（XZ Utils）、同名抢注包（Typosquatting）、陈旧闭源 `.a` 库 | 代码在进入自家仓库前已带毒，正版编译+正版签名一路绿灯 | 锁定依赖树密码学哈希（`west.lock` / Yocto `sha256sum`）、双人源码加构建脚本审查、构建期 SBOM[5] |
+| **CI/CD 交叉构建机** | 入侵持久驻留构建节点，在编译器写 `.o` 后、送 HSM 签名前篡改二进制（SolarWinds） | HSM 只认送签哈希，分不清送来的哈希是否真由干净 Git 源码编出 | **SLSA L3 短暂隔离构建器 + in-toto 多步签名布局 + 可重现构建（Reproducible Builds）**[4][7] |
+| **外包代工产线（EMS）** | 烧录电脑感染木马拷走整批设备私钥，或代工厂夜班私自多贴 5000 块板刷同一镜像当水货卖 | 克隆机拥有 100% 合法的固件签名与完全相同的共享凭证 | **IEEE 802.1AR 芯片原厂/安全元件内部生成私钥（私钥永不出片）+ HSM 加密烧录配额令牌**[3] |
+| **物流周转与现场交付** | 运输途中拆盒重焊篡改 SPI Flash / 植入飞线嗅探模块（Interdiction），或默认配网口令劫持 | 客户首次上电前物理无人看管 | 带防拆篡改度量的远程证明 + **FIDO Device Onboard (FDO) 延迟绑定所有权凭证**[8] |
 
-### 1.1 攻击面分层
+## 二、软件构建完整性：in-toto 密码学布局、SLSA L3 与可重现构建验证
 
-| 层次 | 典型威胁 | 后果 |
-|------|----------|------|
-| 芯片/IP | 硬件木马、不可信 IP 核 | 后门潜伏、密钥泄露 |
-| PCB/元器件 | 仿冒件、焊接篡改 | 功能降级或植入 |
-| 固件/引导 | 未签名镜像、引导劫持 | 持久控制 |
-| 软件依赖 | 恶意包、0-day 库 | 远程代码执行 |
-| 构建/CI | 流水线投毒 | 合法签名的恶意产物 |
-| 云/更新 | SDK 密钥、更新通道劫持 | 规模化沦陷 |
+如果连 CI 编译服务器本身都可能被入侵，如何确保最终送到 HSM 去签名的 `firmware.bin` 毫厘不差地对应经过两位工程师代码评审的那次 Git Commit？
 
-### 1.2 历史事件（公开口径）
+### 1. SLSA（Supply-chain Levels for Software Artifacts）与 in-toto 链路核验
+由 Google 发起并交由 OpenSSF 维护的 **SLSA v1.0**[4] 与 CNCF **in-toto 框架**[7] 用密码学收据锁死构建流水线：
+- **短暂隔离无根构建环境（Ephemeral Hermetic Builder, SLSA Build L3）**：每次固件发布编译在全新拉起、**彻底断绝外网访问（Hermetic，仅能读取内部已校验 SHA-256 的源码镜像缓存，杜绝编译脚本联网偷拉后门载荷）**的一次性沙箱中执行，编完立即销毁虚拟机，消除跨次构建驻留后门；
+- **in-toto 多阶段步进证明（Link Metadata）**：项目安全负责人离线用根密钥签发一份 `root.layout`，严格规定：
+  1. `tag-release` 步骤必须满足至少 $2$ 把不同研发工程师硬件密钥（YubiKey SSH 签名）的产物哈希一致；
+  2. `cross-compile` 步骤产出的 `firmware.bin` 摘要必须由隔离构建器自动签发 **SLSA Provenance（溯源声明，精确记录输入 Git Commit SHA、编译器容器镜像摘要与全部编译标志）**；
+  3. **HSM 固件签名前置门禁**：HSM 签名网关在动用 `SK_firmware` 签发正式 OTA 包前，自动校验整条 `in-toto` 证据链与 SLSA Provenance 签名——任何绕过 Git 评审直接在构建机塞入的野生二进制均会被 HSM 拒签！
 
-| 事件 | 年份 | 方式 | 公开影响量级 | IoT 教训 |
-|------|------|------|-------------|----------|
-| SolarWinds Sunburst | 2020 | CI/CD 注入 | 上万组织量级 | 构建环境须隔离审计[9] |
-| Log4Shell | 2021 | 开源库漏洞 | 极广（含大量联网系统） | SBOM 与依赖治理[5] |
-| Codecov | 2021 | CI 脚本篡改 | 数万用户量级 | 工具链亦是攻击面 |
-| 3CX | 2023 | 上游依赖链 | 数十万企业量级 | 多级传导 |
-| XZ Utils | 2024 | 社工维护者 | 潜在全球 Linux 影响 | 开源维护信任薄弱[10] |
+### 2. 确定性可重现构建（Reproducible Builds）消除编译器信任盲区
+即便用了隔离构建器，如果交叉编译器容器本身被植入了 Ken Thompson 式“信任信任（Trusting Trust）”后门怎么办？终极技术防线是**逐比特可重现构建**：让位于两套完全独立基础设施（甚至不同操作系统宿主）上的构建机编译同一份 Git Commit，要求产出的两份 `firmware.bin` 的 **`SHA-256` 逐比特 100% 相等**！
 
-### 1.3 硬件木马
+在嵌入式 C/C++ 交叉编译（`arm-none-eabi-gcc`）中，默认连续编两次同一源码算出的哈希**一定不同**，必须精准铲除三类非确定性噪音源：
+1. **剥离编译时间宏**：彻底禁用源码中的 `__DATE__` 与 `__TIME__` 宏（加 `-Werror=date-time` 强制报错），统一注入受控环境变量 `SOURCE_DATE_EPOCH`（绑定为最后一次 Git Commit 的 Unix 时间戳）；
+2. **消除宿主绝对路径泄漏**：断言宏 `__FILE__` 与 DWARF 调试段会把构建机工作目录（如 `/home/runner/build_892/src/main.c`）硬编码进 `.rodata` 段——必须强制开启 GCC 参数 `-ffile-prefix-map=${BUILD_DIR}=.`；
+3. **固定归档与文件系统打包顺序**：静态库 `ar` 必须加确定性标志 `ar Drc`（抹平文件 `uid/gid/mtime`），构建 `SquashFS` 镜像时显式指定 `-all-root -no-exports -mkfs-time $SOURCE_DATE_EPOCH` 并按字典序固定目录遍历顺序。
 
-| 类型 | 触发方式 | 检测难度 | 示例 |
-|------|----------|----------|------|
-| 组合逻辑 | 稀有输入组合 | 高 | 特定包触发后门 |
-| 时序 | 运行足够周期后 | 极高 | 延迟激活 |
-| 模拟 | 温/压条件 | 极高 | 条件下泄露 |
-| 参数 | 改电路参数 | 极高 | 加速老化 |
+## 三、不可信外包代工厂（EMS）的安全供应（Zero-Trust Provisioning）与防超产账本
 
-设计→综合→布局布线→掩膜→晶圆→封装各阶段均可成为植入点；检测成本高，故工程上更依赖可信代工、分割制造与运行时异常监测[6]。
+硬件量产往往委托给第三方代工厂（EMS）。如果品牌商把 `100,000` 个设备身份私钥打包成 CSV 明文发给代工厂产测电脑写入 Flash，无异于把全系产品的根信任直接拱手让人。
 
-## 2. 硬件信任根与安全启动
+### 1. IEEE 802.1AR 设备身份（IDevID）与片内密钥自举
+遵循 **IEEE 802.1AR-2018 安全设备标识标准**[3]，零信任产线注入遵循两条铁律：
+- **私钥在芯片肚子里自己生，一辈子不出片**：产测工装通过 UART/SWD 向芯片内的安全元件（如 EdgeLock SE050 / ATECC608B）或 SRAM PUF 安全固件发送一条 `GenerateKeyPair()` 指令；芯片利用自身硬件 TRNG 在隔离区内生成唯一椭圆曲线公私钥对 $(\text{PK}_i, \text{SK}_i)$，**仅将公钥 $\text{PK}_i$（附带芯片原厂背书证明）导出给产测工装**；
+- **配额受限的产线 HSM 证书签发器**：品牌商放在代工厂机柜里的防拆硬件黑盒（Provisioning Appliance / 云端联动 HSM）内置经过预授权的**精确生产配额计数器（例如某订单仅授权签发 $N_{\text{quota}} = 50{,}000$ 张 `IDevID` 出厂 X.509/CBOR 设备证书）**。每签发一颗芯片扣减 $1$ 个配额并实时登记设备公钥指纹至品牌商透明审计日志——代工厂即便夜班偷偷多贴 $5{,}000$ 块一模一样的电路板，因拿不到品牌商 CA 签发的 `IDevID` 证书，水货克隆机在云端接入网关处一步也登不上去！
 
-信任链：不可变 ROM/eFuse 信任根 → 签名引导 → 内核 → 应用 → 运行时完整性。MCUboot 等方案在资源受限 MCU 上验证分区镜像签名，失败则拒绝启动或回退 A/B 分区。
+### 2. FIDO Device Onboard (FDO)：买的时候还不知道卖给谁，怎么实现现场零接触安全认领？
+传统物联网最痛的“最后一公里”矛盾是：工厂生产网关时，根本不知道这台盒子三个月后会被卖给甲医院还是乙工厂（无法在出厂时预烧客户的私有云域名和根证书）；若留一个 `admin/admin` 本地配网热点让现场电工去手机连，又带来了巨大的大规模配置漏洞。
 
-设备身份可结合芯片唯一 ID、物理不可克隆函数（Physical Unclonable Function, PUF）与出厂证书；供应链各站（晶圆、贴片、烧录、测试）写入可验证溯源记录，部署前校验阶段完整性。
+**FIDO 联盟制定的 FDO 标准（FIDO Device Onboard v1.1）**[8] 通过**密码学所有权凭证（Ownership Voucher）延迟绑定**彻底解开了这个死结：
 
-## 3. 软件供应链安全
+```
+[1. 代工厂出厂] 设备内部生成受 RoT 保护的身份密钥，工厂生成签名的 Ownership Voucher V_0 (含设备公钥哈希)
+       │
+[2. 供应链流转] 硬件不开箱！品牌商 ──(把 V_0 追加签名转交给经销商 PK_dist)──► 经销商 ──(追加签名转交给最终客户 PK_owner)──► V_n
+       │        (链式凭证: H(PK_dev) ──► PK_mfg ──► PK_dist ──► PK_owner，全程无需给设备通电!)
+[3. 客户现场通电] 设备首次联网联系 Rendezvous (RV) 引导服，验证客户服务器持有的最终 Voucher 链 V_n 与私钥签名，
+                  自动将信任根无缝移交至客户私有云 (注入 LDevID 业务证书并永久关闭首次认领通道)!
+```
 
-### 3.1 SBOM
+### 算例：批次仿冒芯片抽检的统计学盲区（为什么物理抽检防不住定向植入？）
+在元器件来料检验（IQC）中，针对拆机翻新件或硬件木马（Hardware Trojan）[6]，中小厂商常依赖抽样 X 射线或电参数测试。算一笔简单的**超几何分布漏检概率账**：
+设一批采购的 $N = 10{,}000$ 颗电源管理或通信芯片中，不良分销商恶意混入了 $M = 100$ 颗植入了后门或翻新的问题芯片（掺假比例 $1\%$）。若质检部门随机抽取 $n = 50$ 颗做破坏性开盖/侧信道金样比对，**一颗问题芯片都没抽中（全绿放行）的概率**高达：
 
-SBOM 回答"产品里有什么"。常用 SPDX / CycloneDX；Syft 生成、Grype 等扫描已知漏洞[5][8]。公开调查称具备完整 SBOM 的组织在大型 0-day 事件中影响面评估更快——具体小时/天数字因组织成熟度而异，下表为示意量级而非承诺 SLA。
+$$P(\text{零检出}) = \frac{\binom{N - M}{n}}{\binom{N}{n}} \approx \left(1 - \frac{M}{N}\right)^n = 0.99^{50} \approx \mathbf{60.5\%}$$
 
-| 能力 | 有可用 SBOM（倾向） | 无 SBOM（倾向） |
-|------|-------------------|----------------|
-| 影响评估 | 小时–天级 | 天–周级 |
-| 修复编排 | 可按组件定位 | 易遗漏暗依赖 |
-| 遗漏风险 | 相对较低 | 相对较高 |
+超过六成概率会漏网！这从概率论上证明了：**物理抽检只能防范整批假货，防不住小比例定向硬件植入**——关键密钥运算必须锁定在具备原厂密码学出生证明（芯片级 Attestation / PUF 认证）的安全芯片内，并在运行期结合网络与功耗行为异常基线做纵深兜底。
 
-### 3.2 构建系统加固
+## 四、局限性与工程落地优先级边界
 
-| 措施 | 做法 | 工具/框架 |
-|------|------|-----------|
-| 环境隔离 | 一次性构建器 | GitHub Actions / GitLab CI |
-| 可重现构建 | 同源同环境同产物 | Yocto 等 |
-| 产物签名与溯源 | 签名+provenance | Sigstore / in-toto[7] |
-| 依赖锁定 | 版本+哈希 | west.lock 等 |
-| 双人审核 | 关键路径强制评审 | CODEOWNERS |
-| 成熟度分级 | 文档→加固→可重现 | SLSA L1–L4[4] |
-
-| SLSA 级别 | 要求摘要 | IoT 对应 |
-|-----------|----------|----------|
-| L1 | 构建有文档 | 记录固件步骤 |
-| L2 | 版本控制+构建服务 | 自动化 CI |
-| L3 | 平台加固+可追溯 | 隔离构建+in-toto |
-| L4 | 双人审核+可重现 | 完整审计（成本高） |
-
-## 4. NIST SP 800-161 C-SCRM
-
-NIST SP 800-161 Rev.1 将供应链风险拆到组织策略、任务/采购与运营控制三层：定义风险偏好 → 供应商评估与合同条款 → 技术验证与事件响应[1]。供应商评估应覆盖认证、安全开发生命周期（Secure SDLC）、漏洞披露与补丁时效、下级供应商透明度与地缘风险。
-
-## 5. 芯片级安全与供应
-
-| 器件（示例） | 类型 | 能力摘要 | 接口 |
-|-------------|------|----------|------|
-| ATECC608B 等 | 安全元素 | ECC/AES/SHA 等 | I2C |
-| OPTIGA / SE050 / STSAFE 等 | 安全芯片/元素 | 证书与密钥保护 | I2C/SPI |
-| PSA 认证 MCU | 集成安全 | TrustZone+安全存储 | 片上 |
-
-批量单价随用量与年份波动，选型以当期报价与认证级别为准。出厂安全供应：一次性令牌、私钥写入不可读槽位、根 CA 哈希烧 eFuse、锁定二次供应、清除 RAM 敏感残留。
-
-## 6. 仿冒检测与优先级清单
-
-| 检测方法 | 成本 | 可靠性倾向 |
-|----------|------|-----------|
-| 外观/包装 | 低 | 低 |
-| 电气参数 | 低 | 中 |
-| X 射线 | 中 | 中 |
-| PUF 认证 | 低（需芯片支持） | 高 |
-| 去盖分析 | 高 | 高 |
-| 侧信道指纹 | 中 | 高（需基线） |
-
-| 优先级 | 措施 | 成本 | 影响 |
-|--------|------|------|------|
-| P0 | 维护 SBOM + 漏洞扫描 | 低 | 极高 |
-| P0 | 安全启动与固件签名 | 低 | 极高 |
-| P1 | CI 依赖审计、构建隔离 | 低–中 | 高 |
-| P2 | 供应商评估、安全元素 | 中 | 高 |
-| P3 | 可重现构建、SLSA≥3 | 高 | 高 |
-| P4 | 硬件入库深度检测 | 高 | 视威胁 |
-
-## 7. 局限、挑战与可改进方向
-
-### 1. SBOM 覆盖不全与"生成即过时"
-
-**局限**：二进制第三方 blob、私有 SDK、运行时动态加载常不在 SBOM；一次生成后未随构建更新会误导响应。
-**改进**：每次发布流水线强制产出并签名 SBOM；对闭源组件要求供应商附带组件清单；定期用实装扫描反证。
-
-### 2. 硬件木马检测对中小 OEM 不现实
-
-**局限**：去盖、侧信道金样对比成本高，中小厂商难独立完成。
-**改进**：采购合同绑定可信代工与批次追溯；关键密钥路径用独立 SE；运行时行为基线作补偿控制。
-
-### 3. SLSA 高等级与嵌入式工具链摩擦
-
-**局限**：可重现构建在交叉编译、专有链接器、时间戳嵌入场景易失败；双人审核拖慢紧急补丁。
-**改进**：先达到 L2/L3 可追溯；对引导与密码组件单独提高门禁；紧急补丁走加急双人+事后复盘。
-
-### 4. 多级供应商透明度不足
-
-**局限**：一级供应商不愿或不能披露晶圆厂/封测厂；地缘与合规要求冲突。
-**改进**：分级披露（关键安全芯片强制、通用阻容宽松）；用 C-SCRM 评分驱动替代源；监控公开漏洞与仿冒预警。
+1. **硬件木马（Silicon Hardware Trojan）的检测成本天花板**[6]：在晶圆掩膜或第三方闭源 RTL IP 核中植入仅由极罕见 64 位特定魔数报文序列触发的几个逻辑门木马，常规功能测试与小样本侧信道信噪比根本测不出来。绝大多数物联网 OEM 不具备自建可信晶圆厂的能力，现实工程解法是**采购具备 CC EAL5+/EAL6+ 或 FIPS 140-3 认证的主流原厂安全元件（SE）承载根信任，并在网关架构上对不可信外围通信模组（如基带芯片）实施 IOMMU / 总线防火墙零信任隔离**（即使基带模组含后门，也无法通过 DMA 读写主控安全内存）。
+2. **中小团队落地优先级阶梯（切忌本末倒置）**：不要在连安全启动都没开、Git 仓库里还躺着明文私钥的时候去空谈 SLSA L4。最高投资回报比的递进顺序始终是：**① 硬件安全启动 + 独立每设备身份密钥（消灭一破百破）$\to$ ② 构建期自动化 SBOM + VEX 漏洞扫描（摸清家底）$\to$ ③ 短暂隔离 CI 构建 + 双人审核 + 离线 HSM 固件签名（守住 OTA 管道）$\to$ ④ 可重现构建与 FDO 零接触产权流转**。
 
 ## 参考文献
 
-[1] NIST, "SP 800-161 Rev.1: Cybersecurity Supply Chain Risk Management Practices," 2022.
-[2] CISA, "Defending Against Software Supply Chain Attacks," 2021.
-[3] T. Herr et al., "Breaking Trust: Shades of Crisis Across an Insecure Software Supply Chain," Atlantic Council, 2020.
-[4] SLSA, "Supply-chain Levels for Software Artifacts," https://slsa.dev/
-[5] NTIA, "Minimum Elements for a Software Bill of Materials," 2021.
-[6] M. Tehranipoor et al., *Counterfeit Integrated Circuits: Detection, Avoidance, and Tolerance*, Springer, 2023.
-[7] in-toto, "A Framework for Supply Chain Integrity," https://in-toto.io/
-[8] CycloneDX / SPDX, "SBOM Standards," 2024 相关文档.
-[9] S. Peisert et al., "Perspectives on the SolarWinds Incident," IEEE Security & Privacy, 2021.
-[10] L. Jia, "The XZ Utils Backdoor: Lessons for Open Source Security," IEEE Software, 2024.
-[11] The Linux Foundation, "Open Source Software Supply Chain Security," 相关白皮书/报告, 2023–2024.
-[12] NIST, "SSDF (SP 800-218): Secure Software Development Framework," 2022.
+[1] J. Boyens, A. Smith, N. Bartol, K. Winkler, A. Holbrook, and M. Fallon, *Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations*, NIST Special Publication 800-161 Rev. 1, May 2022.
+[2] Cybersecurity and Infrastructure Security Agency (CISA) and NSA, "Defending Against Software Supply Chain Attacks," Joint Cybersecurity Technical Guidance, Apr. 2021.
+[3] IEEE Computer Society, *IEEE Standard for Local and Metropolitan Area Networks — Secure Device Identity*, IEEE Std 802.1AR-2018, Aug. 2018.
+[4] Open Source Security Foundation (OpenSSF), "Supply-chain Levels for Software Artifacts (SLSA) Specification Version 1.0," Linux Foundation Specification, Apr. 2023.
+[5] National Telecommunications and Information Administration (NTIA), "The Minimum Elements For a Software Bill of Materials (SBOM)," U.S. Dept. of Commerce, Jul. 2021.
+[6] M. Tehranipoor and F. Koushanfar, "A Survey of Hardware Trojan Taxonomy and Detection," IEEE Design & Test of Computers, vol. 27, no. 1, pp. 10–25, Jan.–Feb. 2010.
+[7] S. Torres-Arias, H. Afzali, T. K. Kuppusamy, R. Curtmola, and J. Cappos, "in-toto: Providing Farm-to-Table Guarantees for Bits and Bytes," Proc. 28th USENIX Security Symp., 2019, pp. 1393–1410.
+[8] FIDO Alliance, "FIDO Device Onboard (FDO) Specification Version 1.1," FIDO Proposed Standard, Apr. 2022.
+[9] S. Peisert et al., "Perspectives on the SolarWinds Incident," IEEE Security & Privacy, vol. 19, no. 2, pp. 7–13, Mar.–Apr. 2021.
+[10] P. Przymus and T. Durieux, "Anatomy of the XZ Utils (`CVE-2024-3094`) Social Engineering and Build System Supply-Chain Backdoor," IEEE Software, vol. 41, no. 5, 2024.
+[11] C. Lamb and S. Zacchiroli, "Reproducible Builds: Increasing the Integrity of Software Supply Chains," IEEE Software, vol. 39, no. 2, pp. 62–70, Mar.–Apr. 2022.
+[12] M. Souppaya, K. Scarfone, and D. Dodson, "Secure Software Development Framework (SSDF) Version 1.1," NIST Special Publication 800-218, Feb. 2022.

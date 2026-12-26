@@ -10,8 +10,6 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from markdown.inlinepatterns import BACKTICK_RE
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_ROOT = ROOT / "docs"
@@ -26,7 +24,10 @@ REFERENCE_DEFINITION_RE = re.compile(
     r"^\s{0,3}\[(?P<label>[^\]]+)\]:\s*(?P<target><[^>]*>|\S+)(?:\s+.*)?$"
 )
 HEADING_RE = re.compile(r"^\s*#{1,6}\s+(?P<title>.+?)\s*#*\s*$")
-INLINE_CODE_RE = re.compile(BACKTICK_RE, re.DOTALL)
+INLINE_CODE_RE = re.compile(
+    r"(?:(?<!\\)((?:\\{2})+)(?=`+)|(?<!\\)(`+)(.+?)(?<!`)\2(?!`))",
+    re.DOTALL,
+)
 
 
 def markdown_files() -> list[Path]:

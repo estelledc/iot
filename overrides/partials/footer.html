@@ -1,4 +1,3 @@
-<!-- Shared Jason DS footer for home and content pages -->
 <footer class="md-footer">
   {% if page.previous_page or page.next_page %}
   <div class="md-footer__inner md-grid">
@@ -24,18 +23,16 @@
     <div class="md-footer-meta__inner md-grid">
       <div class="jx-footer-custom">
         <div class="jx-footer-custom__colophon">
-          <strong>IoT Notebook</strong>
-          <span>Jason Xun · IoT Reading Station</span>
+          <strong>物联网全栈技术学习站</strong>
+          <span>L1 感知与硬件 → L8 前沿系统</span>
         </div>
-        <nav class="jx-footer-custom__index">
-          <a href="https://estelledc.github.io/">hub</a>
-          <a href="https://estelledc.github.io/about/">about</a>
-          <a href="https://estelledc.github.io/resume/">resume</a>
-          <a href="https://github.com/estelledc/iot">github</a>
-          <a href="{{ 'roadmap/' | url }}">roadmap</a>
-          <a href="{{ 'progress/' | url }}">progress</a>
+        <nav class="jx-footer-custom__index" aria-label="页脚导航">
+          <a href="{{ '' | url }}">首页</a>
+          <a href="{{ 'roadmap/' | url }}">学习路线</a>
+          <a href="{{ 'tags/' | url }}">标签索引</a>
+          <a href="https://github.com/estelledc/iot">GitHub</a>
         </nav>
-        <span class="jx-footer-custom__stamp">持续维护</span>
+        <span class="jx-footer-custom__stamp">8 Layers · Full-Stack IoT</span>
       </div>
     </div>
   </div>

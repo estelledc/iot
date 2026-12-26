@@ -16,104 +16,118 @@ tags:
 - 确定性网络
 - IETF
 - 工业IoT
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # 确定性网络DetNet在工业IoT中的应用
 
-> **难度**：🔴 高级 | **领域**：确定性网络、工业广域互联 | **阅读时间**：约 22 分钟
+## 1. TSN 出了车间就失效：为什么工业广域互联需要 L3 确定性网络？
 
-## 日常类比
+IEEE 802.1 TSN（时间敏感网络）把以太网变成了具备微秒级确定性时延的工业总线，但它有一个天生的边界：**TSN 工作在二层（L2）局域网广播域内**。当以下真实工业场景出现时，纯二层 TSN 无法跨越路由器：
 
-普通快递尽力排队；运移植器官则预留专线、站站留位。IETF DetNet（Deterministic Networking）在 IP/MPLS 上为指定流做资源预留与冗余，把「大概能到」变成「延迟有上界、规划内不因拥塞丢包」。TSN（Time-Sensitive Networking）像楼内确定性走廊；DetNet 像城际确定性高速——常见拼法是 TSN 岛经 DetNet WAN 再进另一 TSN 岛[1][4][5]。
+- 跨厂区电网继电保护（相距 30–100 km 的变电站之间要求端到端时延抖动严格受控、零拥塞丢包）；
+- 远程手术或矿山远程无人挖掘机控制（流量必须穿过企业园区三层核心网、城域 MPLS/SRv6 骨干网）；
+- 多车间 TSN 孤岛之间的跨子网互联。
 
-## 摘要
+传统 IP 路由器基于“尽力而为（Best-Effort）”统计复用：只要某条骨干链路瞬间涌入大量视频或备份流量，控制报文就会在路由器队列里排队抖动甚至尾部丢包。**IETF DetNet（Deterministic Networking，RFC 8655）** 正是将 TSN 的确定性保证从 L2 扩展到 **L3 路由网络（IP / MPLS / SRv6）** 的标准架构。
 
-讲解服务/转发子层、PREOF、MPLS/IP 数据面与集中控制。电力远动等用例中的毫秒级数字来自领域需求与试验配置，换拓扑必须重算路径延迟预算[5][6]。
+---
 
-## 1 目标与和 TSN 分工
+## 2. DetNet 架构分层：服务子层（PREOF）与转发子层
 
-DetNet 追求：有界延迟、低抖动、规划下零拥塞丢包、经冗余达高可靠[1]。
+RFC 8655 与 RFC 8938 将 DetNet 数据平面严格拆分为两个子层，分别解决**可靠性（零丢包）**和**有界时延（零拥塞排队）**：
 
-| 维 | TSN | DetNet |
-|----|-----|--------|
-| 层次 | 主要 L2 以太网 | 主要 L3 IP/MPLS |
-| 范围 | 站点/园区局域网 | 跨站点广域 |
-| 标准 | IEEE 802.1 | IETF |
-| 可靠 | 802.1CB FRER 等 | PREOF（同类思想） |
-| 成熟度 | 商用相对更多 | 标准化与试点并行 |
-
-仅靠 TSN 不够的场景：跨厂协同、远动保护穿 IP 骨干、多场馆同步媒体等[5]。
-
-## 2 架构与 PREOF
-
-节点角色：PE（边缘，封装/解封装与 PREOF）、P（中继确定性转发）、控制器（路径、准入、下发）[1]。
-
-服务子层：流识别、序列号、PREOF（Packet Replication, Elimination, and Ordering Functions）。转发子层：显式路径、队列/带宽预留、整形[1][6]。
-
-```
-源 --复制--> 路径A --+
-     --复制--> 路径B --+--> 消除/排序 --> 宿
+```text
++-----------------------------------------------------------------------+
+|  应用层流量 (工业 PLC 控制帧 / 电网采样值 / 跨越广域网的 TSN 帧)         |
++-----------------------------------------------------------------------+
+|  DetNet Service Sub-layer (服务子层):                                  |
+|    - 包复制 (Replication)、去重消除 (Elimination)、保序 (Ordering)     |
+|    - 封装 4 字节 DetNet Control Word (d-CW，含 28-bit 序列号)          |
++-----------------------------------------------------------------------+
+|  DetNet Forwarding Sub-layer (转发子层):                               |
+|    - 显式路由路径 (Explicit Route，基于 MPLS-TE / SRv6 锁定转发路径)   |
+|    - 资源预留与队列整形 (Resource Allocation，如循环排队转发 CQF / ATS) |
++-----------------------------------------------------------------------+
+|  底层链路 (IEEE 802.1 TSN 以太网 / 5G URLLC / 光传送网 OTN)            |
++-----------------------------------------------------------------------+
 ```
 
-单路径故障时另一路径仍可交付；乱序由排序窗处理，窗过小丢、过大增延迟[6]。
+### 2.1 核心可靠性机制：PREOF（包复制、消除与保序）
 
-## 3 数据面与控制面
+广域网光纤割接或路由器单板故障时，等待 OSPF/BGP 重新收敛需要数百毫秒甚至数秒，工业控制系统早已宕机。DetNet 服务子层用空间换时间，实现了**零切换时间（Hitless）的无缝保护（PREOF，Packet Replication, Elimination, and Ordering Functions）**：
 
-| 承载 | 要点 |
-|------|------|
-| MPLS | F-Label 路径 + S-Label 流/PREOF，与 TE 自然结合[2] |
-| IP/SRv6 等 | 显式路径编码，适无 MPLS 域[3] |
-| 与 TSN 映射 | 流 ID、FRER、预留、QoS 门控在边缘对接[4] |
+1. **序列号打标**：入口边缘节点（Relay Node）给每个控制包打上 28 bit（或 16 bit）单调递增序列号（封装在 MPLS DetNet Control Word `d-CW` 中，RFC 8964）。
+2. **复制（Replication）**：将同一个包复制为两份或多份，沿物理链路完全不相交（Disjoint）的多条显式 MPLS/SRv6 路径同时发送。
+3. **消除（Elimination）**：汇合节点维护一个滑动历史窗口，**哪条路径的包先到就立刻转发哪一份**，随后到达的同序列号副本直接丢弃。
+4. **保序（Ordering）**：必要时缓冲微秒级乱序包，按序列号严格还原发送顺序交付给下游 TSN 域。
 
-控制：拓扑发现 → 流需求（带宽/延迟/可靠）→ 准入 → 多路径计算 → 逐节点预留 → NETCONF/YANG 等下发[1]。相对 DiffServ：不只标优先级，而是占住资源。
+```text
+                 [路径 A: 正常转发，耗时 1.2 ms]
+               /                                 \
+[源 PLC] -> [入口复制节点]                         [出口消除节点] -> [目标执行器]
+               \                                 /
+                 [路径 B: 备用不相交路径，耗时 1.5 ms]
+  * 即使路径 A 突然光纤中断，路径 B 的副本无缝顶上，切换丢包数 = 0！
+```
 
-## 4 用例与对比示意
+### 2.2 TSN 与 DetNet 的跨层协同映射（RFC 9023）
 
-电力 teleprotection、远程 SCADA、专业 AV 是常见叙事；专用 SDH 贵但行为熟，普通 IP VPN 抖动大，DetNet 意图在共享 IP 上逼近专线确定性[5]。
+当两座工厂的 L2 TSN 局域网需要通过 L3 DetNet 广域网相连时，边界网关（Edge Node）执行以下映射：
+- **流识别**：将 TSN 的 `(目的 MAC, VLAN ID, PCP 优先级)` 映射为 DetNet 的 `(MPLS S-Label + F-Label)` 或 `(IPv6 6-Tuple / SRv6 SID)`；
+- **整形协同**：DetNet 转发子层通过底层 TSN 的 802.1Qbv（时间感知整形）或异步流量整形（802.1Qcr ATS）为每条确定性流预留独占队列与带宽，确保非确定性背景流量（如普通 HTTP/FTP）绝不抢占控制流队列。
 
-| 指标倾向 | SDH 专线 | IP VPN+DiffServ | DetNet（目标） |
-|----------|----------|-----------------|----------------|
-| 延迟 | 低且稳 | 可变 | 有上界（设计值） |
-| 可靠 | 高 | 尽力偏高优 | PREOF 冗余 |
-| 成本 | 高 | 较低 | 中（升级+控制器） |
+---
 
-表值为定性对照，验收用仪表测延迟 CDF 与丢包[5][9]。
+## 3. 定量算例：广域网光纤物理时延底线与端到端时延上界
 
-## 5 局限、挑战与可改进方向
+在设计跨城域工业 DetNet 方案时，必须先算清物理传播时延与逐跳队列上界，避免给业务方承诺违背物理定律的“1 ms 跨省控制”。
 
-### 1. 逐流状态扩展性
+### 场景参数
+某智能电网差动保护系统需连接相距 $L = 60\text{ km}$ 的两个变电站，路径经过 $H = 5$ 台支持循环排队转发（CQF，单周期 $T_{\text{cyc}} = 200\ \mu\text{s}$）的 DetNet 路由器；链路速率 $R = 10\text{ Gbps}$，单帧长度 $S = 256\text{ B} = 2048\text{ bit}$，光纤折射率 $n \approx 1.5$（光在光纤中传播速度 $v \approx 2.0 \times 10^8\text{ m/s}$，即每公里固定延迟 $5\ \mu\text{s/km}$）。
 
-**局限**：每节点流状态随流数增长，难比肩 DiffServ 的少量队列。
-**改进**：聚合流类、分层域、只对真正关键流开 DetNet；其余用 TSN/普通 QoS[1][10]。
+### 逐项拆解端到端最坏时延 $D_{\max}$
 
-### 2. 与尽力流量共存
+1. **光纤物理传播时延（不可压缩的物理硬底线）**：
 
-**局限**：预留过多挤占普通业务；预留不足则确定性破裂。
-**改进**：严格准入与容量规划；切片/队列隔离；持续遥测违约率[1]。
+    $$
+    D_{\text{prop}} = \frac{L}{v} = 60\text{ km} \times 5\ \mu\text{s/km} = 300\ \mu\text{s}
+    $$
 
-### 3. 无线段不确定性
+2. **串行发送时延（5 跳 + 源端，共 6 段链路）**：
 
-**局限**：无线跳延迟/丢包破坏端到端界时延假设。
-**改进**：无线段用 5G URLLC/TSN 桥等有界技术；边界加抖动缓冲；跨域控制器协同[4][11]。
+    $$
+    D_{\text{tx}} = 6 \times \frac{2048\text{ bit}}{10^{10}\text{ bit/s}} \approx 1.23\ \mu\text{s}
+    $$
 
-### 4. 产业成熟度
+3. **路由器确定性排队时延上界（CQF 模型下每跳最多等待 $2 T_{\text{cyc}}$，入口到出口共 $H$ 跳最大排队上界 $(H + 1) \cdot T_{\text{cyc}}$，抖动上界 $2 T_{\text{cyc}}$）**：
 
-**局限**：芯片/路由器支持与运维工具仍不均。
-**改进**：先在 MPLS 骨干试点单类流；选择声明支持 RFC 数据面的平台；与 TSN CNC 工具链对齐[2][4][12]。
+    $$
+    D_{\text{queue,max}} = (5 + 1) \times 200\ \mu\text{s} = 1200\ \mu\text{s}
+    $$
 
-## 参考文献
+4. **端到端严格时延上界**：
 
-[1] RFC 8655, "Deterministic Networking Architecture," IETF.
-[2] RFC 8939, "DetNet Data Plane: MPLS," IETF.
-[3] RFC 9023 / related, DetNet IP data plane documents, IETF.
-[4] RFC 9024, DetNet–TSN interworking, IETF.
-[5] RFC 8578, "Deterministic Networking Use Cases," IETF.
-[6] RFC 9037 (and related), PREOF / packet replication elimination ordering.
-[7] RFC 8938, DetNet data plane framework.
-[8] N. Finn et al., introductions to IETF DetNet, IEEE Comm. Standards Magazine.
-[9] Utility teleprotection timing requirements literature (IEC domain).
-[10] Scalability analyses of per-flow reservation vs class-based QoS.
-[11] 5G URLLC and DetNet/TSN integration white papers.
-[12] Vendor DetNet trial notes (router/chip support status — verify current).
+    $$
+    D_{\max} = D_{\text{prop}} + D_{\text{tx}} + D_{\text{queue,max}} \approx 300 + 1.23 + 1200 = 1501.23\ \mu\text{s} \approx 1.50\text{ ms}
+    $$
+
+**关键洞察**：
+- 即使背景链路跑满 $9\text{ Gbps}$ 突发视频流量，只要 DetNet 控制流预留队列不被超额订阅，该保护报文的端到端时延**永远被锁死在 $1.50\text{ ms}$ 以内**，抖动被锁死在 $\pm 200\ \mu\text{s}$；
+- 若变电站距离扩大到 $1000\text{ km}$，仅单向光纤物理传播时延就高达 $5\text{ ms}$，任何网络协议都无法将其压到 $1\text{ ms}$ 以下。
+
+---
+
+## 4. 失效边界与工程代价
+
+1. **PREOF 带宽翻倍与状态爆炸**：每开启一条双路复制（1+1 PREOF）的确定性流，骨干网占用的预留带宽直接翻倍；且中间消除节点必须为每一条微流（Micro-flow）维护序列号滑动窗口状态，当流数量达到数十万级时，路由器 TCAM/SRAM 硬件表项面临扩展瓶颈（这也是 IETF 当前推进无状态/聚合态 Enhanced DetNet 的原因）。
+2. **严禁单点故障被“伪冗余”掩盖**：如果两条显式路径在逻辑上是不同的 MPLS 隧道，底层却共用同一根光缆管道或同一台光分插复用器（ROADM），挖断光缆时双路同时中断，PREOF 完全失效。工程部署必须核查物理共享风险链路组（SRLG）。
+3. **时间同步跨广域网成本高**：如果转发子层采用依赖全网精确时间门控的机制（如 TAS/CQF），要求跨越几十公里的多台核心路由器维持微秒级 PTP（IEEE 1588v2）或北斗/GPS 同步，部署与运维复杂度显著高于异步整形（ATS）方案。
+
+---
+
+## 5. 参考资料
+
+- N. Finn, P. Thubert, B. Varga, and J. Farkas, *Deterministic Networking Architecture*, IETF RFC 8655, Oct. 2019.
+- B. Varga, J. Farkas, L. Berger, A. Malis, and S. Bryant, *Deterministic Networking (DetNet) Data Plane Framework*, IETF RFC 8938, Nov. 2020.
+- B. Varga et al., *Deterministic Networking (DetNet) Data Plane: MPLS*, IETF RFC 8964, Jan. 2021.
+- B. Varga et al., *Deterministic Networking (DetNet) Data Plane: IP over IEEE 802.1 Time-Sensitive Networking (TSN)*, IETF RFC 9023, June 2021.

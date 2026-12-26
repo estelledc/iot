@@ -16,488 +16,247 @@ tags:
 - 时序解释
 - IoT合规
 - 反事实解释
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 可解释 AI for IoT：让黑箱决策变得透明
 
-> **难度**：🟡 中级 | **领域**：可解释人工智能、IoT 边缘推理、监管合规 | **阅读时间**：约 28 分钟
+当部署在风力发电机舱、配电网馈线终端或穿戴式心电（ECG）监护仪上的边缘神经网络输出一个孤零零的故障概率 $f(x) = 0.94$ 时，现场运维与临床体系面临双重死锁：第一，值班工程师无法区分这个 $0.94$ 是由轴承内圈故障特征频带（$120\text{ Hz}$ 包络能量）触发的真实预警，还是由接地松动引入的 $50\text{ Hz}$ 工频毛刺骗过了卷积核，因而不敢下达代价数万元的停机检修令；第二，欧盟《人工智能法案》（EU AI Act, Regulation 2024/1689）[8] 将关键基础设施控制与医疗监测设备划入高风险 AI 系统，强制要求每次自动化决策具备可审计的特征归因记录。
 
-## 日常类比
+然而，在只有几百 KB SRAM 的微控制器（MCU，如 STM32H7）或几瓦功耗的 ARM 边缘网关上直接套用主流事后解释（Post-hoc XAI）工具会立刻碰壁：**精确 Shapley 值的计算复杂度随传感器特征数呈 $2^{|F|}$ 指数爆炸**，而用局部线性平面近似黑箱的 **LIME 在工业传感器常见的强非线性硬阈值跳变处会给出完全误导甚至符号反转的虚假解释**。边缘 XAI 设计必须在复杂度账本与数学公理边界内选型。
 
-想象你去医院看病。如果医生说"吃这个药"但拒绝解释为什么，你会不安。如果医生说"你的血压偏高、加上家族史和最近的体检指标，综合判断你需要降压药，从最温和的这种开始试"，你就放心了。同样的道理也适用于人工智能（Artificial Intelligence, AI）。
+---
 
-物联网（Internet of Things, IoT）系统里的 AI 每天做着无数决策：智能电网决定何时削减负荷（需求响应），自动驾驶决定刹车还是变道，工厂 AI 决定停机检修还是继续运行。如果这些决策无法解释，用户不信任，监管不通过，出了事故也难归责。
+## 1. Shapley 值与 SHAP 的精确定义及 $2^{|F|}$ 指数爆炸算例
 
-可解释人工智能（Explainable AI, XAI）就是让 AI 像好医生一样——不仅给出答案，还能说清楚"为什么"。在 IoT 场景下挑战更大：设备算力有限、延迟要求高、数据是时序的、决策要实时解释。
+### 1.1 Shapley 值公式与四大唯一性公理
 
-## 1. 为什么 IoT 特别需要 XAI
+合作博弈论中的 Shapley 值 [1] 与 Lundberg 和 Lee 统一提出的 SHAP（SHapley Additive exPlanations）[3] 将单次模型预测 $f(x)$ 相对于背景基线期望 $\phi_0 = \mathbb{E}[f(X)]$ 的偏移量，公平地分配给特征全集 $F = \{1, 2, \dots, |F|\}$ 中的每一路传感器特征 $i$。特征 $i$ 的归因值 $\phi_i$ 定义为它在所有不包含 $i$ 的特征子集（联盟）$S \subseteq F \setminus \{i\}$ 上的加权边际贡献之和：
 
-### 1.1 IoT AI 决策的高风险场景
+$$
+\phi_i = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|!\,(|F| - |S| - 1)!}{|F|!} \Big[ f(S \cup \{i\}) - f(S) \Big]
+$$
 
-| 场景 | AI 决策内容 | 不解释的后果 | XAI 价值 |
-|------|-----------|-------------|---------|
-| 预测性维护 | "这台设备将在3天内故障" | 维护团队不信任,不行动 | 解释哪些传感器异常 |
-| 智能电网 | "切断该区域负荷" | 用户投诉,法律风险 | 解释电网过载原因 |
-| 健康监测 | "检测到心律异常" | 误报导致恐慌 | 解释具体哪段 ECG（心电图）异常 |
-| 自动驾驶 | "紧急制动" | 事故调查无法归因 | 解释视觉/雷达触发原因 |
-| 智能安防 | "标记可疑人员" | 歧视/误抓 | 解释判断依据 |
-| 农业灌溉 | "今天不浇水" | 农民不信任系统 | 解释土壤湿度和天气预测 |
+公式中每一项的具体物理与概率含义如下：
 
-### 1.2 法规驱动
+- $f(S)$：只观测到传感器子集 $S$ 的实测读数 $x_S$，而将其余未选传感器 $F \setminus S$ 按背景分布积分边缘化（或用正常工况基线样本填充）后的条件期望预测 $\mathbb{E}[f(X) \mid X_S = x_S]$；
+- $f(S \cup \{i\}) - f(S)$：在已知子集 $S$ 读数的前提下，新接入第 $i$ 路传感器读数使模型告警概率产生的净增量；
+- $\frac{|S|!\,(|F| - |S| - 1)!}{|F|!}$：排列组合权重——把 $|F|$ 路传感器按随机顺序依次接入系统共有 $|F|!$ 种全排列，其中恰好以集合 $S$ 排在 $i$ 之前（有 $|S|!$ 种排法）、其余 $|F|-|S|-1$ 个特征排在 $i$ 之后的排列占比。
 
-下列法规要点为理解用摘要，具体义务以正式文本与律师意见为准；罚款上限等数字会随执法实践变化。
+Shapley 值之所以成为监管审计的黄金基准，是因为它是数学上**唯一**同时满足以下四条公理的可加归因方法 [3]：**局部准确性（效率公理）** $\sum_{i=1}^{|F|} \phi_i = f(x) - f(\varnothing)$（各传感器贡献加起来严丝合缝等于总预测减基线，不丢不漏）、**对称性**（作用完全相同的两路冗余传感器获得相等归因）、**虚拟性**（在任何子集中都不改变输出的无关噪声通道 $\phi_i = 0$）以及**可加性**（随机森林多棵树归因等于单树归因之和）。
+
+### 1.2 三传感器协同故障手算算例与 $2^{|F|}$ 指数爆炸账本
+
+**（1）最小可跟手算算例（$|F| = 3$ 路传感器，$2^3 = 8$ 个子集）**
+
+设某水泵边缘分类器输入 3 路特征 $F = \{V\text{ (振动)}, T\text{ (温升)}, C\text{ (电流)}\}$，正常基线故障概率 $f(\varnothing) = 0.10$。当前发生气蚀并发轴承摩擦，实测样本在全部 $8$ 个特征子集上的模型输出如下：
+
+- 单特征：$f(\{V\}) = 0.30,\; f(\{T\}) = 0.20,\; f(\{C\}) = 0.10$；
+- 双特征：$f(\{V, T\}) = 0.80$（振动与温升同时走高触发强协同交叉非线性！），$f(\{V, C\}) = 0.30,\; f(\{T, C\}) = 0.20$；
+- 全特征：$f(\{V, T, C\}) = 0.86$。
+
+逐项代入 Shapley 公式手算振动通道 $\phi_V$（$|F| = 3,\; |F|! = 6$）：
+
+- $S = \varnothing$（$|S|=0$，权重 $\frac{0!\,2!}{6} = \frac{1}{3}$）：$\frac{1}{3}\times(0.30 - 0.10) = \frac{0.20}{3}$；
+- $S = \{T\}$（$|S|=1$，权重 $\frac{1!\,1!}{6} = \frac{1}{6}$）：$\frac{1}{6}\times(0.80 - 0.20) = \frac{0.60}{6}$；
+- $S = \{C\}$（$|S|=1$，权重 $\frac{1!\,1!}{6} = \frac{1}{6}$）：$\frac{1}{6}\times(0.30 - 0.10) = \frac{0.20}{6}$；
+- $S = \{T, C\}$（$|S|=2$，权重 $\frac{2!\,0!}{6} = \frac{1}{3}$）：$\frac{1}{3}\times(0.86 - 0.20) = \frac{0.66}{3}$。
+
+求和得 $\phi_V = \frac{0.40 + 0.60 + 0.20 + 1.32}{6} = \frac{2.52}{6} = \mathbf{+0.42}$。同理算出温升归因 $\phi_T = \frac{1}{3}(0.10) + \frac{1}{6}(0.50) + \frac{1}{6}(0.10) + \frac{1}{3}(0.56) = \frac{1.92}{6} = \mathbf{+0.32}$，电流归因 $\phi_C = \frac{1}{3}(0) + \frac{1}{6}(0) + \frac{1}{6}(0) + \frac{1}{3}(0.86 - 0.80) = \mathbf{+0.02}$。
+
+核对效率公理：$\phi_V + \phi_T + \phi_C = 0.42 + 0.32 + 0.02 = \mathbf{0.76} = f(F) - f(\varnothing) = 0.86 - 0.10$。注意看朴素“单特征置零消融法”会漏掉什么：单独看电流 $f(\{C\}) - f(\varnothing) = 0$，但当 $V, T$ 同时高企时电流提供了 $+0.06$ 的确认增量，Shapley 精确按 $\frac{1}{3}$ 排列权重给 $\phi_C$ 记了 $+0.02$，并把 $V, T$ 之间的协同增益公平均摊到了两者头上。
+
+**（2）$|F| \ge 32$ 时的 $2^{|F|}$ 端侧算力灾难**
+
+一旦回到真实工业网关，哪怕只接 4 路三轴加速度计、每轴提取 8 个频带能量，输入维度就达到 $|F| = 32$（常见时序滑动窗更是 $|F| = 128\sim 1024$）：
+
+- $|F| = 32$ 时，精确评估所有子集需要调用模型 **$2^{32} = 4,294,967,296 \approx 4.29 \times 10^9$ 次**！
+- 即便模型在 STM32H7 MCU（Cortex-M7 @ $480\text{ MHz}$）上单次前向推理极快，只需 $0.5\text{ ms}$，算完**单次报警**的精确 SHAP 也要耗时 $4.29 \times 10^9 \times 0.5\text{ ms} = 2.15 \times 10^6\text{ s} \approx \mathbf{24.9\text{ 天}}$；当 $|F| = 64$ 时，$2^{64} \approx 1.84 \times 10^{19}$ 次推理相当于 **$2.92 \times 10^8$ 年**。
+
+---
+
+## 2. 多项式与梯度加速方案：TreeSHAP vs 积分梯度（IG）
+
+要在毫秒至百毫秒预算内在边缘跑通具备公理保障的归因，必须放弃模型无关的暴力枚举，利用特定模型结构把指数复杂度压回多项式或常数次反向传播：
+
+### 2.1 TreeSHAP：树模型上的精确多项式加速
+
+工业表格型与频域统计特征预测性维护（PdM）中，LightGBM / XGBoost / 随机森林往往比深度网络精度更高、内存更省。Lundberg 等提出的 **TreeSHAP** [5] 利用决策树分支路径上的子集权重动态规划递推，无需做任何蒙特卡洛近似，就能把**精确**树路径 Shapley 值的计算复杂度从 $O(T L 2^{|F|})$ 直接降为多项式级：
+
+$$
+\mathcal{O}\!\left(T \cdot L \cdot D^2\right)
+$$
+
+其中 $T$ 为决策树棵数，$L$ 为单棵树最大叶子节点数，$D$ 为最大树深。
+
+- **板级耗时核算**：一个典型的工业轴承故障分类 LightGBM 模型取 $T = 50$ 棵树、最大叶节点 $L = 32$、树深 $D = 5$，即使输入特征多达 $|F| = 64$ 维，单次精确 TreeSHAP 仅需约 $T \cdot L \cdot D^2 = 50 \times 32 \times 25 = \mathbf{40,000}$ 次基础浮点乘加，在 Cortex-M7 MCU 上耗时 **$<0.5\text{ ms}$**（Cortex-A53 网关上 **$<0.05\text{ ms}$**），且树结构+路径状态工作缓冲装进 **$<32\text{ KiB}$ SRAM** 绰绰有余——**这是资源受限边缘表格/特征级告警唯一兼具理论精确性与硬实时性能的首选方案**。
+
+### 2.2 积分梯度（Integrated Gradients, IG）：深度网络饱和盲区的解法
+
+对于端到端吃原始一维波形（如 1D-CNN 心电分类）或图像的深度网络，TreeSHAP 不适用。很多轻量代码直接用“输入乘梯度” $x_i \cdot \frac{\partial f(x)}{\partial x_i}$ 充当归因，但这在激活饱和区会严重失效：例如某过温分类器 $f(x) = \text{sigmoid}\big(10 \cdot (x - 80)\big)$，当温度飙到极危险的 $x = 95\,^\circ\text{C}$ 时，Sigmoid 进入平坦饱和区，导数 $\frac{\partial f}{\partial x} \approx 0$，**输入乘梯度会荒谬地报告“$95\,^\circ\text{C}$ 高温对本次报警贡献为 $0$”**！
+
+Sundararajan 等提出的**积分梯度（IG）**[4] 沿正常基线样本 $x'$ 到当前异常样本 $x$ 的直线路径对偏导数做黎曼积分近似（取 $m = 20\sim 50$ 个插值点）：
+
+$$
+\text{IG}_i(x) = (x_i - x'_i) \int_{0}^{1} \frac{\partial f\!\big(x' + \alpha (x - x')\big)}{\partial x_i}\, d\alpha \approx (x_i - x'_i)\, \frac{1}{m} \sum_{k=1}^{m} \frac{\partial f\!\left(x' + \frac{k}{m}(x - x')\right)}{\partial x_i}
+$$
+
+积分路径必然扫过 $x = 80\,^\circ\text{C}$ 的陡峭跳变区，把全部梯度增量完整积分进来，严格满足**完备性公理** $\sum_{i=1}^{|F|} \text{IG}_i(x) = f(x) - f(x')$。
+
+- **端侧代价边界**：IG 需要执行 $m$ 次前向+反向传播（通常 $m = 32$）。在带 PyTorch/LibTorch 的边缘 Linux 网关（如 Jetson / 树莓派）上，一次 1D-CNN 反传约 $1.5\text{ ms}$，$m = 32$ 批处理仅需 $15\sim 30\text{ ms}$，完全可行；但在纯推理框架 **TFLite Micro 的裸机 MCU** 上，不仅运行时默认剥离了自动求导算子（Autograd），而且保存反传中间激活图会撑爆 $256\text{ KiB}$ SRAM，此时只能离线导出符号雅可比或改用频段遮挡测试。
+
+| XAI 方法 | 时间复杂度 / 调用次数 | 是否满足局部加和完备性 | MCU ($<512\text{ KB}$ SRAM) 可行性 | 边缘网关 (Linux SoC) 实时性 |
+|---|---|---|---|---|
+| 精确 Shapley 枚举 | $\mathcal{O}(2^{\lvert F \rvert})$ 次前向 | 是 | 不可行（$\lvert F \rvert \ge 20$ 即卡死） | 不可行 |
+| **TreeSHAP**（仅树模型） | $\mathcal{O}(T L D^2)$ 标量运算 | **是（精确）** | **极佳（亚毫秒，零反传）** | **极佳（微秒级）** |
+| KernelSHAP / LIME | $N_s = 500\sim 2000$ 次前向 + 矩阵求逆 | KernelSHAP 近似满足 / LIME 否 | 差（耗时数百毫秒至数秒） | 仅适合秒级异步工单解释 |
+| `Grad * Input` | $1$ 次前向 + $1$ 次反传 | **否（激活饱和区归零失真！）** | 需手写反传算子且存激活 | 快（毫秒级，但高风险失真） |
+| **积分梯度 (IG)** | $m = 20\sim 50$ 次前向+反传 | **是（随 $m$ 收敛）** | 难（SRAM 存不下计算图） | **好（批处理 $15\sim 40\text{ ms}$）** |
+
+---
+
+## 3. LIME 在强非线性传感阈值跳变处的解释欺骗风险
+
+LIME（Local Interpretable Model-agnostic Explanations）[2] 的思路看似通用：在待解释样本 $x$ 周围随机撒 $N_s$ 个高斯微扰点 $z^{(k)} = x + \xi^{(k)}$（$\xi^{(k)} \sim \mathcal{N}(0, \sigma_L^2 I)$），送入黑箱模型拿到预测 $f(z^{(k)})$，然后按距离核权重 $\pi_x(z) = \exp\!\big(-\|x - z\|_2^2 / \nu^2\big)$ 拟合一个稀疏加权线性回归代理模型 $g(z) = w_0 + w^\top z$，直接把斜率 $w_i$ 当作特征重要性汇报给运维人员。
+
+**在连续平滑的图像/文本空间里勉强能用的局部切平面假设，放到充斥着硬物理保护阈值、共振窄带与阶跃开关的工业 IoT 模型上，会产生三种严重的“解释欺骗（Explanation Deception）”**：
+
+1. **亚阈值平台失明（Sub-threshold Plateau Blindness）**
+   设锅炉压力联锁模型的真实逻辑包含硬阶跃 $f(x_1, x_2) = \mathbb{I}(x_1 > 85.0\,^\circ\text{C}) \cdot \text{sigmoid}(x_2)$。当前温度已升至危险临界点 $x_1 = 84.7\,^\circ\text{C}$（距跳闸仅差 $0.3\,^\circ\text{C}$）。若 LIME 扰动半径设得偏窄（如归一化标准差对应 $\sigma_L = 0.08\,^\circ\text{C}$），$99.9\%$ 的采样点全部落在 $x_1 < 85.0\,^\circ\text{C}$ 的平坦区内，$f(z)$ 对 $x_1$ 的变化完全为零，LIME 拟合出的斜率 **$w_1 \approx 0$**——告诉操作员“温度对风险毫无影响”。
+2. **共振窄带对称抵消与斜率符号反转（Resonance Cancellation & Sign Flip）**
+   机械结构共振故障往往表现为带通窗口响应：例如转速落入共振区 $[2950, 3050]\text{ RPM}$ 时振动剧增触发告警 $f(x_1) = \exp\!\big(-((x_1 - 3000)/30)^2\big)$。当主轴恰好卡在最危险的共振峰值中心 $x_1 = 3000\text{ RPM}$ 触发报警（$f = 1.0$）时，LIME 在 $3000\text{ RPM}$ 左右对称采样：往左扰动 $f$ 下降，往右扰动 $f$ 也对称下降！用一条直线去拟合山峰顶点，**最小二乘斜率精确等于 $w_1 \approx 0$**（若当前在 $3005\text{ RPM}$，拟合斜率甚至变成负数 $w_1 < 0$，诱导操作员错误地误判“转速越高越安全”！）。
+3. **违反物理耦合定律的分布外（OOD）采样与对抗伪装**
+   各通道独立加高斯噪声会造出大量真实世界绝不可能存在的物理状态（如“水泵出口压力 $1.2\text{ MPa}$ 但电机工作电流为 $0\text{ A}$”）。黑箱神经网络在这些从未训练过的 OOD 空白区决策边界是任意乱画的，LIME 采到这些点拟合出的权重反映的是模型在物理禁区里的噪声伪影；Slack 等更在实验上证明 [6]，恶意第三方固件只需配一个 OOD 检测器——在正常流形上按偏见/后门逻辑判决，一旦检测到 LIME 的非物理高斯扰动点就切换回无害特征输出，就能 **100% 欺骗 LIME 和采样版 KernelSHAP 的合规审计**。
 
 ```
-全球 AI 透明度法规对 IoT 的影响（摘要）：
-
-EU AI Act（欧盟人工智能法案，分阶段适用）:
-  - 高风险 AI 系统通常需满足透明度/可追溯等义务
-  - 医疗设备、安防、关键交通等 IoT 场景可能落入高风险
-  - 违规处罚上限在法规文本中按全球营业额比例或固定金额设定
-
-GDPR（General Data Protection Regulation，通用数据保护条例）相关条款:
-  - 个人对纯自动化决策有特定权利与保障要求
-  - 常被解读为需提供有意义的决策逻辑信息
-  - 适用于智能家居、健康 IoT 等处理个人数据的场景
-
-中国相关治理文件（示例）:
-  - 算法推荐管理规定
-  - 生成式 AI 管理办法
-  - 强调算法可解释、可审计等方向性要求
-
-IEEE P7001:
-  - AI 透明度相关标准工作
-  - 讨论分级透明度
-  - 面向自主系统与 IoT 等场景
+共振带峰值 x = 3000 RPM 处的 LIME 局部线性拟合欺骗示意:
+  f(x)
+  1.0 |          *  <-- 当前告警点 (3000 RPM, f=1.0)
+      |    ----*---*----  <-- LIME 拟合出的局部水平切线: 斜率 w_1 ≈ 0 !
+      |       *     *        (向两侧对称扰动时 f(z) 均下降，正负斜率互相抵消)
+  0.0 +---------------------> 转速 x_1 (RPM)
+            2950  3000  3050
 ```
 
-## 2. XAI 方法论
+此外，在无 FPU 加速的低端 MCU 上，LIME 每次解释除了要跑 $N_s = 500$ 次模型前向（耗时数百毫秒），还要在片上分配 $(500 \times |F|)$ 浮点矩阵并求解加权正规方程 $(Z^\top \Pi Z + \lambda I)^{-1} Z^\top \Pi y$，无论内存还是延迟都远劣于固有可解释的广义可加模型（GAM / EBM）或决策树 + TreeSHAP。
 
-### 2.1 方法分类
+---
 
-| 维度 | 分类 | 说明 |
-|------|------|------|
-| 范围 | 全局 vs 局部 | 整体模型行为 vs 单次预测 |
-| 时机 | 事前 vs 事后 | 模型本身可解释 vs 训练后解释 |
-| 依赖 | 模型无关 vs 模型相关 | 适用任何模型 vs 特定模型 |
-| 输出 | 特征重要性/规则/示例/可视化 | 不同形式的解释 |
-
-### 2.2 SHAP（SHapley Additive exPlanations）
-
-SHAP 借用合作博弈中的 Shapley 值，把一次预测相对基线的差值分配到各特征。精确计算对特征数呈指数复杂度，故边缘侧多用 Kernel SHAP / TreeSHAP 等近似。
+## 4. 可核对代码：精确 Shapley、积分梯度与 LIME 阈值欺骗复现
 
 ```python
+import itertools
 import numpy as np
 
-class SHAPExplainerForIoT:
-    """IoT 场景下的 SHAP 解释器"""
-    
-    def __init__(self, model, background_data):
-        self.model = model
-        self.background = background_data
-    
-    def explain_single_prediction(self, instance):
-        """解释单次 IoT 预测"""
-        n_features = len(instance)
-        shapley_values = np.zeros(n_features)
-        
-        n_samples = 100  # 蒙特卡洛采样次数
-        
-        for i in range(n_features):
-            marginal_contributions = []
-            
-            for _ in range(n_samples):
-                # 随机选择特征子集
-                subset = np.random.choice(
-                    [j for j in range(n_features) if j != i],
-                    size=np.random.randint(0, n_features),
-                    replace=False
-                )
-                
-                # 含特征 i 的预测
-                x_with = self.background[np.random.randint(len(self.background))].copy()
-                for j in subset:
-                    x_with[j] = instance[j]
-                x_with[i] = instance[i]
-                pred_with = self.model.predict(x_with.reshape(1, -1))[0]
-                
-                # 不含特征 i 的预测
-                x_without = x_with.copy()
-                x_without[i] = self.background[np.random.randint(len(self.background))][i]
-                pred_without = self.model.predict(x_without.reshape(1, -1))[0]
-                
-                marginal_contributions.append(pred_with - pred_without)
-            
-            shapley_values[i] = np.mean(marginal_contributions)
-        
-        return shapley_values
-    
-    def generate_iot_explanation(self, instance, feature_names, prediction):
-        """生成面向 IoT 运维人员的自然语言解释"""
-        shap_values = self.explain_single_prediction(instance)
-        
-        # 按贡献排序
-        sorted_idx = np.argsort(np.abs(shap_values))[::-1]
-        
-        explanation_parts = []
-        explanation_parts.append(f"预测结果: {prediction}")
-        explanation_parts.append("主要影响因素:")
-        
-        for rank, idx in enumerate(sorted_idx[:3]):
-            direction = "升高" if shap_values[idx] > 0 else "降低"
-            explanation_parts.append(
-                f"  {rank+1}. {feature_names[idx]} = {instance[idx]:.2f}"
-                f" (使预测{direction} {abs(shap_values[idx]):.3f})"
-            )
-        
-        return "\n".join(explanation_parts)
+
+def exact_shapley_3sensor() -> dict[str, float]:
+    """复现 1.2 节三传感器 (V, T, C) 协同故障精确 Shapley 手算算例"""
+    v_table = {
+        frozenset(): 0.10,
+        frozenset(["V"]): 0.30,
+        frozenset(["T"]): 0.20,
+        frozenset(["C"]): 0.10,
+        frozenset(["V", "T"]): 0.80,
+        frozenset(["V", "C"]): 0.30,
+        frozenset(["T", "C"]): 0.20,
+        frozenset(["V", "T", "C"]): 0.86,
+    }
+    features = ["V", "T", "C"]
+    n = len(features)
+    fact = np.math.factorial
+    phi = {}
+    for feat in features:
+        others = [f for f in features if f != feat]
+        val = 0.0
+        for r in range(n):
+            for subset in itertools.combinations(others, r):
+                s_set = frozenset(subset)
+                weight = fact(len(s_set)) * fact(n - len(s_set) - 1) / fact(n)
+                val += weight * (v_table[s_set | {feat}] - v_table[s_set])
+        phi[feat] = round(val, 4)
+    return phi
+
+
+def demonstrate_lime_resonance_deception(seed: int = 0) -> dict[str, float]:
+    """
+    复现第 3 节 LIME 在机械共振窄带峰值 (x0 = 3000 RPM) 处的归因归零欺骗，
+    并对比积分梯度 (IG, 基线 x' = 2800 RPM 正常怠速) 的真实归因。
+    """
+    rng = np.random.default_rng(seed)
+
+    # 真实物理告警模型: x1 为转速(3000 RPM 共振峰), x2 为无关背景微弱线性漂移
+    def blackbox_alarm(x: np.ndarray) -> np.ndarray:
+        resonance = 0.90 * np.exp(-(((x[:, 0] - 3000.0) / 30.0) ** 2))
+        minor_drift = 0.05 * ((x[:, 1] - 25.0) / 10.0)
+        return np.clip(resonance + minor_drift, 0.0, 1.0)
+
+    x_alarm = np.array([3000.0, 35.0])      # 当前处于共振最高危峰值: f = 0.95
+    x_baseline = np.array([2800.0, 25.0])   # 正常工况基线: f = 0.00
+
+    # 1. LIME 局部高斯扰动线性拟合 (500 次采样, 归一化尺度扰动)
+    scales = np.array([40.0, 5.0])
+    z_norm = rng.normal(0.0, 1.0, size=(1000, 2))
+    z_phys = x_alarm + z_norm * scales
+    y_perturbed = blackbox_alarm(z_phys)
+    weights = np.exp(-np.sum(z_norm ** 2, axis=1) / 1.0)
+
+    # 加权岭回归求解局部线性系数 w
+    X_design = np.column_stack([np.ones(len(z_norm)), z_norm])
+    W_diag = weights[:, None]
+    beta = np.linalg.solve(
+        X_design.T @ (W_diag * X_design) + 1e-4 * np.eye(3),
+        X_design.T @ (weights * y_perturbed),
+    )
+    lime_w_rpm, lime_w_temp = float(beta[1]), float(beta[2])
+
+    # 2. 积分梯度 (IG, m=50 步黎曼近似)
+    m = 50
+    alphas = np.linspace(1.0 / m, 1.0, m)[:, None]
+    path_pts = x_baseline + alphas * (x_alarm - x_baseline)
+    # 解析梯度 df/dx1, df/dx2
+    df_dx1 = 0.90 * np.exp(-(((path_pts[:, 0] - 3000.0) / 30.0) ** 2)) * (
+        -2.0 * (path_pts[:, 0] - 3000.0) / (30.0 ** 2)
+    )
+    df_dx2 = np.full(m, 0.05 / 10.0)
+    ig_rpm = float((x_alarm[0] - x_baseline[0]) * np.mean(df_dx1))
+    ig_temp = float((x_alarm[1] - x_baseline[1]) * np.mean(df_dx2))
+
+    return {
+        "alarm_score": round(float(blackbox_alarm(x_alarm[None, :])[0]), 4),
+        "lime_slope_rpm_resonance": round(lime_w_rpm, 4),   # ~0.000! 把最大元凶判为 0!
+        "lime_slope_minor_temp": round(lime_w_temp, 4),     # ~0.025 (反而排第一!)
+        "ig_attr_rpm_resonance": round(ig_rpm, 4),          # ~0.900 (准确捕获 +0.90 贡献)
+        "ig_attr_minor_temp": round(ig_temp, 4),            # ~0.050 (两者之和 = 0.95)
+    }
+
+
+if __name__ == "__main__":
+    print("3-Sensor Exact Shapley:", exact_shapley_3sensor())
+    print("LIME Deception vs IG:", demonstrate_lime_resonance_deception())
 ```
 
-### 2.3 LIME（Local Interpretable Model-agnostic Explanations）
+---
 
-LIME 在输入邻域采样扰动样本，用可解释代理模型（常为稀疏线性模型）拟合黑箱局部行为。对时序 IoT，常把序列切成时间段，扰动"遮盖/保留"各段。
+## 5. 商业落地鸿沟与工程选型准则
 
-```python
-class LIMEForTimeSeries:
-    """时序 IoT 数据的 LIME 解释"""
-    
-    def __init__(self, model, num_segments=10):
-        self.model = model
-        self.num_segments = num_segments
-    
-    def explain_timeseries(self, ts_instance, num_samples=500):
-        """解释时序预测（哪个时间段最重要）"""
-        length = len(ts_instance)
-        segment_size = length // self.num_segments
-        
-        # 生成扰动样本
-        perturbations = np.random.binomial(1, 0.5, (num_samples, self.num_segments))
-        perturbed_data = np.zeros((num_samples, length))
-        
-        for i in range(num_samples):
-            perturbed_ts = ts_instance.copy()
-            for seg in range(self.num_segments):
-                if perturbations[i, seg] == 0:
-                    # 将该段替换为均值（遮盖）
-                    start = seg * segment_size
-                    end = min(start + segment_size, length)
-                    perturbed_ts[start:end] = np.mean(ts_instance)
-                perturbed_data[i] = perturbed_ts
-        
-        # 获取扰动样本的预测
-        predictions = self.model.predict(perturbed_data)
-        
-        # 用线性模型拟合 扰动 -> 预测 的关系
-        from sklearn.linear_model import Ridge
-        surrogate = Ridge(alpha=1.0)
-        surrogate.fit(perturbations, predictions)
-        
-        # 系数即为各时间段的重要性
-        segment_importance = surrogate.coef_
-        
-        return {
-            'segment_importance': segment_importance,
-            'most_important_segment': np.argmax(np.abs(segment_importance)),
-            'time_range': (
-                np.argmax(np.abs(segment_importance)) * segment_size,
-                (np.argmax(np.abs(segment_importance)) + 1) * segment_size
-            )
-        }
-```
+1. **事后归因绝不等于可操作的物理处方（Attribution $\neq$ Counterfactual Actionability）**：SHAP 或 IG 告诉运维人员“排气温度特征对本次故障评分贡献了 $+0.48$”，并不意味着拿冰水去浇排气管就能修好机器（排气高温往往只是燃烧室爆震的下游果）。若需要输出面向操作员的调节建议，生成的反事实解释（Counterfactual Explanation）[7] 必须强制加上**物理单调性与执行器可达域约束**（例如不允许输出“把环境气温降低 $15\,^\circ\text{C}$”或“把已磨损轴承运行小时数减少 $500\text{ h}$”这类不可逆的荒谬反事实）。
+2. **固有可解释模型优先于“黑箱 + 事后打补丁”**：在传感器通道数 $<100$ 的工业与医疗边缘指标任务上，先测试单调约束梯度提升树（LightGBM + TreeSHAP）或可解释提升机（Explainable Boosting Machine, EBM：$g(\mathbb{E}[y]) = \beta_0 + \sum f_i(x_i) + \sum f_{ij}(x_i, x_j)$）。如果深度黑箱相比树模型只提升了 $0.5\%$ 的离线 AUC，却换来十倍推理开销和不稳定的事后解释，工程上应果断选树模型或 GAM。
+3. **长序列原始波形必须先投影到物理有意义的时频基再解释**：直接对 $4096$ 个采样点的原始加速度波形跑点级 IG 或遮挡解释，输出的是“第 $1843$ 个微秒采样点贡献最大”——没有任何机械工程师能读懂单个采样点的意义。必须先按短时傅里叶变换（STFT）包络特征频带（如轴承内圈故障频率 BPFI、外圈 BPFO 及其倍频）或心动周期波形段（P 波、QRS 波群、ST 段）切分语义块，在物理语义单元上计算归因与完备性审计日志。
 
-## 3. 轻量级 XAI 部署
-
-### 3.1 边缘设备的 XAI 挑战
-
-| 挑战 | 描述 | 对策 |
-|------|------|------|
-| 算力有限 | SHAP 完整计算需 O(2^n) | 近似方法 (Kernel SHAP / TreeSHAP) |
-| 内存受限 | 存不下背景数据集 | 在线近似 / 量化背景 |
-| 实时性 | 解释不能比预测慢太多 | 预计算 / 注意力权重复用 |
-| 带宽 | 完整解释传不回云端 | 压缩解释 / 只传关键因素 |
-| 时序数据 | 传统 XAI 不直接适用 | 时序分段 / 频域解释 |
-
-### 3.2 轻量 XAI 方案
-
-下列 `overhead_ms` 为数量级示意，实际取决于模型、硬件与批大小，需在目标板上 profiling。
-
-```python
-class LightweightXAI:
-    """适合边缘部署的轻量级 XAI"""
-    
-    def attention_based_explanation(self, model, input_data):
-        """基于注意力权重的解释（几乎零成本）"""
-        # 如果模型用了注意力机制，权重本身就是解释
-        # 不需要额外计算
-        output, attention_weights = model.forward_with_attention(input_data)
-        
-        # 注意力权重直接表示各输入的重要性
-        return {
-            'prediction': output,
-            'feature_importance': attention_weights,
-            'overhead_ms': 0.1  # 示意：接近推理副产品开销
-        }
-    
-    def gradient_explanation(self, model, input_data):
-        """梯度法解释（一次反向传播）"""
-        input_data.requires_grad = True
-        output = model(input_data)
-        output.backward()
-        
-        # 梯度 * 输入 = 各特征的贡献
-        attribution = (input_data.grad * input_data).detach()
-        
-        return {
-            'prediction': output.item(),
-            'attribution': attribution.numpy(),
-            'overhead_ms': 5  # 示意：约一次反传量级
-        }
-    
-    def rule_extraction(self, tree_model):
-        """从决策树/随机森林提取规则"""
-        # 决策树本身是可解释的
-        rules = []
-        tree = tree_model.estimators_[0].tree_
-        
-        def extract_path(node_id, path):
-            if tree.children_left[node_id] == -1:
-                # 叶节点
-                rules.append({
-                    'conditions': path.copy(),
-                    'prediction': tree.value[node_id].argmax()
-                })
-                return
-            
-            feature = tree.feature[node_id]
-            threshold = tree.threshold[node_id]
-            
-            path.append(f"feature[{feature}] <= {threshold:.2f}")
-            extract_path(tree.children_left[node_id], path)
-            path.pop()
-            
-            path.append(f"feature[{feature}] > {threshold:.2f}")
-            extract_path(tree.children_right[node_id], path)
-            path.pop()
-        
-        extract_path(0, [])
-        return rules
-```
-
-### 3.3 各方法对比
-
-| 方法 | 计算开销 | 解释质量 | 模型无关 | 边缘可行 | 实时可行 |
-|------|---------|---------|---------|---------|---------|
-| SHAP (精确) | 极高 (指数级) | 理论最优 | 是 | 否 | 否 |
-| Kernel SHAP | 高 (多次推理) | 好 | 是 | 勉强 | 否 |
-| TreeSHAP | 低 (多项式) | 好 | 仅树模型 | 是 | 是 |
-| LIME | 中 (几百次推理) | 好 | 是 | 勉强 | 否 |
-| 注意力权重 | 极低 (推理副产品) | 中 | 仅注意力模型 | 是 | 是 |
-| 梯度法 | 低 (一次反传) | 中 | 仅可微模型 | 是 | 是 |
-| 规则提取 | 一次性 | 中 | 仅树模型 | 是 | 是 |
-| 反事实 | 中 (优化求解) | 高(直觉) | 是 | 勉强 | 否 |
-
-## 4. IoT 时序解释
-
-### 4.1 时序特有解释需求
-
-```
-IoT 时序数据解释的特殊性：
-
-问题1: "哪个时间段导致了这个预测？"
-  - 不只是哪个特征重要，还要知道何时重要
-  - 例: "3:00-3:15 的振动异常导致故障预测"
-
-问题2: "哪个传感器在何时有异常贡献？"
-  - 多变量时序: 时间 x 传感器 的二维解释
-  - 例: "温度在10:00突升 + 压力在10:05下降 -> 泄漏判断"
-
-问题3: "如果那段数据不存在，结果会改变吗？"
-  - 反事实解释: 替换某段为正常模式
-  - 例: "如果去掉尖峰，模型会判定正常"
-
-时序 XAI 方法：
-  - TSInterpret: 时序分类专用解释库
-  - Temporal SHAP: 对时间步计算 Shapley 值
-  - Saliency Map: 时序梯度热力图
-  - Counterfactual: 找最小改动使预测翻转
-```
-
-机制上，时序解释要同时处理**特征维**与**时间维**：可先对窗口做聚合特征再 SHAP，或对原始序列做分段遮盖（LIME/遮挡敏感性）。多传感器场景应输出"传感器×时间"热力图，否则运维无法定位探头。
-
-### 4.2 反事实解释
-
-反事实解释回答："最少改哪些输入，预测就会变成另一类？"对运维更可操作——直接对应"把温度降到 X 以下即可消除告警"。
-
-```python
-class CounterfactualExplainer:
-    """反事实解释: 最小改动使预测翻转"""
-    
-    def __init__(self, model, target_class):
-        self.model = model
-        self.target_class = target_class
-    
-    def find_counterfactual(self, instance, max_iterations=1000, lr=0.01):
-        """找到最接近的反事实样本"""
-        cf = instance.copy()
-        
-        for iteration in range(max_iterations):
-            # 当前预测
-            pred = self.model.predict_proba(cf.reshape(1, -1))[0]
-            
-            if pred[self.target_class] > 0.5:
-                # 找到反事实
-                break
-            
-            # 梯度方向调整（简化版）
-            grad = self.estimate_gradient(cf)
-            cf = cf + lr * grad
-        
-        # 计算改动距离
-        changes = cf - instance
-        changed_features = np.where(np.abs(changes) > 0.01)[0]
-        
-        return {
-            'counterfactual': cf,
-            'original_pred': self.model.predict(instance.reshape(1, -1))[0],
-            'cf_pred': self.model.predict(cf.reshape(1, -1))[0],
-            'changed_features': changed_features,
-            'change_magnitudes': changes[changed_features],
-            'explanation': self.to_natural_language(instance, cf, changed_features)
-        }
-    
-    def to_natural_language(self, original, cf, changed_idx):
-        """生成自然语言反事实解释"""
-        parts = ["如果以下条件改变，预测结果将不同:"]
-        for idx in changed_idx[:3]:  # 只显示前3个
-            parts.append(
-                f"  - 特征{idx}: {original[idx]:.2f} -> {cf[idx]:.2f}"
-            )
-        return "\n".join(parts)
-```
-
-## 5. XAI 集成架构
-
-### 5.1 IoT-XAI 分层架构
-
-```
-三层 XAI 架构（匹配 IoT 边-雾-云）：
-
-边缘层（设备/网关）:
-  - 轻量解释: 注意力权重 / 梯度 / 规则触发
-  - 延迟: 实时（毫秒级）
-  - 用途: 本地告警解释、操作员即时反馈
-  - 存储: 仅保存 top-3 特征贡献
-
-雾层（边缘服务器）:
-  - 中等解释: LIME / 近似 SHAP / 反事实
-  - 延迟: 秒级
-  - 用途: 运维决策支持、异常根因定位
-  - 存储: 完整解释日志
-
-云层（数据中心）:
-  - 完整解释: 精确 SHAP / 全局解释 / 审计
-  - 延迟: 分钟级
-  - 用途: 合规审计、模型改进、监管报告
-  - 存储: 全量历史解释归档
-```
-
-### 5.2 解释的受众定制
-
-| 受众 | 需要什么解释 | 形式 | 频率 |
-|------|------------|------|------|
-| 操作员 | 为什么报警 | 高亮异常传感器+时间 | 每次告警 |
-| 工程师 | 根因是什么 | 特征重要性+时序热力图 | 异常时 |
-| 管理者 | 系统可信吗 | 准确率+解释一致性报告 | 周/月 |
-| 监管方 | 是否合规 | 审计日志+公平性报告 | 审计时 |
-| 终端用户 | 为什么这样做 | 自然语言+简单理由 | 实时 |
-
-## 6. 评估 XAI 质量
-
-### 6.1 解释质量指标
-
-| 指标 | 定义 | 度量方法 |
-|------|------|---------|
-| 忠实度(Faithfulness) | 解释是否真实反映模型 | 移除重要特征后预测变化 |
-| 稳定性(Stability) | 相似输入的解释是否一致 | 邻域样本解释方差 |
-| 完整性(Completeness) | 解释是否覆盖全部原因 | top-k 特征恢复预测的比例 |
-| 简洁性(Parsimony) | 解释是否足够简洁 | 解释涉及的特征数 |
-| 可操作性(Actionability) | 能否指导改进行动 | 用户实验 |
-
-仅报告准确率不够：若解释不稳定（同类告警归因乱跳），操作员会关闭解释功能。建议把忠实度与稳定性纳入模型发布门禁。
-
-## 7. 局限、挑战与可改进方向
-
-### 1. 事后解释不等于模型真实因果
-
-**局限**：SHAP/LIME 解释的是模型行为，不是物理因果；相关特征可能被当成"原因"。
-**改进**：对高风险动作叠加领域约束与因果图；解释输出标注"模型归因/物理根因"层级；关键场景优先固有可解释模型。
-
-### 2. 边缘算力下解释延迟不可接受
-
-**局限**：Kernel SHAP / LIME 需数百次前向，可能比推理慢一个数量级。
-**改进**：实时路径只用注意力/梯度/规则；完整 SHAP 异步上云；对树模型优先 TreeSHAP。
-
-### 3. 时序与多传感器解释难落地
-
-**局限**：表格特征方法直接套到长序列会得到不可读的高维归因。
-**改进**：先做有意义窗口分段；输出传感器×时间热力图；用反事实给出可操作阈值。
-
-### 4. 解释被用于"辩护"而非审查
-
-**局限**：团队可能挑选好看的解释掩盖误报，削弱安全文化。
-**改进**：固定评估协议（忠实度/稳定性）；保留反例与失败案例库；监管审计抽检不可由业务方筛选。
-
-### 5. 合规文本与工程实现落差
-
-**局限**：法规要求"有意义的解释"，但工程常只给特征重要性条形图。
-**改进**：按受众模板化解释（操作员/监管）；记录决策输入、模型版本与解释哈希；法务与 ML 联合定义最低解释字段。
-
-## 8. 实践建议
-
-### 8.1 初学者入门路径
-
-1. **第一周**：理解可解释性概念，区分可解释模型 vs 事后解释
-2. **第二周**：用 shap 库对 scikit-learn 模型做 SHAP 解释
-3. **第三周**：用 LIME 解释图像/文本模型，理解局部近似思想
-4. **第四周**：在 IoT 时序数据上应用 XAI（TSInterpret / Captum）
-5. **进阶**：轻量化部署（TensorRT + attention export），评估解释质量
-
-### 8.2 具体建议
-
-- **模型选择优先于事后解释**：如果准确率差距不大，优先选可解释模型（决策树/线性/GAM）
-- **对不同受众定制解释**：操作员要简短告警，工程师要详细归因
-- **解释不等于辩护**：不是为了证明 AI 是对的，是为了让人能判断对不对
-- **时序场景用时间分段**：把长序列分成有意义的窗口再解释
-- **边缘部署选轻量方案**：注意力权重和梯度法适合实时，SHAP 适合离线审计
-- **建立解释基线**：用正常样本的解释作为对比基准
-- **关注高风险合规**：医疗、安防、关键基础设施 IoT 的透明度要求趋严
-
-### 8.3 工具生态
-
-| 工具 | 语言 | 特点 |
-|------|------|------|
-| shap | Python | SHAP 官方实现, 支持多种模型 |
-| lime | Python | LIME 官方实现, 模型无关 |
-| Captum | PyTorch | 深度学习解释, 支持时序 |
-| InterpretML | Python | 微软, 含可解释模型 (EBM) |
-| TSInterpret | Python | 时序分类专用 XAI |
-| Alibi | Python | 反事实 + 锚点解释 |
-| ONNX Runtime | C++/Python | 可导出注意力权重到边缘 |
-| tf-explain | TensorFlow | 梯度可视化 |
+---
 
 ## 参考文献
 
-[1] S. M. Lundberg and S.-I. Lee, "A Unified Approach to Interpreting Model Predictions," NeurIPS, 2017.
-[2] M. T. Ribeiro, S. Singh, and C. Guestrin, "Why Should I Trust You?: Explaining the Predictions of Any Classifier," KDD, 2016.
-[3] C. Molnar, "Interpretable Machine Learning: A Guide for Making Black Box Models Explainable," Leanpub, 2022.
-[4] European Union, "Regulation (EU) 2024/1689 laying down harmonised rules on artificial intelligence (AI Act)," Official Journal of the European Union, 2024.
-[5] T. Rojat et al., "Explainable Artificial Intelligence (XAI) on TimeSeries Data: A Survey," arXiv:2104.00950, 2021.
-[6] A. B. Arrieta et al., "Explainable Artificial Intelligence (XAI): Concepts, Taxonomies, Opportunities and Challenges toward Responsible AI," Information Fusion, 2020.
-[7] A. Holzinger et al., "Explainable AI Methods for Interpreting Deep Learning Models in IoT," IEEE Internet of Things Journal, 2022.
-[8] R. K. Mothilal, A. Sharma, and C. Tan, "Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations," FAT*, 2020.
-[9] A. Theissler et al., "Explainable AI for Time Series Classification: A Review, Taxonomy and Research Directions," IEEE Access, 2022.
-[10] W. Samek et al., "Explaining Deep Neural Networks and Beyond: A Review of Methods and Applications," Proceedings of the IEEE, 2021.
-[11] M. Sundararajan, A. Taly, and Q. Yan, "Axiomatic Attribution for Deep Networks," ICML, 2017.
-[12] S. M. Lundberg et al., "From Local Explanations to Global Understanding with Explainable AI for Trees," Nature Machine Intelligence, 2020.
+[1] L. S. Shapley, "A Value for $n$-Person Games," in *Contributions to the Theory of Games, Volume II* (Annals of Mathematics Studies, no. 28), H. W. Kuhn and A. W. Tucker, Eds. Princeton, NJ: Princeton University Press, pp. 307–317, 1953.
+
+[2] M. T. Ribeiro, S. Singh, and C. Guestrin, "'Why Should I Trust You?': Explaining the Predictions of Any Classifier," in *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD)*, pp. 1135–1144, 2016.
+
+[3] S. M. Lundberg and S.-I. Lee, "A Unified Approach to Interpreting Model Predictions," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 30, pp. 4765–4774, 2017.
+
+[4] M. Sundararajan, A. Taly, and Q. Yan, "Axiomatic Attribution for Deep Networks," in *Proceedings of the 34th International Conference on Machine Learning (ICML)*, PMLR, vol. 70, pp. 3319–3328, 2017.
+
+[5] S. M. Lundberg, G. Erion, H. Chen, A. DeGrave, J. M. Prutkin, B. Nair, R. Katz, J. Himmelfarb, N. Bansal, and S.-I. Lee, "From Local Explanations to Global Understanding with Explainable AI for Trees," *Nature Machine Intelligence*, vol. 2, no. 1, pp. 56–67, 2020.
+
+[6] D. Slack, S. Hilgard, E. Jia, S. Singh, and H. Lakkaraju, "Fooling LIME and SHAP: Adversarial Attacks on Post Hoc Explanation Methods," in *Proceedings of the AAAI/ACM Conference on AI, Ethics, and Society (AIES)*, pp. 180–186, 2020.
+
+[7] R. K. Mothilal, A. Sharma, and C. Tan, "Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations," in *Proceedings of the Conference on Fairness, Accountability, and Transparency (FAT\*)*, pp. 607–617, 2020.
+
+[8] European Union, "Regulation (EU) 2024/1689 of the European Parliament and of the Council Laying Down Harmonised Rules on Artificial Intelligence (Artificial Intelligence Act)," *Official Journal of the European Union*, L 2024/1689, Jul. 2024.

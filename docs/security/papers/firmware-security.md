@@ -19,190 +19,80 @@ tags:
 - SBOM
 - MCUboot
 - 漏洞分析
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # IoT固件安全分析：从提取到防护的全链路
 
-> **难度**：🟠 进阶 | **领域**：固件安全 / 逆向工程 | **阅读时间**：约 30 分钟
+一台智能路由器、工业协议转换网关或安防 NVR 的全部软件资产——从引导加载程序（U-Boot / MCUboot）、裁剪版 Linux 内核或 RTOS、C 语言编写的嵌入式 Web/MQTT 守护进程，到出厂默认配置甚至意外遗留的云端通信私钥——全都打包在一份 **$2\text{--}64\text{ MB}$ 的 Flash 固件二进制镜像**中。
 
-## 日常类比
+与每日自动更新的云端微服务不同，许多物联网芯片供应商提供的底层 BSP SDK（如十年未升级的旧版 Linux 内核、`uClibc` 与 `OpenSSL`）在多代下游 OEM 产品中被反复静态拷贝[2]。一旦攻击者通过 SPI 编程器拆读芯片或截获未加密升级包，在一台样机上逆向挖出一条硬编码静态密钥或未鉴权 CGI 命令注入，就能直接将其转化为横扫现网数万台同源设备的蠕虫载荷。掌握固件从**物理提取、熵扫描解包、重托管动态仿真（Rehosting）到精确外设模糊测试（Fuzzing）与量产加固**的全链路，是物联网安全攻防的基本功。
 
-家用路由器的“系统”往往不是桌面操作系统，而是几 MB 到几十 MB 的固件：内核、应用、配置甚至密钥被打包装进 Flash。
+## 一、物理与网络固件提取链路及板级防御边界
 
-拿到固件并拆开分析，就像拿到一栋楼的施工图与钥匙柜清单——既能帮厂商找漏洞，也能被攻击者用来找默认口令、过时组件和未鉴权调试口。攻防双方用的是同一套“拆包—理解—验证”流程。
-
-## 摘要
-
-物联网（Internet of Things, IoT）固件是攻防焦点。本文覆盖提取路径、静态/动态逆向、模糊测试（Fuzzing）与符号执行、安全启动链与安全空中下载（Over-The-Air, OTA）更新，并对照 OWASP 固件测试方法与自动化扫描工具。行业统计数字口径不一，文中作软化处理并以参考文献为线索。
-
-## 1 现状：公开报告中的常见问题
-
-Finite State 等机构的年度固件分析报告[1]常给出“平均 CVE 数、硬编码凭证比例、安全启动普及率”等指标。不同年份样本与检测方法不同，**具体百分比应回查原报告**，下文只保留定性结论：
-
-| 问题类型 | 公开报告中的常见趋势 | 工程含义 |
-|----------|----------------------|----------|
-| 已知 CVE 堆积 | 单镜像常含大量已知漏洞 | 需要 SBOM + 持续补丁 |
-| 不安全 API / 过时组件 | 占比高 | 供应链与 SDK 老化 |
-| 硬编码凭证 | 反复出现 | 提取固件即可横向移动 |
-| 安全 OTA / 安全启动 | 普及率仍有限 | 被攻破后难恢复信任 |
-
-根因常是：硬件公司软件安全投入不足、SDK 多年不升级、更新通道缺失。
-
-## 2 固件提取
-
-| 方法 | 难度 | 典型工具/设备 | 风险 |
-|------|------|---------------|------|
-| 官网/支持站下载 | 低 | 浏览器 | 无 |
-| 截获 OTA | 低–中 | 抓包；若明文则易得 | 无设备损伤 |
-| UART/JTAG | 中 | USB‑TTL、OpenOCD | 低 |
-| SPI Flash 直读 | 中 | 编程器；或需热风 | 可能损硬件 |
-| 芯片脱焊 | 高 | BGA 返修 | 高 |
-| 故障注入绕过读保护 | 很高 | 毛刺/激光等 | 可能砖机 |
-
-### 常见格式
-
-| 格式 | 常见设备 | 提取线索 |
-|------|----------|----------|
-| SquashFS + 内核 | 路由器、NVR | binwalk、unsquashfs |
-| JFFS2 / UBIFS | 网关类 | jefferson、ubi_reader |
-| 裸机 binary | MCU | 直接进 Ghidra |
-| 加密/签名容器 | 高安全产品 | 先破密钥或从调试口拿 |
-
-大规模嵌入式固件安全研究的早期基线见 Costin 等[2]。
-
-## 3 逆向与仿真
-
-### 3.1 工具链
-
-| 工具 | 用途 | 开源 |
-|------|------|------|
-| Ghidra | 反汇编/反编译 | 是 |
-| IDA Pro / Binary Ninja | 商业逆向 | 否 |
-| radare2/rizin | CLI 逆向 | 是 |
-| binwalk | 解包 | 是 |
-| EMBA / Firmwalker | 自动化检查 | 是 |
-| FirmAE 等 | 系统级仿真 | 是 |
-
-### 3.2 静态流程
-
-解包 → 搜口令/密钥/证书 → 逆向 httpd 等关键二进制 → 识别第三方库版本 → 匹配 CVE。
-
-### 3.3 动态仿真
-
-FirmAE/QEMU 等可在 PC 上模拟 ARM/MIPS 固件网络栈[3]。论文报告的“成功仿真率”依赖样本集，部署时以本仓库固件实测为准，不宜写死单一百分比。
-
-## 4 自动化漏洞发现
-
-### 4.1 Fuzzing 挑战与工具
-
-| 挑战 | 说明 | 常见对策 |
-|------|------|----------|
-| 设备上难跑覆盖率 | MCU 资源少 | 仿真 / rehosting |
-| 外设依赖 | MMIO、中断 | 精确 MMIO 模型[4] |
-| 协议状态机 | 需握手后才到深路径 | 协议感知种子 |
-| 反馈弱 | 裸机缺 sanitizer | 仿真插桩 / 硬件追踪 |
-
-| 工具（代表） | 思路 | 适用 |
-|--------------|------|------|
-| Fuzzware[4] | 精确 MMIO + 模糊 | Cortex‑M 等 |
-| SaTC 等 | Web 入口提取 + fuzz | Linux IoT |
-| Greenhouse 等 LLM 辅助[9] | 种子/重托管辅助 | 研究前沿 |
-| AFL 家族 + 系统仿真 | 经典覆盖率引导 | 能仿真的 Linux 固件 |
-
-### 4.2 符号执行
-
-angr、KLEE、Triton 等可生成触发路径的输入[7]。限制是路径爆炸与环境建模成本；常与 fuzz 组合而非替代。
-
-### 4.3 LLM 辅助
-
-用于注释反编译、生成协议种子、识别常见缺陷模式；需人工验证，避免幻觉当 CVE。
-
-## 5 安全启动与信任根
+拿到待测固件镜像是切入静态与动态审计的第一步，工程现场存在四级提取通道与对应的硬件封堵门槛：
 
 ```
-ROM/eFuse 信任根 → BL1 → BL2/U-Boot → 内核 → 应用
-         （每级验证下一级签名，失败则停）
+[1. 官网/抓包 OTA] ──(若明文 HTTP 或未加密包)──► 零成本直接取得完整 .bin 升级包
+[2. PCB 板载 UART] ──(115200 8N1 接 TX/RX/GND)──► 中断 U-Boot bootdelay 导出 Flash 或直接进 root shell
+[3. SWD / JTAG 口] ──(ST-Link/J-Link + OpenOCD)─► 若未烧断读保护熔丝 (RDP Level 0) 直接 dump 片内 Flash
+[4. 外挂 SPI Flash] ─(SOIC-8 夹具 / 热风枪吹下)─► CH341A/FT2232H 读取 8MB-32MB NOR Flash 完整原始字节流
 ```
 
-| 信任根 | 强度 | 灵活性 | 典型形态 |
-|--------|------|--------|----------|
-| Mask ROM | 高 | 无 | 多数 MCU |
-| OTP/eFuse | 高 | 低 | i.MX、STM32H7 等 |
-| 独立安全芯片 | 很高 | 中 | ATECC、SE050 等 |
-| PUF + ROM | 高 | 中 | 抗克隆取向 |
+- **外挂 Flash 的天然暴露面**：绝大多数跑嵌入式 Linux 的 SoC（MIPS / ARM Cortex-A）自身没有大容量片内 Flash，固件明文存储在一颗 8 引脚的 SPI NOR Flash 或 NAND 芯片中。即使彻底封死了 UART 和 JTAG，攻击者花 5 分钟夹上编程器就能把整颗芯片按字节完整拷走——**除非启用 SoC 硬件级片外闪存实时解密引擎（OTFAD / Inline Flash Encryption，且解密根密钥由片内 eFuse 或 SRAM PUF 锁定），否则任何存放在外挂 Flash 里的固件代码与静态凭证在物理接触者面前完全透明**。
+- **片内 MCU Flash 的读保护与毛刺绕过**：Cortex-M 微控制器虽将代码存于片内 Flash 并提供读出保护级别（如 STM32 RDP Level 1 锁调试读但允许全片擦除降级，**RDP Level 2 永久物理熔断调试接口**），但历史多次实证表明（如 Obermaier 等针对多款 MCU 的电压毛刺研究），停留在 Level 1 的芯片常可被 Bootloader 串口读命令加微秒级电源电压毛刺逐字撬出固件，量产固件必须启用不可逆的最高锁定级别或硬件 TrustZone 读出隔离。
 
-**MCUboot** 是 MCU 场景常见开源安全引导：支持多种签名算法、版本回滚保护、可选镜像加密与 A/B 槽[6]。Flash 占用随配置变化（数十 KB 量级），以官方文档为准。
+## 二、固件二进制解包与香农信息熵（Shannon Entropy）定量判别
 
-## 6 安全 OTA
+从 SPI Flash 读回一团无文件扩展名的 `16 MB` 原始二进制 `dump.bin` 后，第一步是用**滑动窗口香农信息熵扫描**判断镜像究竟是明文架构代码、标准压缩文件系统，还是已被高强度分组密码全盘加密！
 
-OTA 是补丁主通道，也是“一次攻破、百万设备中招”的通道。
+对长度为 $W$（常用滑动窗口 $W = 1024$ 或 $4096\text{ Bytes}$）的字节块统计 $256$ 种字节取值 $i \in \{0, \dots, 255\}$ 的经验频率 $p_i = \frac{c_i}{W}$，按以 $2$ 为底的对数计算每字节香农熵 $H(X) \in [0, 8]\text{ bits/Byte}$：
 
-IETF SUIT 定义面向受限设备的清单（Manifest）与 COSE 签名更新架构[5]。
+$$H(X) = -\sum_{i=0}^{255} p_i \log_2 p_i \qquad (\text{约定 } 0 \log_2 0 = 0)$$
 
-| 方案 | 签名 | 传输保护 | 回滚保护 | 适合 |
-|------|------|----------|----------|------|
-| 明文 HTTP + 校验和 | 弱 | 弱 | 常无 | 不推荐 |
-| HTTPS + 哈希 | 完整性有限 | TLS | 常无 | 最低基线 |
-| MCUboot + SUIT | 强 | COSE 等 | 版本单调 | MCU |
-| Mender / 云厂商 OTA | 强 | mTLS/TLS | 通常有 | Linux IoT |
+### 算例与字节统计特征：如何一秒区分“LZMA 压缩”与“AES 密文”？
+初学者常误以为“熵接近 $8.0$ 就一定是加密了无法解包”。实际上，高压缩率的 `SquashFS (XZ/LZMA)` 与 `AES-CTR/CBC` 密文在宏观滑动熵曲线上都会飙升到 **$7.95\text{--}7.999\text{ bits/Byte}$**，必须结合**魔数（Magic Bytes）头偏移与卡方均匀度检验（$\chi^2$ Test）**精确区分：
 
-## 7 评估框架与案例（示意）
+| 固件闪存分区段典型地址（以 $16\text{ MB}$ 路由器为例） | 存储内容实质 | 实测字节熵 $H(X)$ 量级 | 二进制结构识别指纹（`binwalk` / 卡方特征） |
+| --- | --- | ---: | --- |
+| `0x000000 – 0x03FFFF` ($256\text{ KB}$) | U-Boot 裸机指令 + 环境变量 | $5.2 \sim 6.4\text{ bits/B}$ | 大量重复寄存器序言（如 ARM 小端函数头 `0xE92D`）与 ASCII 字符串 |
+| `0x040000 – 0x04FFFF` ($64\text{ KB}$) | 未写入的擦除态 NOR Flash 空区 | $\mathbf{0.00\text{ bits/B}}$ | 全 `0xFF`（$p_{255} = 1.0 \implies H = -1\log_2 1 = 0$） |
+| `0x050000 – 0x24FFFF` ($2\text{ MB}$) | `uImage` + LZMA 压缩 Linux 内核 | $7.92 \sim 7.98\text{ bits/B}$ | 起始处含明文 64B `uImage` 头（魔数 `0x27051956`）及 LZMA 字典属性头 `0x5D 0x00 0x00` |
+| `0x250000 – 0xEFFFFF` ($\sim 12.7\text{ MB}$) | SquashFS 只读根文件系统 | $7.94 \sim 7.99\text{ bits/B}$ | 起始魔数 `hsqs`（小端 `0x73717368`），尾部带 `0xFF` 扇区对齐填充 |
+| 全分区加密固件（如 AES-128-CBC） | 真加密密文负载 | **$> 7.998\text{ bits/B}$** | **无任何压缩格式头魔数**，且 $4\text{ KB}$ 块字节频数卡方统计量 $\chi^2 = \sum_{i=0}^{255}\frac{(c_i - W/256)^2}{W/256}$ 稳定落在自由度 $255$ 均匀分布区间 $[210, 300]$ 内（压缩流因帧尾控制标记常令 $\chi^2 > 500$） |
 
-OWASP 固件安全测试方法覆盖信息泄露、过时组件、危险服务、弱密码学、权限与更新机制等[10]。EMBA 等工具可自动化部分检查[8]。
+解出 SquashFS 文件系统后，自动化静态审计流水线（如开源固件分析框架 **EMBA**[8]）首先扫描三类高危目标：① `/etc/shadow`、硬编码私钥 `.pem` 与预置 MQTT/云端 API Token；② Web 守护进程（`httpd` / `boa` / `goahead`）在 Ghidra 反编译控制流图中从网络输入函数（`getenv` / `websGetVar` / `recv`）不经净化直通危险汇点（`system()` / `popen()` / `strcpy()`）的污点路径[7]；③ 剥离符号后的第三方开源库版本指纹与安全编译标志缺失（许多老旧设备二进制连 `NX` 栈不可执行与 Stack Canary 都未开启！）。
 
-| 测试项 | 常见发现类型 |
-|--------|--------------|
-| 密钥与口令 | 硬编码、测试账号残留 |
-| 组件清单 | 多年未升级的 OpenSSL/BusyBox |
-| 网络服务 | Telnet、未鉴权调试口 |
-| 更新 | 无签名、可降级 |
+## 三、重托管系统仿真（Rehosting）与精确 MMIO 模糊测试
 
-真实案例模式（细节以 CVE 公告为准）：Web 诊断命令注入 → RCE；无回滚保护的降级攻击；固件内硬编码设备间对称密钥。修复分别对应输入净化、MCUboot 版本检查、每设备唯一密钥 + 双向认证。
+静态逆向容易产生大量不可达误报，而直接在低速真实硬件板上跑覆盖率引导模糊测试（Fuzzing）既拿不到代码基本块执行反馈，每秒重启几次就会把板载 Flash 擦写弄坏。现代固件动态漏洞挖掘通过**固件重托管（Firmware Rehosting）**将嵌入式代码搬进高性能 x86 服务器上的 QEMU 虚拟环境中并发轰炸，核心难点是**外设寄存器依赖（Peripheral Dependency）**：
 
-## 8 局限、挑战与可改进方向
+### 1. 嵌入式 Linux 固件系统级重托管（FirmAE）
+固件内核或守护进程启动时往往去读特定硬件 GPIO 状态、NVRAM 配置键值或专用 ASIC 网络交换芯片寄存器，在标准 QEMU 上因读不到外设立即 `Kernel Panic` 挂死。Chen 等人在 **FirmAE**[3] 中通过替换为插桩通用内核、拦截并自动桩化（Stubbing）缺失的 NVRAM 默认键值、自动桥接虚拟网卡与挂载设备节点，将数千款商用路由器/摄像头 Web 服务的自动化成功启动率从早期方案的不足两成大幅拉升至近八成，使黑盒 Web API 扫描与 AFL++ 网络态灰盒 Fuzzing 得以规模化运行。
 
-### 1. 加密固件与读保护提高分析成本，也提高盲区
+### 2. 无 OS 单片机（Bare-metal / RTOS）的 MMIO 建模与 Fuzzware
+对于没有 Linux 内核抽象层的 Cortex-M / ARM 单片机裸机固件，代码直接通过固定物理地址（如 `0x40000000 – 0x5FFFFFFF`）读写内存映射外设寄存器（Memory-Mapped I/O, MMIO）：
+```c
+/* 典型 MCU 串口/射频外设状态轮询死卡点 */
+while ((USART1->SR & (1U << 5)) == 0U) { /* 等待 RXNE 第 5 位置 1，若 QEMU 返回 0 则永远死循环! */ }
+uint8_t byte = (uint8_t)(USART1->DR & 0xFFU);
+```
+如果简单把整个 MMIO 地址段接给模糊器当随机字节喂入，99% 的变异比特都浪费在了代码根本没检查的无用高位（上例 `SR` 寄存器其余 31 位无论怎么变都不影响分支）。Scharnowski 等人在 USENIX Security 2022 提出的 **Fuzzware**[4] 在动态符号执行辅助下实时推断每次 MMIO 读取真正影响后续条件跳转的最小位掩码（将无关的状态轮询寄存器自动收敛为常量模型，仅把真正承载外部协议载荷的 `DR` 数据寄存器暴露给 AFL++ 变异输入流），在无需手工编写任何芯片外设仿真的前提下自动在商用蓝牙/ZigBee 协议栈（如 Zephyr、Contiki-NG）中挖出多枚内存越界 0-day 漏洞。
 
-**局限**：无法提取时，厂商与第三方都难做完整审计；安全靠“藏”不靠“可验证”。
-**改进**：向客户/实验室提供受控审计镜像或 SBOM + 签名证明；读保护与安全启动并行，而不是只靠混淆。
+## 四、纵深防护闭环与现实工程边界
 
-### 2. 仿真成功不等于漏洞可利用
-
-**局限**：QEMU 外设模型不完整会导致漏报/误报；设备特有 DMA 路径仿真不到。
-**改进**：关键漏洞在实机或硬件在环上复现；维护外设模型回归集。
-
-### 3. Fuzz 发现量不等于产品风险下降
-
-**局限**：论文“N 个零日”难对比；修复与 OTA 覆盖率才是风险函数。
-**改进**：以“可利用性 + 影响面 + 补丁时效”排序；绑定 CRA/SBOM 义务做组件级追踪。
-
-### 4. 安全启动被错误配置抵消
-
-**局限**：调试熔丝未烧、签名密钥共用、允许降级，使信任链名存实亡。
-**改进**：量产熔丝清单；每产品线独立签名密钥；强制单调版本；出厂抽检。
-
-### 5. 工具链与法规要求脱节
-
-**局限**：只会 binwalk 不够满足欧盟 CRA 等对漏洞处理与 SBOM 的要求。
-**改进**：EMBA/sca 流水线进 CI；维护机器可读 SBOM；披露与 SLA 流程产品化。
-
-## 9 趋势（简）
-
-SBOM 强制化、Rust 等内存安全语言用于新固件、Linux IoT 上 eBPF 运行时监控、LLM+fuzz 提效，都在推进，但都需与安全启动/OTA 闭环结合才有防御深度。
+1. **混淆加密绝不能替代安全启动与内存安全**：把固件做一层私有异或混淆或用全系共享的硬编码 AES 密钥加密升级包（“Security by Obscurity”），只要攻击者拆掉**一台**已解密加载到片内 RAM 的设备提取出那把共享密钥，全车队加密立即作废。真正的防线必须是：**每设备唯一或安全区隔离的解密根密钥 + 硬件安全启动验签[6] + 最小权限进程沙箱 + 关键协议解析器逐步向内存安全语言（如嵌入式 Rust）或严格边界检查迁移**。
+2. **重托管仿真缺 DMA 与时序中断竞态盲区**：即便在 QEMU / Fuzzware 中跑了几亿次零崩溃，也不代表固件绝对无洞——真实 SoC 上的高速无线基带/以太网 DMA 控制器异步并发覆写环形缓冲区引发的中断重入竞态（Race Condition）与硬件看门狗时间窗漏洞，在单线程指令集模拟器中极难复现，高安全网关必须保留**硬件在环（HIL）实机协议压测**门禁。
+3. **合规刚性约束（ETSI EN 303 645 与欧盟 CRA）**：根据 **欧盟《网络韧性法案》（Regulation (EU) 2024/2847）**[11] 与 **OWASP IoT/固件安全测试基线**[10]，联网硬件制造商不仅严禁出厂携带通用默认口令和未授权调试后门，还必须在整个标称支持周期内维护机器可读的组件清单（SBOM），并在获知被积极利用的固件漏洞后 **24 小时内**向监管机构（ENISA）提交早期预警并经由符合 **IETF SUIT (RFC 9019 / RFC 9124)**[5] 标准的签名 OTA 通道闭环修复。
 
 ## 参考文献
 
-[1] Finite State, "The State of IoT/Connected Device Security," Annual Report, 2024（具体统计以原报告表格为准）.
-[2] A. Costin et al., "A Large-Scale Analysis of the Security of Embedded Firmwares," USENIX Security, 2014.
-[3] D. Chen et al., "FirmAE: Towards Large-Scale Emulation of IoT Firmware for Dynamic Analysis," USENIX Security, 2020.
-[4] T. Scharnowski et al., "Fuzzware: Using Precise MMIO Modeling for Effective Firmware Fuzzing," USENIX Security, 2022.
-[5] IETF, "SUIT: Software Updates for Internet of Things," RFC 9019 及 manifest 相关草案/RFC, 2021–2024.
-[6] MCUboot Project, "MCUboot: Secure Boot for 32-bit Microcontrollers," Documentation, 2024.
-[7] Y. Shoshitaishvili et al., "SOK: (State of) The Art of War: Offensive Techniques in Binary Analysis," IEEE S&P, 2016.
-[8] EMBA Project, "EMBA: The Firmware Security Analyzer," GitHub, 2024.
-[9] Q. Feng et al., "Greenhouse: LLM-assisted Firmware Rehosting and Fuzzing," USENIX Security, 2024（或同行评议最终版）.
-[10] OWASP, "Firmware Security Testing Methodology," OWASP IoT Project, 近年版本.
-[11] EU Cyber Resilience Act (CRA) 相关文本与指导, 2024–2026.
-[12] Google OSS-Fuzz / AI 辅助漏洞发现公开材料, 2023–2024.
+[1] A. Costin, J. Zaddach, A. Francillon, and D. Balzarotti, "A Large-Scale Analysis of the Security of Embedded Firmwares," Proc. 23rd USENIX Security Symp., 2014, pp. 95–110.
+[2] A. Cui, M. Costello, and S. J. Stolfo, "When Firmware Modifications Attack: A Case Study of Embedded Exploitation," Proc. 20th Annu. Network and Distributed System Security Symp. (NDSS), 2013, pp. 1–13.
+[3] D. Chen, M. Woo, D. Brumley, and M. Egele, "FirmAE: Towards Large-Scale Emulation of IoT Firmware for Dynamic Analysis," Proc. Annu. Computer Security Applications Conf. (ACSAC), 2020, pp. 733–745.
+[4] T. Scharnowski et al., "Fuzzware: Using Precise MMIO Modeling for Effective Firmware Fuzzing," Proc. 31st USENIX Security Symp., 2022, pp. 1239–1256.
+[5] B. Moran, H. Tschofenig, D. Brown, and M. Meriac, "A Firmware Update Architecture for Internet of Things," IETF RFC 9019, Apr. 2021.
+[6] MCUboot Project, "MCUboot: Secure Boot for 32-bit Microcontrollers Architecture Guide," Linux Foundation Open Source Project, v2.1.0, 2024.
+[7] Y. Shoshitaishvili et al., "SoK: (State of) The Art of War: Offensive Techniques in Binary Analysis," Proc. IEEE Symp. Security and Privacy (S&P), 2016, pp. 138–157.
+[8] M. Messner et al., "EMBA: Open-Source Firmware Security Analyzer," Siemens Energy / Open Source Security Project, v1.4, 2024.
+[9] H. J. Tay, K. Zeng, J. Vadayath, A. S. Raj, A. Dutcher, and A. Doupé, "Greenhouse: Single-Service Rehosting of Linux-Based Firmware Binaries in User-Space Emulation," Proc. 32nd USENIX Security Symp., 2023, pp. 5791–5808.
+[10] OWASP Foundation, "OWASP Firmware Security Testing Methodology (FSTM)," Version 1.0, OWASP IoT Project, 2020.
+[11] European Parliament and Council of the European Union, "Regulation (EU) 2024/2847 on Horizontal Cybersecurity Requirements for Products with Digital Elements (Cyber Resilience Act)," Official Journal of the European Union, L Series, Nov. 2024.

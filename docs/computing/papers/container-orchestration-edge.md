@@ -17,195 +17,167 @@ tags:
   - Firecracker
   - 镜像优化
   - 边缘运行时
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 边缘容器编排技术：从 Docker 到轻量级运行时
 
-> **难度**：🟠 进阶 | **领域**：容器运行时、边缘编排 | **阅读时间**：约 24 分钟
+在 1–2 GiB RAM、8–16 GiB eMMC 闪存、依赖 4G/5G 蜂窝弱网回程（带宽仅数 Mbps 且高抖动）的工业边缘网关上，照搬云端标准的 Docker Engine + Kubernetes 运行时栈会撞上三堵硬墙：
+1. **管理守护进程与每 Pod 垫片（Shim）的内存税**：业务进程本身可能只占 20 MiB，但底层的 `kubelet`、`dockerd`、`containerd` 以及每个 Pod 独占的一个 Go 语言 `containerd-shim` 进程，空载就会吃掉三四百 MiB 物理内存。
+2. **整层镜像拉取与低速闪存解压阻塞**：在低速 eMMC 上流式下载并 `gunzip` 解压一个 200 MiB 的多层 OCI 镜像，不仅耗时数分钟，还会打满块设备 I/O 队列，拖慢同机实时采集进程。
+3. **单一隔离模型的错配**：同一台边缘服务器上往往混跑内部受信串口驱动容器、第三方不可信算法容器与突发高频规则函数，单一 `runc` 要么安全性不够，全量换 MicroVM 又会当场撑爆内存。
 
-## 日常类比
+边缘容器运行时的演进主线非常明确：**剥离冗余守护进程，依托 `containerd` 与 `RuntimeClass` 在同一节点按风险与算力混部 `crun`、MicroVM（Kata/Firecracker）与 WebAssembly（`runwasi`），并用 cgroups v2 统一资源账本** [1, 2, 3]。
 
-把应用搬到边缘，像把整套厨房搬进路边小摊：云端用的"标准集装箱"（Docker）能装下一切，但小摊位放不下、装货太慢。边缘做法是——能用折叠餐车（轻量运行时）就别拖整柜；要防串味（多租户）就加独立隔间（microVM）；只卖一杯现调饮品（无状态函数）时，甚至用一次性纸杯（WebAssembly, Wasm）更快更省。
+---
 
-## 摘要
+## 1. CRI 到 OCI / 沙箱运行时的进程链与 cgroups v2 机制
 
-标准容器在边缘常过重：镜像大、守护进程占内存、冷启动偏慢、共享内核隔离弱。本文沿高层/底层运行时 → 安全沙箱 → Wasm → 镜像优化与编排模式梳理选型，并给出局限与改进。文中延迟/内存数字多为公开文档或特定板级报告，**不可直接外推到任意 SoC**[2][4][9]。
+Kubernetes 1.24 彻底移除 `dockershim` 后，边缘节点组件（原生 `kubelet`、K3s agent 或 KubeEdge `edged`）直接通过 Unix Domain Socket 上的 **CRI（Container Runtime Interface）** gRPC 协议驱动高层运行时 **`containerd`**（或 **CRI-O** [6]），省去了 `dockerd`（包含边缘根本不用的镜像构建 BuildKit、Swarm 编排和自定义卷管理）常驻的 $70\text{–}100\text{ MiB}$ 内存。
 
-## 1 容器基础与边缘挑战
+### 1.1 `containerd` 多运行时分发架构与 `shim-v2` 的真实职责
 
-### 1.1 机制
+```text
+ 边缘节点代理 (Kubelet / K3s Agent / KubeEdge Edged)
+    │  CRI gRPC (RunPodSandbox / CreateContainer / PullImage)
+    ▼
+┌────────────────────────────────────────────────────────────────────────────┐
+│ containerd 守护进程 (管理 OCI 镜像 Content Store、OverlayFS Snapshotter)    │
+└───────┬───────────────────────────────┬────────────────────────────┬───────┘
+        │ RuntimeClass: crun (默认受信)  │ RuntimeClass: kata-fc      │ RuntimeClass: wasmedge
+        ▼                               ▼                            ▼
+┌──────────────────────┐     ┌─────────────────────────┐    ┌──────────────────────────┐
+│containerd-shim-runc  │     │containerd-shim-kata-v2  │    │containerd-shim-wasmedge  │
+│(每 Pod 1 个常驻进程) │     │(驱动 Firecracker/QEMU)  │    │(runwasi: 1 进程托管多Pod)│
+└──────────┬───────────┘     └────────────┬────────────┘    └────────────┬─────────────┘
+           │ fork/exec 后即退出           │ vsock RPC                    │ 进程内直接实例化
+           ▼                              ▼                              ▼
+   [crun (C 语言 <1MB)]          [MicroVM: Guest Kernel]         [WasmEdge AOT 实例 1..K]
+           │ clone(namespaces)   [   └─ kata-agent     ]         (64KiB 线性内存页 + WASI)
+           │ 写 cgroups v2       [       └─ 容器进程   ]
+           ▼
+   [宿主共享内核容器进程]
+```
 
-容器用 Linux **命名空间（Namespace）** 隔离可见资源（PID、网络、挂载），用 **控制组（cgroup）** 限 CPU/内存/IO；进程共享宿主机内核，故比完整虚拟机（Virtual Machine, VM）轻[2]。
+为什么 `runc` 或 `crun` 把容器进程拉起来后自己就退出了，系统里却必须为每个 Pod 留一个常驻的 **`containerd-shim-runc-v2`** 进程？它承担两项不可替代的内核级职责 [1, 10]：
+1. **充当容器 `PID 1` 的直接父进程（通过 `prctl(PR_SET_CHILD_SUBREAPER)`）**：一旦 `containerd` 主进程需要热升级或崩溃重启，垫片进程继续持有容器的 `stdin/stdout/stderr` 管道与 PTY 文件描述符不会触发 `SIGPIPE`，并在容器退出时准确回收孤儿进程与退出码（Exit Status）。
+2. **内存代价与 `crun` 优化**：官方 `containerd-shim-runc-v2` 使用 Go 编写，每个 Go 进程的运行时堆、垃圾回收元数据与协程栈在 64 位 ARM 上固定消耗约 **$8\text{–}12\text{ MiB}$ RSS**。底层 OCI 运行时从 Go 编写的 **`runc`**（二进制约 15 MiB，因 Go 多线程启动限制需借助 C 构造函数 `nsexec` 切入 Namespace）替换为纯 C 编写的 **`crun`** [8]（二进制 $<1\text{ MiB}$）后，虽然不消除 shim 常驻内存，但能将每次创建/销毁容器的峰值内存从十余 MiB 压至数百 KiB，冷启动耗时缩短约 $40\%\text{–}50\%$。而针对 Wasm 负载，基于 Rust `runwasi` 构建的 `containerd-shim-wasmedge-v1` 支持**单个 shim 进程跨多个 Wasm Pod 复用**，把每实例垫片税摊薄至近乎为零 [4]。
 
-### 1.2 为何边缘仍要容器
+### 1.2 为什么边缘网关必须启用 Linux `cgroups v2`
 
-| 动机 | 说明 |
-|------|------|
-| 异构统一 | 同一多架构镜像可在 x86 / ARM 等节点运行 |
-| 环境一致 | 开发机与现场行为对齐，减少"只在我机器上能跑" |
-| 增量更新 | 按容器回滚，比整盘刷 OS 镜像更可控 |
-| 微服务 | 服务独立打包、独立扩缩 |
+早期嵌入式内核使用的 **cgroups v1** 将 `memory`、`cpu`、`blkio` 拆成各自独立的层级树，存在一个在边缘网关上极易致命的架构缺陷：**Buffered Write（经内核 Page Cache 的异步落盘写入）跨控制器失联**。当某个日志采集容器向低速 eMMC 狂写文件时，内核回写线程（`kworker/flush`）无法将脏页归属回原容器的 `blkio` 控制组，导致 `blkio` IOPS 限速对异步写完全失效，瞬间打满闪存带宽拖死整机。
 
-### 1.3 标准 Docker 在边缘的摩擦
+**Linux `cgroups v2`**（统一挂载于 `/sys/fs/cgroup` 单一层级树）彻底打通了 `memory` 与 `io` 控制器，使脏页回写严格记在产生该页的容器控制组账上，并提供更精确的两级内存水位与压力阻塞指标（PSI） [9]：
+- `memory.high`：**节流软水位**。容器内存超过该值时不会立即被杀，而是强制该容器进程自己进入同步内存回收（Direct Reclaim）并降速，给边缘监控留出缓冲窗口。
+- `memory.max`：**硬上限**。回收后仍超限则只在该 cgroup 内部触发 OOM Killer，绝不误杀宿主机通信守护进程。
+- `cpu.max`：格式为 `$MAX $PERIOD`（如 `50000 100000` 表示在 $100\text{ ms}$ 周期内最多使用 $50\text{ ms}$ 单核时间，即 `0.5 CPU` 硬配额）。
 
-| 问题 | 常见表现（量级，视版本/配置） | 边缘影响 |
-|------|------------------------------|---------|
-| 镜像体积 | 完整发行版基础镜像可达数十 MB 级，应用叠加后更大 | 弱网上行拉取慢 |
-| 守护进程 | Docker daemon 常占数十 MB 量级内存 | 亚 GB RAM 设备吃紧 |
-| 冷启动 | 完整容器路径常数百 ms 量级 | 难贴紧实时触发 |
-| 隔离 | 共享内核，逃逸面存在 | 多租户风险高 |
-| 功能过重 | 构建/网络/存储一体 | 边缘往往只需"跑起来" |
+### 1.3 `containerd` 多运行时混部配置片段
 
-## 2 运行时轻量化
+在 `/etc/containerd/config.toml` 中同时注册 `crun`、`kata`（对接 Firecracker/Cloud-Hypervisor）与 `wasmedge`，即可由 K8s `RuntimeClass` 按 Pod 声明动态路由 [1, 2, 4]：
 
-### 2.1 两层分工
+```toml
+version = 2
 
-- **高层运行时（CRI Runtime）**：镜像与生命周期，对接 Kubernetes 的 **容器运行时接口（Container Runtime Interface, CRI）**。代表：containerd、CRI-O[2][7]。
-- **底层运行时（OCI Runtime）**：按 **开放容器倡议（Open Container Initiative, OCI）** 创建进程。代表：runc、crun、youki。
+[plugins."io.containerd.grpc.v1.cri".containerd]
+  default_runtime_name = "crun"
 
-边缘常见路径：去掉 Docker CLI/dockerd，直接用 containerd + 轻量 OCI runtime。
+  # 1. 默认内部受信服务：纯 C 轻量 OCI 运行时 + systemd/cgroupfs v2
+  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.crun]
+    runtime_type = "io.containerd.runc.v2"
+    [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.crun.options]
+      BinaryName = "/usr/bin/crun"
+      SystemdCgroup = true
 
-### 2.2 containerd 与 CRI-O
+  # 2. 第三方不可信多租户容器：硬件虚拟化 MicroVM 强隔离
+  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata]
+    runtime_type = "io.containerd.kata.v2"
+    privileged_without_host_devices = false
 
-containerd 从 Docker 剥离，专注运行；是 K3s、KubeEdge 等常见默认选择之一，内存占用通常低于完整 Docker daemon（具体随版本与插件变化）[2]。
+  # 3. 高密度无状态流处理/规则函数：WebAssembly 沙箱
+  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.wasmedge]
+    runtime_type = "io.containerd.wasmedge.v1"
+```
 
-CRI-O 专为实现 CRI，非 K8s 场景能力更少；在 OpenShift / Red Hat 生态更自然[7]。
+---
 
-### 2.3 底层运行时对比
+## 2. 最小定量算例：1 GiB 网关的运行时内存税与弱网镜像拉取账本
 
-| 运行时 | 语言 | 相对特点 | 边缘倾向 |
-|--------|------|---------|---------|
-| runc | Go | OCI 参考实现，生态最熟 | 默认稳妥 |
-| crun | C | 更轻、启动往往更快 | 内存紧的网关 |
-| youki | Rust | 内存安全叙事 | 可试点，生态仍追赶 |
+### 2.1 算例一：1 GiB 网关运行 15 个微服务模块的基础设施内存账本
 
-将 runc 换 crun **不改变**容器使用方式，但开销降幅依赖工作负载与测量方法，需板级复测[9]。
+设一台工业边缘网关总物理内存 $M_{\text{total}} = 1024\text{ MiB}$，Linux 内核、SSH 与基础网络守护进程固定占用 $M_{\text{os}} = 150\text{ MiB}$，剩余可用内存 $874\text{ MiB}$。业务由 15 个功能模块组成，每个业务进程自身有效工作集均为 $20\text{ MiB}$（业务有效载荷合计 $M_{\text{app}} = 300\text{ MiB}$）。
 
-## 3 安全沙箱：强隔离
+逐项核算三种运行时编排方案的**纯基础设施内存税 $M_{\text{infra}}$** [1, 2, 3, 8]：
 
-共享内核意味着内核漏洞可波及同机所有容器。增强隔离三条路：
+1. **方案一：传统 `kubelet` + `dockerd` + `containerd` + `runc`（15 个单容器 Pod）**
+    - 原生 `kubelet`：$110\text{ MiB}$；`dockerd`：$85\text{ MiB}$；`containerd`：$45\text{ MiB}$；
+    - 15 个 `containerd-shim-runc-v2` 进程：$15 \times 10\text{ MiB} = 150\text{ MiB}$；
+    - 15 个 Pod `pause` 根容器及内核 netns/cgroup 结构：$15 \times 1.5\text{ MiB} = 22.5\text{ MiB}$；
+    - **基础设施总税**：
 
-| 方案 | 机制 | 启动/内存（公开量级） | 边缘适用 |
-|------|------|----------------------|---------|
-| Kata Containers | 每容器/Pod 轻量 VM | 约百 ms 级；数十 MB 级/实例 | 安全优先、资源尚可的边缘服务器[3] |
-| gVisor | 用户态内核子集拦截系统调用 | 约百 ms 级；数十 MB 级 | 安全敏感但可接受一定 syscall 开销[10] |
-| Firecracker | 极轻 **虚拟机监视器（Virtual Machine Monitor, VMM）** | 约百 ms 级；可低至数 MB 量级 | Serverless / 多租户边缘[4] |
+        $$M_{\text{infra, 1}} = 110 + 85 + 45 + 150 + 22.5 = 412.5\text{ MiB}$$
 
-### 综合对比
+    - **总占用**：$150 + 412.5 + 300 = 862.5\text{ MiB}$。基础设施吃掉了可用应用空间的 **$47.2\%$**，仅剩 $161.5\text{ MiB}$ 给文件系统缓存与流量波峰，任意一次镜像拉取解压都会引发内存抖动。
 
-| 维度 | runc 容器 | gVisor | Kata | Firecracker |
-|------|-----------|--------|------|-------------|
-| 隔离 | Namespace | 用户态内核 | 轻量 VM | microVM |
-| 性能损失 | 基准 | 常有可感知 syscall 税 | 通常较小 | 通常较小 |
-| 安全 | 中 | 中高 | 高 | 高 |
-| OCI 体验 | 原生 | 是 | 是 | 经 containerd 等集成 |
+2. **方案二：全量开启 Kata Containers MicroVM（15 个独立 VM Pod）**
+    - 边缘精简代理（如 EdgeCore `edged` $45\text{ MiB}$）+ `containerd`（$32\text{ MiB}$）；
+    - 每个 Kata Pod 含 `containerd-shim-kata-v2`（约 $14\text{ MiB}$）+ 轻量 VMM、Guest Linux 内核与 `kata-agent`（保守下限 $48\text{ MiB}$），每 Pod 虚拟化底噪 $62\text{ MiB}$ [2]：
 
-数字随内核、驱动与负载变化；上表只作选型方向，不以绝对 ms/MB 做 SLA[3][4][9][10]。
+        $$M_{\text{infra, 2}} = 45 + 32 + 15 \times 62 = 1007\text{ MiB}$$
 
-## 4 WebAssembly：补充而非全面替代
+    - **总占用**：$150 + 1007 + 300 = 1457\text{ MiB} > 1024\text{ MiB}$——**业务还没全拉起即触发整机 OOM 崩溃**。
 
-**WebAssembly（Wasm）** + **WebAssembly 系统接口（WebAssembly System Interface, WASI）** 把沙箱从浏览器带到服务器/边缘：默认零权限，按能力授权[5][6]。
+3. **方案三：边缘分级混部优化栈（EdgeCore/K3s + `containerd` + `crun` / Kata / Wasm）**
+    - 剥离 `dockerd`，采用 EdgeCore `edged`（$45\text{ MiB}$）+ 裁剪插件后的 `containerd`（$32\text{ MiB}$）；
+    - 将 15 个模块按威胁模型分类：**6 个内部核心模块**合并进 3 个紧耦合 Pod 用 `crun` 运行（$3 \times (9 + 1.5) = 31.5\text{ MiB}$）；**1 个第三方不可信算法模块**单独用 Kata-Firecracker 运行（$1 \times 55\text{ MiB}$）；其余 **8 个轻量协议转换模块**编译为 Wasm 经单进程 `runwasi` 托管（共享 shim $10\text{ MiB}$ + $8 \times 1\text{ MiB}$ 实例框架开销 $= 18\text{ MiB}$）：
 
-| 维度 | 容器 | Wasm 模块 |
-|------|------|----------|
-| 冷启动 | 常数百 ms 量级 | 可到亚 ms～ms 量级（视运行时） |
-| 产物大小 | MB 级常见 | 常可到 KB～百 KB 量级 |
-| 安全默认 | 需主动收紧 | 默认拒绝，需授予 |
-| 语言/生态 | 几乎任意 | 编译到 Wasm 的语言子集 |
-| 有状态重型服务 | 成熟 | 仍吃力（DB、复杂 JVM 等） |
+        $$M_{\text{infra, 3}} = 45 + 32 + 31.5 + 55 + 18 = 181.5\text{ MiB}$$
 
-边缘运行时：WasmEdge（可作 containerd shim）、Spin、wasmtime[5][6]。行业调研称 Wasm 采用率在上升且边缘占比不低，但口径随样本变化，宜作趋势而非精确份额[1]。
+    - **总占用**：$150 + 181.5 + 300 = 631.5\text{ MiB}$，相比传统 Docker 栈立省 **$231\text{ MiB}$ 常驻 RAM**，同时为高危第三方代码提供了硬件虚拟化隔离！
 
-**当前限制**：线程/GPU/原始套接字等能力仍在演进；调试工具弱于容器；并非所有语言都能干净编译到 Wasm。
+### 2.2 算例二：4G 弱网 + eMMC 闪存上的镜像升级启动时间核算
 
-## 5 镜像优化
+假设需向车间网关滚动更新一个视觉推理容器镜像：压缩包体积 $S_{\text{comp}} = 180\text{ MiB}$，解压后文件系统体积 $S_{\text{raw}} = 520\text{ MiB}$；但容器启动进入服务就绪状态（Readiness Probe 通过）实际仅读取其中 $12\%$ 的热文件（对应约 $S_{\text{hot}} = 22\text{ MiB}$ 压缩块）。现场 4G 回程可用下行带宽 $B = 2\text{ MiB/s}$（$16\text{ Mbps}$），网关单核 `gunzip` 解压并写入低速 eMMC 的持续吞吐率 $W = 20\text{ MiB/s}$。
 
-### 5.1 为何体积重要
+- **标准 OCI `tar.gz` 镜像拉取**：必须完成全量层的下载与顺序解压落盘后才能挂载 OverlayFS 启动容器。下载耗时 $T_{\text{dl}} = \frac{180}{2} = 90\text{ s}$，即使流式边下边解压，受尾部大层解压与 `fsync` 落盘阻塞（约 $12\text{ s}$），总升级冷启动窗口高达：
 
-弱网下百 MB 级镜像拉取可到数十秒；边缘盘常仅数 GB～数十 GB。体积同时影响解压与启动路径。
+    $$T_{\text{ready, oci}} \approx 90 + 12 = 102\text{ s}$$
 
-### 5.2 精简基础镜像
+- **采用 `zstd:chunked` / `eStargz` / Nydus 块级按需懒加载** [1, 7]：先下载约 $0.5\text{ MiB}$ 的块目录索引（TOC），挂载 EROFS/FUSE 按需通过 HTTP Range 只拉取启动必需的 $22\text{ MiB}$ 数据块，且 `zstd` 解压速度比 `gzip` 快 $3\times$ 以上（解压耗时 $<1.5\text{ s}$）：
 
-| 基础镜像 | 大致体量 | 适用 |
-|---------|---------|------|
-| ubuntu 完整版 | 数十 MB 级 | 需 apt 生态 |
-| debian:slim | 更小一档 | 需基本工具 |
-| alpine | 数 MB 级 | 静态/ musl 友好应用 |
-| distroless | 数～数十 MB | 语言运行时最小集 |
-| scratch | 空 | 静态链接二进制 |
+    $$T_{\text{ready, lazy}} \approx \frac{0.5 + 22}{2} + 1.5 \approx 12.8\text{ s}$$
 
-多阶段构建：构建阶段用完整工具链，运行阶段只拷产物。
+    **就绪耗时缩短 $87\%$**——但必须警惕下一节指出的断网缺页失效边界！
 
-### 5.3 懒加载与 P2P
+---
 
-**eStargz** 等格式支持按需拉文件，可显著缩短"可启动"时间（报告降幅常达数十个百分点量级，视访问模式）[2]。**Nydus** / **Dragonfly** 等做去重与 P2P，减轻中心 Registry 带宽压力[8]。具体节省比例依赖节点规模与镜像热度，需现场压测。
+## 3. 失效边界与工程代价
 
-## 6 编排模式
+1. **懒加载镜像（eStargz / Nydus）在边缘断网时的致命 `EIO` 崩溃**：块级按需拉取在数据中心内网极其有效，但在间歇断网的边缘节点是双刃剑。如果容器仅拉取了 $12\%$ 热块就报告 `Ready`，随后网关进入离线状态，一旦设备触发异常告警分支导致 Python/C++ 首次尝试动态加载某个尚未缓存在本地闪存的 `.py` 或 `.so` 文件页，底层 FUSE / EROFS 向远端 Registry 发起的 Range 请求超时失败，内核会直接向业务进程返回 I/O 错误（`EIO` / `SIGBUS`）导致容器当场崩溃！**工程铁律**：边缘节点若启用懒加载加速启动，**必须强制开启 `background_fetch`（后台全量静默补齐落盘）**，并在补齐完成前不得宣称该版本具备断网自治能力。
+2. **eMMC / SD 卡闪存写放大与寿命耗尽**：工业网关常采用板载 8–32 GiB TLC/MLC eMMC，擦写寿命仅 $1,000\text{–}3,000$ P/E Cycles。若频繁滚动发布数百 MiB 的未分层胖镜像，且容器向 OverlayFS `upperdir` 高频刷写标准输出 JSON 日志，`containerd` 内容存储（Content Store）与容器日志的持续写入会在半年到一年内写穿 eMMC 导致只读锁死。生产必须做多阶段精简构建（`scratch` / `distroless`）、将业务基础依赖与几 MiB 的业务二进制分拆到独立镜像层，并将高频临时日志挂载至 `emptyDir`（`medium: Memory`）或严格限制 `max-size` 轮转。
+3. **旧版语言运行时对 `cgroups v2` 配额失明**：在启用纯 `cgroups v2` 的新版边缘 Linux（如 Ubuntu 22.04+ / Debian 12 / Yocto Kirkstone+）上，旧版 JVM（如早期 JDK 8 未打高版本补丁、JDK 11.0.16 之前）和老版本 Go（Go 1.19 引入 `GOMEMLIMIT` 与完整 cgroup v2 感知前）只认 `/sys/fs/cgroup/memory/memory.limit_in_bytes`（v1 路径）。找不到 v1 文件时，运行时会误以为自己拥有宿主机全部 2 GiB 物理内存与 4 颗核心，按整机内存初始化 GC 堆与线程池，结果刚跑到 `memory.max = 256Mi` 就被内核无情 OOM Kill。
+4. **`runwasi` 与标准 CNI 容器网络插件的能力断层**：原生 OCI 容器（`crun`）和 Kata MicroVM 都拥有独立的 Linux Network Namespace（`CLONE_NEWNET`），Flannel / Cilium 等 CNI 插件可以为其插入 `veth` 虚拟网卡、分配独立 Pod IP 并挂接 eBPF / iptables 策略。而进程内运行的 Wasm 实例没有独立内核网络命名空间，当通过 `runwasi` 以 Pod 形式调度到 K8s 上时，细粒度 Pod 级二三层网络隔离与抓包语义与传统容器并不等价，混合编排时需提前验证 Service 转发与 NetworkPolicy 行为。
 
-| 模式 | 思路 | 代表 | 代价 |
-|------|------|------|------|
-| 层次化 | 云管边、边管设备 | KubeEdge / OpenYurt 类 | 层级故障域、跨层延迟 |
-| P2P | 无中心、共识协调 | Nomad 去中心化、Serverledge 等 | 一致性与全局最优难 |
-| 混合 | 云下发策略，边本地自治 | KubeEdge 断网自治 | 实现与运维复杂度 |
-
-## 7 板级对比（示例口径）
-
-公开对比与社区基准常在树莓派等板子上测简单 HTTP 服务；下表为**示意量级**，换 SoC/内核即变[9]：
-
-| 指标 | Docker+runc | containerd+crun | Kata/Firecracker | Wasm 运行时 |
-|------|-------------|-----------------|------------------|-------------|
-| 冷启动 | 数百 ms | 往往更低 | 常仍数百 ms | 可远低于容器 |
-| 运行时内存 | 较高 | 中 | 中高（含 VM） | 通常最低 |
-| 隔离 | 中 | 中 | 高 | 中高（能力模型） |
-| 适用 | 完整 Linux 应用 | 同左、更省 | 多租户 | 可编译为 Wasm 的轻量函数 |
-
-**结论倾向**：能 Wasm 化的无状态逻辑优先 Wasm；要完整 Linux 用户态（数据库、复杂 Java）仍靠容器；多租户加 Kata/Firecracker。
-
-## 8 选型建议
-
-| 场景 | 倾向 | 理由 |
-|------|------|------|
-| ≥数 GB RAM 边缘服务器 | containerd + runc + K3s/KubeEdge | 生态成熟 |
-| 1–4GB 网关 | containerd + crun | 降运行时税 |
-| 多租户安全优先 | Kata / Firecracker | 强隔离 |
-| FaaS / 事件函数 | WasmEdge / Spin | 启动与内存 |
-| <512MB 级 | Wasm 或原生进程 | 容器栈本身可能过重 |
-| 混合负载 | containerd + runwasi 类 shim | 同节点混跑 |
-
-## 9 局限、挑战与可改进方向
-
-### 1. 基准数字不可当 SLA
-
-**局限**：启动 ms、内存 MB、"降 80%" 等高度依赖板型、镜像层与测量方法；文中与社区表易被误抄进招标[9]。
-**改进**：固定工作负载与探针脚本；报告 p50/p99、RSS 与镜像拉取时间；换 SoC 必须重测。
-
-### 2. Wasm 替代叙事过热
-
-**局限**：语言、WASI 能力与有状态服务缺口仍在；把 Wasm 当万能容器替代会卡在调试与生态[1][5]。
-**改进**：按"无状态函数 / 插件"切分；重型有状态留容器；用 runwasi 渐进混部。
-
-### 3. 强隔离的资源税
-
-**局限**：Kata/Firecracker 的内存与启动开销在密集多租户下会挤掉业务配额[3][4]。
-**改进**：按租户风险分级：信任域用 runc，不信任域用 microVM；限制每节点沙箱密度。
-
-### 4. 镜像分发仍是现场痛点
-
-**局限**：懒加载/P2P 引入新组件与故障模式；弱网+大镜像仍拖垮滚动升级[8]。
-**改进**：预热热点层；边缘 Harbor/缓存；发布物强制多阶段+体积门禁。
+---
 
 ## 参考文献
 
-[1] CNCF, "Cloud Native WebAssembly Survey Report," 2026.
-[2] containerd Project, "containerd: An Industry-Standard Container Runtime," https://containerd.io/
-[3] Kata Containers Project, "Kata Containers Architecture," https://katacontainers.io/
-[4] A. Agache et al., "Firecracker: Lightweight Virtualization for Serverless Applications," NSDI, 2020.
-[5] WasmEdge Project, "WasmEdge Runtime Documentation," https://wasmedge.org/
-[6] Fermyon, "Spin — The Developer Tool for Serverless WebAssembly," https://developer.fermyon.com/spin
-[7] CRI-O Project, "CRI-O: OCI-Based Implementation of Kubernetes CRI," https://cri-o.io/
-[8] Dragonfly Project, "Dragonfly: P2P File Distribution System," CNCF, https://d7y.io/
-[9] T. Goethals et al., "A Functional Comparison of Container Runtimes for Edge Computing," IEEE CloudNet, 2023.
-[10] Google, "gVisor: Application Kernel for Containers," https://gvisor.dev/
-[11] Open Container Initiative, "OCI Runtime Specification," https://opencontainers.org/
+[1] containerd Authors, "containerd: An Industry-Standard Container Runtime — CRI, Shim v2, and Stargz Snapshotter Documentation," CNCF Graduated Project. https://containerd.io/docs/
+
+[2] Kata Containers Project, "Kata Containers Architecture & Hypervisor Configuration Guide," OpenInfra Foundation. https://github.com/kata-containers/kata-containers/tree/main/docs
+
+[3] A. Agache, M. Brooker, A. Iordache, A. Liguori, R. Neugebauer, P. Piwonka, and D.-M. Popa, "Firecracker: Lightweight Virtualization for Serverless Applications," in *Proc. 17th USENIX Symposium on Networked Systems Design and Implementation (NSDI)*, Santa Clara, CA, USA, Feb. 2020, pp. 419–434.
+
+[4] containerd Authors, "runwasi: Facilitating running Wasm / WASI workloads managed by containerd," CNCF Project. https://github.com/containerd/runwasi
+
+[5] WasmEdge Authors, "WasmEdge Kubernetes and containerd Integration Guide," CNCF Sandbox Project. https://wasmedge.org/docs/develop/deploy/kubernetes/
+
+[6] CRI-O Authors, "CRI-O: Lightweight Container Runtime for Kubernetes," CNCF Graduated Project. https://cri-o.io/
+
+[7] Dragonfly / Nydus Authors, "Nydus Image Service: Accelerating Container Startup with Chunk-level Lazy Pulling," CNCF Project. https://nydus.dev/
+
+[8] G. Scrivano et al., "crun: A Fast and Low-Memory Footprint OCI Container Runtime Fully Written in C," Containers Organization. https://github.com/containers/crun
+
+[9] T. Heo, "Control Group v2 — The Linux Kernel Documentation (`Documentation/admin-guide/cgroup-v2.rst`)." https://docs.kernel.org/admin-guide/cgroup-v2.html
+
+[10] Open Container Initiative, "OCI Runtime Specification v1.2." https://opencontainers.org/
+
+[11] Google, "gVisor: The Container Security Platform Architecture Guide." https://gvisor.dev/docs/architecture_guide/

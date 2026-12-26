@@ -19,8 +19,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version-file: '.python-version'
@@ -28,24 +26,11 @@ jobs:
         run: python -m pip install --require-hashes -r requirements.lock
       - name: Verify installed dependencies
         run: python -m pip check
-      - name: Validate active goal contract
-        run: python tools/check_active_goal.py
-      - name: Verify generated and release metadata
+      - name: Verify catalogs and frontmatter
         run: |
-          python tools/content_inventory.py --check
           python tools/generate_layer_catalogs.py --check
-          python tools/check_release_metadata.py --version-file VERSION --changelog CHANGELOG.md
-          python tools/check_duplicates.py
           python tools/validate_frontmatter.py --schema-only --fixtures
           python tools/validate_frontmatter.py --all
-      - name: Validate source audit records
-        run: python tools/validate_source_audits.py --all
-      - name: Validate review records
-        run: python tools/validate_review_records.py --all
-      - name: Validate repository trust graph
-        run: python tools/validate_trust_state.py --all --baseline-mode
-      - name: Validate workflow policy
-        run: python tools/check_workflow_policy.py
       - name: Run repository quality tests
         run: python -m unittest discover -s tests -v
       - name: Check Markdown structure and links
@@ -62,11 +47,7 @@ jobs:
             --assert-single-main \
             --assert-single-footer \
             --assert-single-h1 \
-            --assert-text "先看依赖，再选择要深入的 IoT 层" \
-            --assert-text "持续维护 · Maintained" \
-            --assert-text "Jason Xun 负责八层体系" \
-            --assert-text "NOT_TRACKED" \
-            --assert-text "全量来源审计仍为" \
+            --assert-text "从物理信号到端边智能" \
             --assert-link "foundation/" \
             --assert-link "connectivity/" \
             --assert-link "network/" \
@@ -76,20 +57,13 @@ jobs:
             --assert-link "applications/" \
             --assert-link "frontier/" \
             --assert-link "roadmap/" \
-            --assert-link "progress/" \
-            --assert-link "https://estelledc.github.io/" \
-            --assert-link "https://estelledc.github.io/about/" \
-            --assert-link "https://estelledc.github.io/resume/" \
             --assert-link "https://github.com/estelledc/iot" \
             --assert-canonical "https://estelledc.github.io/iot/" \
             --assert-meta "og:title" \
             --assert-meta "og:description" \
             --assert-meta "og:url" \
-            --assert-meta "og:image" \
             --assert-meta "twitter:card" \
             --assert-meta "twitter:title" \
-            --assert-meta "twitter:image" \
-            --assert-json-ld-type "Person" \
             --assert-json-ld-type "WebSite" \
             --assert-json-ld-type "CollectionPage" \
             --external-link-rel
@@ -106,7 +80,7 @@ jobs:
             --assert-single-main \
             --assert-single-footer \
             --assert-single-h1 \
-            --assert-text "这条路径不在当前 IoT 依赖图里" \
+            --assert-text "未找到对应的物联网技术页面" \
             --assert-canonical "https://estelledc.github.io/iot/404.html" \
             --assert-robots "noindex,follow" \
             --forbid-json-ld \

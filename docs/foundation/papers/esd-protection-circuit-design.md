@@ -17,127 +17,95 @@ tags:
   - CDM
   - 静电防护
   - PCB布局
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # ESD静电防护电路设计与TVS选型
 
-> **难度**：🟢 初级 | **领域**：静电防护设计 | **关键词**：TVS, HBM, CDM, IEC 61000-4-2 | **阅读时间**：约 18 分钟
+北方干燥冬季里，运维人员手握着 USB 线或金属外壳碰了一下物联网设备接口，指尖放出的 $8\text{ kV}$ 静电脉冲在不到 **$1\text{ 纳秒}$** 内冲入电路板，瞬间峰值电流高达 **$30\text{ A}$**。如果工程师误以为“芯片数据手册写着内置 $2\text{ kV}$ HBM ESD 保护，所以外围省掉 TVS 管也能扛”，整颗 MCU 或 PHY 芯片的栅氧层会在第一次静电枪接触测试中当场击穿短路。
 
-## 日常类比
+**系统级 ESD 防护电路设计**的核心，是用一颗恰当选型且紧贴接口摆位的**瞬态电压抑制二极管（TVS）**，在亚纳秒级时间内为数十安培的静电洪流开辟一条极低阻抗的入地泄放通道，同时把残留在被保护芯片引脚上的钳位电压死死压在芯片耐压红线之下。
 
-冬天脱毛衣被门把手电一下，就是**静电放电**（ElectroStatic Discharge, ESD）。对人只是一激灵；对物联网（IoT）芯片可能当场击穿，或留下潜伏缺陷，数周后才死机。防护要靠系统级器件与布局，不能只靠芯片自带的弱保护[1][2]。
+---
 
-## 摘要
+## 1. 为什么芯片内置 $2\text{ kV}$ HBM 防护完全扛不住系统级 IEC 61000-4-2？
 
-从摩擦起电、人体模型（Human Body Model, HBM）与带电器件模型（Charged Device Model, CDM）出发，对照 IEC 61000-4-2 与元件级标准，讲解 TVS（Transient Voltage Suppressor）选型、阵列、布局与测试判据。电压/电容数值为常见量级，以器件手册与实测钳位为准[3][4]。
+芯片手册首页写的 `ESD HBM 2 kV`（人体模型，JEDEC JS-001）仅仅保护芯片在无尘车间贴片焊接流转阶段，其等效放电网络是 $100\text{ pF}$ 电容经 **$1500\text{ }\Omega$** 串联电阻放电——$2\text{ kV}$ 下的峰值电流只有微不足道的 $I_{\text{peak}} = 2000 / 1500 = \mathbf{1.33\text{ A}}$，上升沿慢达 $2\text{–}10\text{ ns}$！
 
-## 1. 机理与损伤
+而整机认证强制考核的 **IEC 61000-4-2 系统级静电测试** 采用 $150\text{ pF}$ 电容经仅 **$330\text{ }\Omega$** 放电，且波形前端叠加极快的高频寄生放电尖峰（上升时间 **$t_r = 0.7\text{–}1.0\text{ ns}$**）：
 
-低湿度更易积累静电；人体可带数千伏量级，经指尖放电峰值电流可达安培量级[1]。
+| IEC 61000-4-2 等级 | 接触放电电压 | 空气放电电压 | **首个尖峰峰值电流 $I_{\text{peak}}$** | $30\text{ ns}$ 处电流 | 典型对应场景 |
+|--------------------|--------------|--------------|---------------------------------------|---------------------|--------------|
+| Level 1 / 2 | $\pm 2\text{ kV}$ / $\pm 4\text{ kV}$ | $\pm 2\text{ kV}$ / $\pm 4\text{ kV}$ | $7.5\text{ A}$ / $15.0\text{ A}$ | $4\text{ A}$ / $8\text{ A}$ | 受控机房消费级最低基线 |
+| **Level 3** | **$\pm 6\text{ kV}$** | **$\pm 8\text{ kV}$** | **$22.5\text{ A}$** | $12\text{ A}$ | 普通商用室内设备 |
+| **Level 4** | **$\pm 8\text{ kV}$** | **$\pm 15\text{ kV}$** | **$30.0\text{ A}$** | **$16\text{ A}$** | **工业现场、户外及高可靠消费终端必过红线** |
 
-| 模型 | 电容/电阻量级 | 特点 |
-|------|---------------|------|
-| HBM | 约 100 pF + 1.5 kΩ | 人手触摸 |
-| CDM | 数–数十 pF，电阻极低 | 器件自身对地，上升更快 |
+$8\text{ kV}$ 接触放电的峰值电流（$30\text{ A}$）是芯片 $2\text{ kV}$ HBM 承受能力（$1.33\text{ A}$）的 **$22.5\text{ 倍}$**，脉冲能量高出两个数量级——任何暴露在机壳外部的接口（USB、RS-485、以太网、按键、SIM 卡座、外部天线馈点）都**必须独立配置板级外部 TVS 保护**。
 
-损伤：栅氧击穿、结熔融、**潜伏损伤**（出厂可测过、现场早死）。故须预防为主[2]。
+---
 
-## 2. 标准
+## 2. TVS 选型五大核心参数与残压/分流手算算例
 
-| IEC 61000-4-2 等级 | 接触放电（kV） | 空气放电（kV） |
-|--------------------|----------------|-----------------|
-| 1 | 2 | 2 |
-| 2 | 4 | 4 |
-| 3 | 6 | 8 |
-| 4 | 8 | 15 |
+选型 TVS 二极管绝不能只看“最大工作电压 $V_{\text{RWM}}$ 匹配就行”，决定能否真保住后端昂贵 SoC 的是以下五个参数（基于传输线脉冲 **TLP** 实测曲线）：
+1. **反向截止工作电压 $V_{\text{RWM}}$**：必须严格**高于**信号线正常最高工作电压（例如 $3.3\text{ V}$ 逻辑信号选 $V_{\text{RWM}} = 3.3\text{ V}$ 或 $3.6\text{ V}$；$5\text{ V}$ USB `VBUS` 选 $5.0\text{–}5.5\text{ V}$；RS-485 总线须覆盖 $-7\text{ V}\text{ 至 }+12\text{ V}$ 非对称共模范围，专选如 SM712！）；
+2. **雪崩击穿电压 $V_{\text{BR}}$** 与 **动态内阻 $R_{\text{dyn}}$**：导通后 TVS 两端的真实瞬时钳位电压由 TLP 线性模型决定：
 
-IoT 整机常瞄等级 3 或 4，以产品标准为准。元件级 JS-001（HBM）、JS-002（CDM）等与系统级**数值不可直接换算**[1][5]。
+    $$
+    V_{\text{clamp}}(I_{\text{ESD}}) = V_{\text{hold/BR}} + I_{\text{ESD}} \cdot R_{\text{dyn}}
+    $$
 
-## 3. 防护策略与 TVS 选型
+    （现代深回扫 Snap-Back TVS 如 TI TPD1E05U06 / Nexperia PESD5V0X1UL，触发后先电压回弹至较低的维持电压 $V_{\text{hold}}$，在 $16\text{ A}$ 冲击下钳位残压低至 **$7\text{–}10\text{ V}$**，远优于普通老式 $V_C > 20\text{ V}$ 的廉价硅雪崩管！）；
+3. **结电容 $C_j$（高速信号线生死红线）**：若把一颗 $C_j = 50\text{ pF}$ 的电源级 TVS 焊在 USB 2.0 High-Speed（$480\text{ Mbps}$）或 $2.4\text{ GHz}$ 天线射频线上，高频信号直接对地短路眼图闭合！选型电容上限如下：
+    - 电源轨 / 低速按键 / 继电器：$C_j$ 不限（几十至几百 $\text{pF}$ 反而有助滤噪）；
+    - UART / I²C / CAN / RS-485：$C_j \le 15\text{–}30\text{ pF}$；
+    - USB 2.0 HS ($480\text{ Mbps}$) / 百兆千兆以太网：**$C_j \le 1.0\text{–}3.0\text{ pF}$**；
+    - USB 3.0 ($5\text{ Gbps}$) / HDMI / $2.4\text{–}5\text{ GHz}$ 射频天线：**$C_j \le 0.2\text{–}0.5\text{ pF}$**！
 
-外部 TVS 在连接器入口泄放；片上保护通常远不够 IEC 接触数千伏；布局决定寄生电感[2][3]。
+### 不跳步手算算例：为什么必须在 TVS 与 MCU 引脚之间串一颗 $R_{\text{iso}}$ 限流电阻？
 
-| 类型 | 适用 |
-|------|------|
-| 单向 | 单极性 0–VCC |
-| 双向 | 可能为负或差分（USB D± 等） |
+设一条 $3.3\text{ V}$ 外部按键/低速传感器信号线遭遇 IEC 61000-4-2 Level 4 **$8\text{ kV}$ 接触放电（$16\text{ A}$ @ $30\text{ ns}$）**。外部选用了 $V_{\text{BR}} = 6.0\text{ V},\; R_{\text{dyn}} = 0.40\text{ }\Omega$ 的常规 TVS，而被保护 MCU IO 内部钳位二极管在 $V_{\text{DD}} + 0.7 = 4.0\text{ V}$ 处就会抢先导通，且内部小二极管最大只能扛住 $I_{\text{IC,max}} = 2.0\text{ A}$（内阻 $R_{\text{IC}} \approx 1.0\text{ }\Omega$）：
+- **若不串隔离电阻（TVS 直接与 MCU 引脚零欧姆相连）**：
+    当外部 TVS 钳在 $V_{\text{clamp}} \approx 6.0 + 16 \times 0.4 = 12.4\text{ V}$ 之前，MCU 内部 $4.0\text{ V}$ 钳位管就已经先导通了！大量电流直接灌进脆弱的 MCU 内部小二极管（$\frac{10\text{ V} - 4\text{ V}}{1\text{ }\Omega} = \mathbf{6\text{ A} > 2\text{ A}}$），**外部 TVS 还没出全力，MCU 先烧了！**
+- **在 TVS 后级与 MCU 之间串联一颗 $R_{\text{iso}} = 33\text{ }\Omega$ 电阻**（注意：TVS 必须在最靠接口外侧，$R_{\text{iso}}$ 在 TVS 与 MCU 之间！）：
+    当 TVS 钳位在 $V_{\text{clamp}} = 12.4\text{ V}$ 时，被分流压入 MCU 内部钳位管的电流被 $R_{\text{iso}}$ 死死限制在：
 
-| 参数 | 要点 |
-|------|------|
-| VRWM | > 信号最高电压并留余量 |
-| VBR | 正常不导通 |
-| VCL | 钳位须低于 IC 绝对最大 |
-| IPP | 覆盖目标 ESD 电流量级 |
-| CJ | 高速接口要足够小 |
+    $$
+    I_{\text{IC}} = \frac{V_{\text{clamp}} - V_{\text{IC,on}}}{R_{\text{iso}} + R_{\text{IC}}} = \frac{12.4\text{ V} - 4.0\text{ V}}{33\text{ }\Omega + 1\text{ }\Omega} = \mathbf{0.247\text{ A}} \ll 2.0\text{ A}!
+    $$
 
-高速：USB2 常要求约 pF 级或更低；更高速率更严。响应时间通常皮秒级，一般非瓶颈；聚合物抑制器钳位高、须慎用在精密数字脚[3][4]。
+    超过 **$98.4\%$** 的静电大电流全部乖乖走外部 TVS 泄放下地，MCU 丝毫无损！（对于无法串联大电阻的 $90\text{ }\Omega$ 差分高速 USB 线，则必须靠选用**超低钳位电压深回扫 TVS**来确保 $V_{\text{clamp}} < V_{\text{IC,breakdown}}$）。
 
-## 4. 阵列、其他器件与放置
+---
 
-多线接口用 TVS 阵列省面积。压敏电阻能量大但钳位高、电容大，偏电源粗保护；火花间隙零成本但不稳定，仅辅助。
+## 3. PCB 布局决定 50% 成败：几毫米引线电感如何制造 $90\text{ V}$ 致命过冲？
 
-**正确**：连接器 → 极近 TVS → 再进 IC；TVS 到连接器走线宜短（毫米量级经验）。**错误**：TVS 放在 IC 旁、长走线先到芯片[2]。
+面对 IEC 61000-4-2 极端陡峭的 $t_r = 0.8\text{ ns}$、$I_{\text{peak}} = 30\text{ A}$ 电流前沿，电流变化率高达 $\frac{di}{dt} = \frac{30\text{ A}}{0.8\text{ ns}} = \mathbf{3.75 \times 10^{10}\text{ A/s}}$！
 
-## 5. PCB 布局
+如果 PCB 画板时把 TVS 摆在了距离连接器 $10\text{ mm}$ 远的支路上，或者用一根 $3\text{ mm}$ 长的细分支线（寄生电感仅 $L_{\text{stub}} \approx 3\text{ nH}$）引出接 TVS 接地脚，根据法拉第电感压降公式：
 
-`V = L·di/dt`：纳亨级电感在安培/纳秒沿下可额外抬数伏。TVS 接地多过孔直通地平面；保护环与连续地平面降低地弹耦合[3]。
+$$
+V_{\text{overshoot}} = L_{\text{stub}} \cdot \frac{di}{dt} = 3 \times 10^{-9}\text{ H} \times 3.75 \times 10^{10}\text{ A/s} = \mathbf{112.5\text{ V}}!
+$$
 
-| 接口示例 | 注意 |
-|----------|------|
-| USB | VBUS 保险丝+TVS；D± 低 CJ 双向 |
-| 天线 | 极低 CJ；接受较高钳位时用聚合物等 |
-| GPIO | TVS + 可选串联电阻限流 |
+即使这颗 TVS 管本体钳位电压只有 $7\text{ V}$，叠加 $112.5\text{ V}$ 支路寄生电感过冲后，冲向 MCU 引脚的瞬间尖峰电压仍高达 **$119.5\text{ V}$**！
 
-## 6. 测试与常见错误
+### 唯一正确的“直通无分支（Flow-Through）”版图铁律
 
-ESD 枪按等级对可触及点放电；判据 A–D（正常/自恢复/需干预/损坏）[1]。由低到高、接触优先、记录响应。
+```text
+[正确: 信号线直接穿过 TVS 焊盘，零分支电感]         [错误: T 型长支路 Stub 引入几十伏电感过冲!]
+外部接口 ═══════[ TVS 焊盘 ]═══[ R_iso ]═══► MCU     外部接口 ═══════════════╦═══════════► MCU
+                     │                                                       │ (3mm Stub = 3nH!)
+                [多过孔直下 GND]                                          [ TVS ]──► GND
+```
 
-| 错误 | 后果 | 纠正 |
-|------|------|------|
-| TVS 离连接器远 | 钳位抬升 | ≤数 mm 入口放置 |
-| 接地过孔不足 | 地弹、误复位 | 多过孔+地连续 |
-| VRWM 过高 | VCL 伤 IC | 在满足 VRWM 下选低 VCL |
-| 忽略天线 | 强耦合入口 | 低电容保护 |
+1. **接口入口第一站原则**：TVS 必须紧挨着外部连接器焊盘摆放（间距 $< 2\text{–}3\text{ mm}$），走线“**先过 TVS 焊盘、再过 $R_{\text{iso}}$、最后进 IC**”；
+2. **极低电感入地**：TVS 接地焊盘旁直接打 **2 个以上过孔**垂直坠入完整主地平面（或机壳保护地），绝不拖长细地线；
+3. **防止净/脏线并行耦合**：连接器到 TVS 之间的“脏线（未钳位高压段）”严禁与 TVS 之后或板内其他敏感信号线平行紧邻走线，防止 $8\text{ kV}$ 陡峭边沿通过 $0.5\text{ pF}$ 线间电容直接隔空跨越 TVS 耦合到芯片端。
 
-## 7. 局限、挑战与可改进方向
-
-### 1. VCL 与 IC 耐压窗口窄
-
-**局限**：逻辑摆幅与 IC Abs Max 接近时，可选 TVS 很少。
-**改进**：串联电阻分担；选专用低钳位工艺；升级更耐 ESD 的 IO 型号[3][4]。
-
-### 2. 高速眼图与 CJ 冲突
-
-**局限**：加 TVS 后 USB/HDMI 眼图塌陷。
-**改进**：通道仿真；共封装阵列；必要时改连接器与走线阻抗[4]。
-
-### 3. 重复放电老化
-
-**局限**：部分 MOV/聚合物多次冲击后漏电或钳位漂移。
-**改进**：关键口用硅 TVS；定期抽测；浪涌与 ESD 分级防护[4]。
-
-### 4. 系统级与芯片级混淆
-
-**局限**：采购“HBM 8 kV”芯片就取消板级 TVS，整机 IEC 仍失败。
-**改进**：芯片级仅作制造防护参考；整机按 IEC 61000-4-2 设计验证[1][5]。
-
-## 总结
-
-ESD 防护是入口 TVS + 短低感接地 + 按接口选 CJ/VCL，并用 ESD 枪闭环。木桶最短板决定整机；每个外露接口都要有策略。
+---
 
 ## 参考文献
 
-[1] IEC 61000-4-2, Electrostatic discharge immunity test.
-[2] STMicroelectronics, AN4835 ESD protection design guide for STM32.
-[3] Texas Instruments, SLVA680 ESD protection guide for high-speed interfaces.
-[4] Littelfuse, TVS Diode Selection / Application Notes.
-[5] JEDEC JS-001 / JS-002, HBM / CDM 元件级标准.
-[6] AEC-Q101, 分立半导体应力鉴定（车规防护器件背景）.
-[7] ESD Association, ESD 基础与控制实践文件.
-[8] Nexperia / Infineon USB/HDMI TVS 阵列应用笔记.
-[9] IEC 61000-4-2 系统级与 HBM 对比技术文章（厂商白皮书）.
-[10] PCB 地弹与保护环设计应用笔记.
-[11] 聚合物 ESD 抑制器数据手册与局限说明.
-[12] Soft fails vs hard fails 在便携设备 ESD 中的分类讨论（行业文献）.
+1. IEC 61000-4-2:2008. *Electromagnetic Compatibility (EMC) — Part 4-2: Testing and Measurement Techniques — Electrostatic Discharge Immunity Test*.
+2. Texas Instruments. (2022). *SLVA680A: ESD Packaging and Layout Guide* & *SSZT118: System-Level ESD Protection Guide (TLP Clamping & Isolation Resistor Analysis)*.
+3. Nexperia / Semtech. (2021). *ESD Application Handbook: Understanding Dynamic Resistance ($R_{\text{dyn}}$), Snap-Back TVS, and High-Speed Interface Protection*.
+4. ANSI/ESDA/JEDEC JS-001-2023. *Electrostatic Discharge Sensitivity Testing — Human Body Model (HBM) — Component Level*.

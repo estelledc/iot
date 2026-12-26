@@ -17,171 +17,97 @@ tags:
 - 硬件安全
 - 机器学习攻击
 - 硅指纹
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # PUF物理不可克隆函数：IoT设备的"硅指纹"认证
 
-> **难度**：🟡 进阶 | **领域**：硬件安全、设备认证 | **阅读时间**：约 20 分钟
+把设备根密钥静态烧写在 MCU 片内 Flash 或外挂 EEPROM 中，在攻击者拥有物理接触权的物联网现场面临两个致命软肋：一是拆焊芯片或利用调试口/电压毛刺绕过读保护后，可直接导出固件镜像批量克隆设备身份；二是在代工厂产线上向百万颗廉价传感器安全注入唯一密钥，需要昂贵的硬件安全模块（HSM）屏蔽产线与专有安全烧录工装。
 
-## 日常类比
+**物理不可克隆函数（Physical Unclonable Function, PUF）** 利用 CMOS 晶圆制造过程中无法被光刻工艺完全消除的亚微米随机物理涨落（如晶体管氧化层厚度、掺杂浓度导致的阈值电压 $V_{\text{th}}$ 微小失配或互连线传播延迟差），在芯片**上电瞬间动态提取唯一数字响应，断电后内存即无任何密钥驻留**[1][2]。
 
-你有两支同型号钢笔，肉眼看完全一样。用显微镜看笔尖，金属晶粒排列却不同——冷却结晶是随机过程。同一产线、同一批材料，也造不出两个一模一样的笔尖。
+## 一、两大主流硅基 PUF 的电路物理机理与强弱二分
 
-物理不可克隆函数（Physical Unclonable Function, PUF）就是芯片世界的“显微镜下笔尖”。两颗同设计、同批次芯片，因硅工艺纳米级波动，延迟、阈值电压、存储单元上电初值略有不同。PUF 把这些差异提成唯一数字“指纹”，用于物联网（Internet of Things, IoT）轻量身份。
+按挑战-响应对（Challenge-Response Pair, CRP）空间规模，工程上严格区分**弱 PUF（Weak PUF，CRP 数量很少甚至只有唯一上电状态，专用于派生片内根密钥，响应严禁明文出片）**与**强 PUF（Strong PUF，CRP 数量随位宽指数增长，曾尝试直接用于挑战-响应协议）**。
 
-## 一句话总结
+```
+[1] 6T SRAM PUF (弱 PUF - 商业主流)         [2] n 级 Arbiter PUF (强 PUF - 易被 ML 建模)
+        VDD                                   c_1      c_2            c_n
+      ┌──┴──┐                                  │        │              │
+   ┌──┤ INV1├───┬───► Q (上电亚稳态竞争:      ─►☒───────►☒───── ... ───►☒──► D ┐
+   │  └─────┘   │    V_th1 < V_th2 => Q=1     ─►☒───────►☒───── ... ───►☒──► C ┴─► 仲裁触发器 R ∈ {0,1}
+   │  ┌─────┐   │    V_th1 > V_th2 => Q=0)    (每级开关直通 c_i=0 或交叉 c_i=1, 比较上下两路总纳秒延迟差)
+   └──┤ INV2├───┘
+```
 
-PUF 利用制造过程不可避免的随机差异生成不可复制的硬件身份：无长期明文密钥落盘、难克隆，适合成本敏感的设备认证。[1][2]
+### 1. SRAM PUF（弱 PUF，MCU 量产主力）
+标准 6 管静态随机存储器（6T-SRAM）单元由一对对称设计的交叉耦合反相器组成。芯片从完全掉电状态重新上电时，未初始化的 SRAM 单元陷入亚稳态，最终倒向逻辑 `0` 还是 `1` 完全取决于两侧晶体管阈值电压的纳米级工艺失配极性[4][9]。
+- **核心工程优势**：直接复用 MCU 片上现成的未初始化 SRAM 区域（如启动早期 Boot ROM 读取的 $1\text{--}4\text{ KB}$ 专用 SRAM 段），**零额外定制模拟版图面积**（已在 NXP LPC55S6x、STM32H5 等商用 MCU 中内置为硬件密钥管理器 IP[10]）。
+- **物理噪声**：约 $85\%\text{--}95\%$ 的单元具有强偏置，在 $-40^\circ\text{C} \sim +125^\circ\text{C}$ 宽温、$\pm 10\%$ 供电波动及 NBTI 长期老化下始终输出同一比特；但剩余 $5\%\text{--}15\%$ 接近对称平衡点的“边缘单元”会受热噪声影响随机翻转，原始片内误比特率（$\text{BER}_{\text{intra}}$）通常在 **$3\%\text{--}15\%$** 之间，**绝不能直接把原始 SRAM 上电值塞进 AES 当密钥**（AES 雪崩效应下错 $1\text{ bit}$ 解密即彻底乱码）。
 
-## 1. 为什么 IoT 需要 PUF？
+### 2. Arbiter PUF 与环形振荡器 RO-PUF
+- **Arbiter PUF（强 PUF）**：脉冲同时进入上下两条由 $n$ 级多路复用开关（由 $n\text{-bit}$ 挑战向量 $\mathbf{c} \in \{-1, +1\}^n$ 控制直通或交叉）串联而成的等长路径，末端 D 触发器仲裁哪一路脉冲先到。尽管 $n=64$ 时拥有 $2^{64}$ 个挑战空间，但其物理总延迟差 $\Delta D(\mathbf{c}) = \mathbf{w}^T \boldsymbol{\Phi}(\mathbf{c})$ 对奇偶变换特征向量 $\boldsymbol{\Phi}(\mathbf{c}) \in \{-1, +1\}^{n+1}$ **严格呈线性可分关系**！
+- **RO-PUF**：对比片上多组同布局环形振荡器的自由振荡频率 $f_i > f_j$ 输出比特，FPGA 移植无需手工对称布线，但持续翻转功耗与面积远高于 SRAM PUF[2]。
 
-传统做法是在 Flash / eFuse 中烧写密钥，存在探针读取、克隆镜像、安全注入成本等问题。
+## 二、定量评价指标与模糊提取器（Fuzzy Extractor）熵账本
 
-| 问题 | 传统密钥存储 | PUF |
-|------|-------------|-----|
-| 物理攻击 | Flash 可被读取提取 | 无静态密钥可直接拷贝 |
-| 克隆 | 复制存储内容即可 | 物理差异难复制 |
-| 成本 | 常需 OTP/安全存储 | 可复用已有电路 |
-| 密钥注入 | 需安全产线流程 | 响应天然形成 |
-| 轮换 | 密钥固定难换 | 可用新挑战-响应对刷新 |
+### 1. 唯一性（片间汉明距离）与可靠性（片内汉明距离）
+对 $M$ 颗同型号芯片测量 $n\text{-bit}$ 响应 $\mathbf{r}_u$，并对同一颗芯片在不同温压下重复测量 $T$ 次得到 $\mathbf{r}_{u, t}'$：
 
-对亚美元到数美元级传感器节点，PUF 常被定位为“几乎零额外硅成本”的身份方案——具体仍取决于 IP 授权与测试开销。[4][10]
+$$\text{Uniqueness (片间均值)} = \frac{2}{M(M-1)} \sum_{u=1}^{M-1}\sum_{v=u+1}^M \frac{\text{HD}(\mathbf{r}_u, \mathbf{r}_v)}{n} \times 100\% \quad (\text{理想值 } 50\%)$$
 
-## 2. 工作原理：挑战-响应
+$$\text{Reliability (片内可靠度)} = 100\% - \frac{1}{T} \sum_{t=1}^T \frac{\text{HD}(\mathbf{r}_u, \mathbf{r}_{u,t}')}{n} \times 100\% = 100\% - \text{BER}_{\text{intra}}$$
 
-### 2.1 机制
+若制造版图存在系统性梯度偏置（例如全片 `1` 的比例占 $62\%$），片间汉明距离会偏离 $50\%$，导致实际最小熵（Min-entropy）大幅缩水。
 
-1. **注册**：制造商输入一系列挑战（Challenge），记录响应（Response），挑战-响应对（Challenge-Response Pair, CRP）存于安全服务端。
-2. **认证**：服务器抽未用挑战；设备现场计算响应；匹配则通过。
+### 2. Fuzzy Extractor（安全草图 + 强提取器）纠错与熵泄漏手算
+为将含噪原始响应 $\mathbf{r}$（设每次上电测量 $\mathbf{r}'$ 与出厂注册基准 $\mathbf{r}$ 的汉明距离 $\text{HD}(\mathbf{r}, \mathbf{r}') \le t$）零差错地还原为 $128\text{-bit}$ 密码根密钥 $K$，工业界普遍采用 Dodis 等人定义的 **Code-Offset 模糊提取器**[2][11]：
 
-期望性质：不同芯片对同一挑战响应差异大（汉明距离理想约 50%）；同芯片可重复但受噪声影响；未知实例难以预测新挑战响应。[2]
+- **出厂注册（Gen，仅一次）**：芯片上电读出原始响应 $\mathbf{r} \in \{0,1\}^n$；利用片上真随机数发生器（TRNG）生成随机码字 $\mathbf{c} \in \mathcal{C}$（其中 $\mathcal{C}$ 为能纠正最多 $t$ 个比特错误的 $[n, k, 2t+1]$ 二进制分组纠错码，如 BCH 码），计算并把**公开辅助数据（Helper Data）$\mathbf{w} = \mathbf{r} \oplus \mathbf{c}$** 写入普通非加密 Flash；同时由通用哈希/KDF 提取根密钥 $K = \text{KDF}(\mathbf{r})$。
+- **每次上电重建（Rep，现场运行）**：读出带噪响应 $\mathbf{r}' = \mathbf{r} \oplus \mathbf{e}$（噪声权重 $\|\mathbf{e}\|_1 \le t$），从 Flash 读出 $\mathbf{w}$ 相异或：
 
-### 2.2 噪声与 Fuzzy Extractor
+    $$\mathbf{w} \oplus \mathbf{r}' = (\mathbf{r} \oplus \mathbf{c}) \oplus (\mathbf{r} \oplus \mathbf{e}) = \mathbf{c} \oplus \mathbf{e}$$
 
-温度、电压、老化会使同挑战响应出现少量 bit 翻转。常用模糊提取器（Fuzzy Extractor）配合 BCH / Reed-Solomon 等纠错码，并存储公开辅助数据（Helper Data）以稳定出密钥；设计目标是 Helper Data 不泄露密钥信息。[2][9]
+    将其送入 BCH 译码器纠掉误差 $\mathbf{e}$ 恢复精确码字 $\mathbf{c}$，再计算 $\mathbf{r} = \mathbf{c} \oplus \mathbf{w}$ 并派生出分毫不差的密钥 $K = \text{KDF}(\mathbf{r})$，用完立即清零栈内缓冲。
 
-## 3. 主要 PUF 类型
+**关键安全算例（辅助数据 $\mathbf{w}$ 泄露了多少熵？需要多少原始 SRAM 比特才能保住 $128\text{-bit}$ 安全强度？）**：
+攻击者拆读 Flash 可以免费拿到公开辅助数据 $\mathbf{w} = \mathbf{r} \oplus \mathbf{c}$。由于码字 $\mathbf{c}$ 仅选自维数为 $k$ 的线性子空间，$\mathbf{w}$ 必然暴露了 $\mathbf{r}$ 落在哪个陪集（Coset）中，造成 **$n - k$ 比特的理论最大信息泄漏**！若每个原始 SRAM 单元的独立最小熵率为 $h_{\min} \in (0, 1]$，则给定 $\mathbf{w}$ 后攻击者猜测 $\mathbf{r}$ 剩余的条件最小熵下界为：
 
-### 3.1 SRAM PUF
+$$\tilde{H}_\infty(\mathbf{r} \mid \mathbf{w}) \ge n \cdot h_{\min} - (n - k) = k - n(1 - h_{\min})$$
 
-静态随机存储器（Static Random-Access Memory, SRAM）单元上电时，交叉耦合反相器失配使每位随机稳定为 0/1。优点是可复用片上 SRAM、商业化程度高（如 Intrinsic ID / NXP 路线）。[4][9] 公开材料常称大部分 bit 相对稳定，仍有一定比例需纠错；老化会缓慢改变稳定性——具体比例随工艺与温度范围变化，应以供应商表征为准。
+代入一组真实嵌入式设计数字：设最坏高低温老化下 $\text{BER}_{\text{intra}} \approx 6\%$，为使密钥重建失败率低于 $10^{-9}$（尾部二项分布上界），选取单个码块为 **$\text{BCH}(255, 47, t=36)$**（码长 $n_0 = 255$，信息维 $k_0 = 47$，单块最多纠 $36\text{ bit}$ 错，可容忍单块高达 $14.1\%$ 突发翻转），且实测 SRAM 偏置使每比特最小熵为 $h_{\min} = 0.88$：
+- **单个 $255\text{-bit}$ 码块**扣除辅助数据泄漏后仅剩净安全熵：
 
-### 3.2 Arbiter PUF
+    $$\Delta H_{\text{block}} \ge 47 - 255 \times (1 - 0.88) = 47 - 30.6 = 16.4\text{ bits}$$
 
-信号沿两条对称路径竞赛，仲裁器输出谁先到。CRP 空间可随级数指数增长，属“强 PUF”，但延迟模型近似线性，易受机器学习（Machine Learning, ML）建模攻击。[3][7] 变体包括 XOR Arbiter、Feed-Forward、Interpose 等。
+- 要提取真正具备 **$128\text{-bit}$ 密码学安全强度**的 AES/ECC 根密钥，绝不能只读 $255\text{ bit}$ SRAM，而必须并行拼接的码块数为：
 
-### 3.3 Ring Oscillator PUF（RO-PUF）
+    $$B = \left\lceil \frac{128}{16.4} \right\rceil = \mathbf{8\text{ 个码块}}$$
 
-比较结构相同的环形振荡器频率差产生 bit。实现相对简单、现场可编程门阵列（Field-Programmable Gate Array, FPGA）友好，但 CRP 空间有限、面积与功耗更高。[2]
+- **总物理资源账本**：需占用未初始化 SRAM 共 $8 \times 255 = 2040\text{ bits} = \mathbf{255\text{ Bytes}}$，普通 Flash 存储辅助数据 $\mathbf{w}$ 同样仅需 **$255\text{ Bytes}$**（若叠加外层重复码级联 Concatenated Repetition + BCH 码，通常占用约 $512\text{ B} \sim 1\text{ KB}$ SRAM）。如果不算这笔熵泄漏账，只拿 $1$ 个码块（净熵 $16.4\text{ bits}$）去喂 SHA-256，看似输出 $256\text{ bit}$ 密钥，实际攻击者拿到 Flash 里的 $\mathbf{w}$ 后只需穷举约 $2^{17}$ 次就能秒破根密钥！
 
-### 3.4 其他类型（成熟度参差）
+## 三、强 PUF 的机器学习建模崩溃与工程架构准则
 
-| PUF 类型 | 原理 | 优势 | 成熟度（概览） |
-|----------|------|------|----------------|
-| DRAM PUF | 衰减/刷新模式 | 复用内存 | 偏研究 |
-| Flash PUF | 编程噪声 | 复用存储 | 产品化推进中 |
-| 量子隧穿等 | 隧穿/散射 | 强物理随机 | 小众/高安全定位 |
+为什么现代商用芯片几乎全部放弃裸奔强 PUF 挑战-响应协议，统一收敛到“SRAM 弱 PUF + 模糊提取器 + 标准对称/公钥密码”？
 
-## 4. 类型综合对比
+- **线性可分与建模攻击实证**：Rührmair 等人[3]早在硅片实测数据上证明，标准 $64\text{-bit}$ Arbiter PUF 仅需窃听约 **$650\text{--}2{,}000$ 个明文 CRP**，用逻辑回归（Logistic Regression）在数秒内即可训练出预测准确率 **$>99\%$** 的软件克隆模型；即便堆叠 $4\text{--}5$ 路异或构造 XOR Arbiter PUF，在 CMA-ES、可靠性侧信道（Becker, CHES 2015，利用边缘延迟噪声反推单路权重）及深度神经网络/Transformer 攻击下[5][7]，数十万条 CRP 内依然会被攻破。
+- **正确量产落地范式**：严禁将原始 PUF 位流直接发往空口。正确链路是：**Boot ROM 上电读取专用 SRAM 段 $\to$ 模糊提取器纠错压缩产出 $128/256\text{-bit}$ 硬件唯一密钥（HUK）$\to$ 送入硬件 KDF（NIST SP 800-108）派生固件解密密钥与 IEEE 802.1AR 设备身份椭圆曲线私钥 $\to$ 立即擦除原始 SRAM 段并由总线防火墙锁死访问权限**。
 
-| 指标 | SRAM PUF | Arbiter PUF | RO-PUF |
-|------|----------|-------------|--------|
-| CRP 空间 | 弱（有限） | 强（指数级） | 弱（组合有限） |
-| 面积 | 极低（复用） | 低 | 中 |
-| 可靠性 | 中（需纠错） | 中 | 相对高 |
-| 抗 ML | 强（弱 PUF） | 弱 | 较强 |
-| 商业化 | 高 | 低 | 中 |
-| IoT 适用 | 很好 | 需增强 | 好 |
+## 四、失效边界与工程避坑清单
 
-## 5. 机器学习攻击与对策
-
-Arbiter 类响应可近似为挑战的延迟加权函数；攻击者收集足够 CRP 后可训练预测模型。[3][7] 公开实验显示：简单 Arbiter 在较少样本下即可达很高预测准确率；XOR 层数增加会抬高样本与算力需求，但并非不可攻破。Transformer 等模型还探索了跨实例迁移。[5]
-
-**对策（设计）**：非线性组合、限制 CRP 暴露、用完即弃。
-**对策（协议）**：Lockdown、挑战/响应混淆、查询限速。
-**对策（系统）**：CRP 库放可信执行环境（Trusted Execution Environment, TEE）或硬件安全模块，结合异常查询检测。[5][6]
-
-| PUF / 变体 | 攻击难度（相对） | 备注 |
-|------------|-----------------|------|
-| 明文 Arbiter | 低 | 经典 ML 即可 |
-| 多 XOR Arbiter | 中–高 | 样本需求上升 |
-| Interpose 等 | 较高 | 仍需持续评估 |
-| SRAM（弱 PUF） | 不适用 CRP 建模 | 威胁面转向 Helper Data / 协议 |
-
-（具体样本数与准确率随论文设定变化大，上表只给相对排序，不绑定单一实验数字。）
-
-## 6. IoT 认证协议要点
-
-轻量协议目标：无公钥运算、通信量适配低功耗广域网（Low-Power Wide-Area Network, LPWAN）、设备端少存 CRP。
-
-典型流程：服务器发挑战 → 设备算 PUF 响应 → 回传 `Hash(响应 || Nonce)` → 服务器用注册响应校验 → 标记 CRP 已用。[6]
-
-| 方案 | 计算（量级） | 通信量（量级） | 设备密钥存储 | 主要风险 |
-|------|-------------|---------------|-------------|---------|
-| 预共享密钥 | 极低 | 很小 | 有 | 提取/克隆 |
-| TLS-PSK | 中 | 中 | 有 | 依赖安全存储 |
-| 证书 TLS | 高 | 大 | 有 | PKI 与算力 |
-| PUF + Hash | 低 | 小 | 无静态密钥 | CRP 耗尽/协议弱点 |
-| PUF + Fuzzy Extractor | 低–中 | 小 | Helper Data | 纠错失败/辅助数据设计 |
-
-## 7. 商业化与生态（概览）
-
-| 厂商/产品线 | PUF 类型（公开表述） | 目标市场 |
-|------------|---------------------|---------|
-| Intrinsic ID QuiddiKey | SRAM PUF | MCU/SoC |
-| Synopsys PUF IP | 多类型 | SoC |
-| ICTK 等 | Via 等 | 汽车/工业 |
-| Crypto Quantique QDID | 量子隧穿类 | 高安全 IoT |
-| PUFsecurity 等 | 多类型 | RISC-V 等 |
-
-NXP LPC55S6x 等系列集成 SRAM PUF IP，用于片内密钥派生与安全存储；售价与出货量随渠道变化，选型以数据手册与安全认证为准。[4][10]
-
-## 8. 局限、挑战与可改进方向
-
-### 1. 环境噪声导致认证失败或纠错过重
-
-**局限**：宽温、低压、老化使比特错误率上升，Fuzzy Extractor 消耗更多熵与代码。[2]
-**改进**：按工作温区做出厂表征；自适应 Helper Data；关键设备定期重注册稳定 CRP。
-
-### 2. 强 PUF 易被 ML 建模
-
-**局限**：Arbiter 族在 CRP 泄露下可被高精度预测。[3][5][7]
-**改进**：优先弱 PUF + 密钥派生；强 PUF 必须限流、一次性 CRP，并持续红队建模。
-
-### 3. Helper Data 与协议实现短板
-
-**局限**：硅指纹再好，协议重放、CRP 数据库泄露、辅助数据设计不当仍会垮。[6]
-**改进**：服务端 HSM/TEE；挑战绑定会话与设备证书；形式化/渗透测试认证协议。
-
-### 4. 供应链与 IP 依赖
-
-**局限**：商用 PUF 依赖授权 IP 与工艺角；自研 PUF 难保证熵与可靠性。[4]
-**改进**：要求供应商提供熵测试报告与生命周期老化数据；双供应商策略。
-
-### 5. 与后量子/长生命周期协同不足
-
-**局限**：协议若只依赖短哈希或弱口令式构造，长期安全模型不清晰。[6]
-**改进**：哈希与 KDF 选对标算法；与安全启动、安全元件统一密钥层次。
-
-## 9. 实践建议（简）
-
-1. IoT 默认优先 SRAM/弱 PUF 做密钥派生，而不是裸奔强 PUF 认证。
-2. 量产前做温压老化与唯一性/可靠性统计，而不是只看实验室室温数据。
-3. CRP 或派生密钥的服务端保护与设备侧同等重要。
+1. **短时间断电数据残留（Data Remanence）**：低温下 SRAM 掉电几十毫秒至数秒内电容电荷未完全泄放，快速热复位可能读出上一轮写入的数据而非随机初值。硬件启动流程必须确认上电复位（POR）掉电阈值，且用于 PUF 的物理 SRAM 地址严禁在运行期被应用程序写入固定规律数据（防止长期高电平偏置引发 NBTI 晶体管定向老化印记[12]）。
+2. **Helper Data 篡改攻击（Helper Data Manipulation）**：若攻击者故意修改普通 Flash 中的辅助数据 $\mathbf{w}$，观察设备是否因纠错失败报错或通过侧信道泄露特定比特位置[7]，可逐比特试探恢复 $\mathbf{r}$。因此模糊提取器必须在恢复出 $\mathbf{r}$ 后校验绑定在辅助数据上的消息认证码 $\text{HMAC}(K_{\text{mac}}, \mathbf{w})$，校验失败立即熔断清零，绝不向外部暴露纠错位数细节。
+3. **硅片侵入式聚焦离子束（FIB）与光子发射探测**：Helfmeier 等人[12]证实，在实验室高预算微米级开盖背面红外光子发射分析（Photon Emission Analysis）下，攻击者甚至能直接物理观测并克隆 SRAM 单元阵列初值。面对国家级实验室高成本物理拆解威胁的金融/军工节点，仍需选用带主动防篡改金属屏蔽网格（Tamper Mesh）的独立安全元件（SE）。
 
 ## 参考文献
 
-[1] B. Gassend et al., "Silicon Physical Random Functions," CCS, 2002.
-[2] C. Herder et al., "Physical Unclonable Functions and Applications: A Tutorial," Proceedings of the IEEE, vol. 102, no. 8, 2014.
-[3] U. Rührmair et al., "PUF Modeling Attacks on Simulated and Silicon Data," Journal of Cryptographic Engineering, 2013.
-[4] Intrinsic ID, "QuiddiKey: SRAM PUF-based Security IP," Product Documentation, 2024.
-[5] Y. Wu et al., "Transformer-based Modeling Attacks on PUFs," CHES, 2024.
-[6] U. Chatterjee et al., "PUF-based Authentication Protocols for IoT: A Comprehensive Survey," IEEE Internet of Things Journal, vol. 11, no. 5, 2024.
-[7] J. Delvaux, "Machine-Learning Attacks on PolyPUFs, OB-PUFs, RPUFs, LHS-PUFs, and PUF-FSMs," IEEE TIFS, 2019.
-[8] Crypto Quantique, "QDID: Quantum-Driven Identity for IoT," Technical Whitepaper, 2024.
-[9] J. Guajardo et al., "FPGA Intrinsic PUFs and Their Use for IP Protection," CHES, 2007.
-[10] NXP Semiconductors, "LPC55S6x Security Features," Application Note AN13079, 2024.
-[11] R. Maes, *Physically Unclonable Functions: Constructions, Properties and Applications*, Springer, 2013.
-[12] C. Helfmeier et al., "Cloning Physically Unclonable Functions," HOST, 2013.
+[1] B. Gassend, D. Clarke, M. van Dijk, and S. Devadas, "Silicon Physical Random Functions," Proc. 9th ACM Conf. Computer and Communications Security (CCS), 2002, pp. 148–160.
+[2] C. Herder, M.-D. Yu, F. Koushanfar, and S. Devadas, "Physical Unclonable Functions and Applications: A Tutorial," Proc. IEEE, vol. 102, no. 8, pp. 1126–1141, Aug. 2014.
+[3] U. Rührmair et al., "PUF Modeling Attacks on Simulated and Silicon Data," IEEE Trans. Information Forensics and Security, vol. 8, no. 11, pp. 1876–1891, Nov. 2013.
+[4] J. Guajardo, S. S. Kumar, G.-J. Schrijen, and P. Tuyls, "FPGA Intrinsic PUFs and Their Use for IP Protection," Proc. Cryptographic Hardware and Embedded Systems (CHES), LNCS 4727, 2007, pp. 63–80.
+[5] G. T. Becker, "The Gap Between Promise and Reality: On the Insecurity of XOR Arbiter PUFs," Proc. Cryptographic Hardware and Embedded Systems (CHES), LNCS 9293, 2015, pp. 535–555.
+[6] Y. Dodis, R. Ostrovsky, L. Reyzin, and A. Smith, "Fuzzy Extractors: How to Generate Strong Keys from Biometrics and Other Noisy Data," SIAM J. Computing, vol. 38, no. 1, pp. 97–139, 2008.
+[7] J. Delvaux, "Machine-Learning Attacks on PolyPUFs, OB-PUFs, RPUFs, LHS-PUFs, and PUF-FSMs," IEEE Trans. Information Forensics and Security, vol. 14, no. 8, pp. 2043–2058, Aug. 2019.
+[8] R. Maes, *Physically Unclonable Functions: Constructions, Properties and Applications*. Berlin, Germany: Springer, 2013.
+[9] D. E. Holcomb, W. P. Burleson, and K. Fu, "Power-Up SRAM State as an Identifying Fingerprint and Source of True Random Numbers," IEEE Trans. Computers, vol. 58, no. 9, pp. 1198–1210, Sep. 2009.
+[10] NXP Semiconductors, "LPC55S6x Security Features and SRAM PUF Key Management," Application Note AN13079, Rev. 2, 2023.
+[11] J. Delvaux, D. Gu, D. Schellekens, and I. Verbauwhede, "Helper Data Algorithms for PUF-Based Key Generation: Overview and Analysis," IEEE Trans. Computer-Aided Design of Integrated Circuits and Systems, vol. 34, no. 6, pp. 889–902, Jun. 2015.
+[12] C. Helfmeier, C. Boit, D. Nedospasov, and J.-P. Seifert, "Cloning Physically Unclonable Functions," Proc. IEEE Int. Symp. Hardware-Oriented Security and Trust (HOST), 2013, pp. 1–6.

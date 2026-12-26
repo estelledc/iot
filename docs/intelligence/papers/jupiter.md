@@ -12,216 +12,138 @@ prerequisites:
   - llm-quantization-gptq-awq
   - split-computing
 tags:
-- Jupiter
-- 协作推理
-- 流水线并行
-- 投机解码
-- 边缘LLM
-- INFOCOM
-- Prefill
-- Decoding
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
+  - Jupiter
+  - 协作推理
+  - 流水线并行
+  - 投机解码
+  - 边缘LLM
+  - INFOCOM
+  - Prefill
+  - Decoding
 target_paper:
   title: 'Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices'
   authors:
-  - Shengyuan Ye
-  - Bei Ouyang
-  - Liekang Zeng
-  - Tianyi Qian
-  - Xiaowen Chu
-  - Jian Tang
-  - Xu Chen
+    - Shengyuan Ye
+    - Bei Ouyang
+    - Liekang Zeng
+    - Tianyi Qian
+    - Xiaowen Chu
+    - Jian Tang
+    - Xu Chen
   year: 2025
   doi: 10.1109/INFOCOM55648.2025.11044734
   url: https://arxiv.org/abs/2504.08242
 ---
 # 论文阅读报告：Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices
 
-> **难度**：🔴 进阶 | **领域**：边缘协作推理、生成式大语言模型 | **关键词**：流水线并行, 投机解码, Prefill/Decoding | **阅读时间**：约 28 分钟
-
-## 日常类比
-
-把 7B–13B 级大语言模型（Large Language Model, LLM）塞进单台 Jetson，像让一间小厨房独自做满汉全席：灶台（算力）与冰箱（内存）都不够。Jupiter 的思路是把几间相邻小厨房连成流水线——前厨切配（prefill 子序列）、中厨过油、后厨装盘（decoding），只在相邻工位之间递半成品（hidden states），而不是每道菜都全员开会同步整本菜谱（张量并行的 all-reduce）。带宽像窄走廊时，少开会、多传半成品，往往更快。
-
-## 摘要
-
-本文精读 IEEE INFOCOM 2025 论文 Jupiter[1]：面向边缘设备集群的生成式 LLM 协作推理系统。核心主张是流水线并行（Pipeline Parallelism, PP）通信开销最低，并据此设计序列内流水线 prefill、动态规划并行规划，以及投机解码（Speculative Decoding）+ 大纲式并行 decoding。文中加速比、带宽占比等为论文实验报告量级，跨硬件/模型需复现验证。
-
-## 论文信息
-
 | 字段 | 内容 |
-|------|------|
-| 标题 | Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices |
-| 作者 | Shengyuan Ye, Bei Ouyang, Liekang Zeng, Tianyi Qian, Xiaowen Chu, Jian Tang, Xu Chen |
-| 机构 | 中山大学；香港中文大学；港科大（广州）；美的集团 |
-| 发表 | IEEE INFOCOM 2025 |
-| DOI | 10.1109/INFOCOM55648.2025.11044734 |
-| 预印本 | https://arxiv.org/abs/2504.08242 |
-| 开源 | https://github.com/ysyisyourbrother/Jupiter |
+| --- | --- |
+| **论文标题** | Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices |
+| **作者与机构** | Shengyuan Ye, Bei Ouyang, Liekang Zeng, Tianyi Qian, Xiaowen Chu, Jian Tang, Xu Chen（中山大学、香港中文大学、港科大（广州）、美的集团） |
+| **发表会议** | IEEE INFOCOM 2025（DOI: `10.1109/INFOCOM55648.2025.11044734`, arXiv:`2504.08242`） |
+| **开源代码** | <https://github.com/ysyisyourbrother/Jupiter> |
 
-## 1 研究动机
+---
 
-### 1.1 背景与问题
+## 1. 真实问题：为什么单台边缘设备跑不动 13B，多台用张量并行反而更慢？
 
-生成式 LLM 正从云端迁向边缘以保护隐私。单台边缘设备（如 Jetson 系列，常见约 8 GB 统一内存）难以独立承载 7B–13B 级模型：即便 INT4 量化，延迟仍高，且易内存溢出（Out of Memory, OOM）[1]。
+在智能家居中枢、车间网关或移动机器人集群中，为了防止隐私语音、工业配方和摄像头画面外泄，往往需要在局域网内部署 7B–13B 参数规模的大语言模型。然而单台典型边缘设备（如 NVIDIA Jetson Xavier NX / Orin Nano，仅配备 $8\text{ GB}$ 统一内存）根本塞不下 INT4 量化的 Llama-2-13B（仅权重即约 $6.9\text{ GB}$，加上系统、CUDA 上下文与 KV Cache 直接 OOM）。
 
-### 1.2 现有方案不足
+把多台边缘盒子用百兆/千兆局域网（Wi-Fi 或以太网，$100\text{ Mbps–}1\text{ Gbps}$）拼起来做协作推理时，数据中心常用的并行策略在边缘无线网下会全面水土不服[1]：
 
-| 策略 | 通信模式 | 边缘痛点 |
-|------|----------|----------|
-| 张量并行（Tensor Parallelism, TP） | 每层 all-reduce | 低带宽下通信易成瓶颈 |
-| 序列并行（Sequence Parallelism, SP） | 每层 all-gather | 需完整模型副本；decoding 易退化 |
-| 传统流水线并行 | 点对点传激活 | 单序列时易退化为串行 |
-| 既有边缘协作 | 多偏 prefill | 常忽视自回归 decoding |
+### 张量并行（TP）vs 流水线并行（PP）的边缘通信账本手算
 
-### 1.3 关键观察
+设 $K=4$ 台边缘设备协同推理一个 $L=40$ 层、隐层维度 $d=5120$（Llama-2-13B，FP16 激活）的模型，输入 Prompt 长度 $S=512$，局域网有效带宽 $R = 100\text{ Mbps} = 12.5\text{ MB/s}$：
 
-论文 measurement study 称：流水线仅在相邻 stage 传递激活，通信-计算比在常见并行策略中最低，更适合百兆–千兆级边缘链路[1]。据此以 PP 为原则，对 prefill 与 decoding 分别优化。
+1. **张量并行（Megatron-LM 式 TP）[5]**：每一层的自注意力和 FFN 各自需要做 1 次跨全员的 `All-Reduce`（单层 2 次，全网 40 层共 **80 次**全局同步）。每次单节点在 Ring All-Reduce 中收发数据量约为 $2 \frac{K-1}{K} \cdot S \cdot d \cdot 2\text{ B} = 1.5 \times 512 \times 5120 \times 2\text{ B} \approx 7.86\text{ MB}$。
+    - **仅 40 层 Prefill 的通信总量**：$80 \times 7.86\text{ MB} \approx 629\text{ MB}$；在 $100\text{ Mbps}$ 链路上**纯通信耗时高达 $629 / 12.5 \approx 50.3\text{ s}$**（超过总时延的 $90\%$）！且解码阶段每吐 1 个 token 都要触发 80 次微包同步，全被局域网毫秒级 RTT 卡死。
+2. **流水线并行（PP）[6]**：40 层按深度切成 4 段（每台设备 10 层），整个前向只需在相邻两台设备之间做 **$K - 1 = 3$ 次点对点（P2P）激活传输**，每次传输 $S \cdot d \cdot 2\text{ B} = 5.24\text{ MB}$，总传输量仅 $15.7\text{ MB}$（比 TP 少 **$40\times$**！）。
+3. **但朴素 PP 在边缘单请求下会退化为纯串行**：边缘现场通常每次只有 1 条用户指令（Batch Size = 1），不存在云端成百上千并发请求组成的 Micro-batches。Stage 2 必须干等 Stage 1 算完整个 $S=512$ 序列才能开工，任何时刻只有 1 台设备在算、其余 $K-1$ 台空转，**流水线气泡率（Bubble Ratio）高达 $\frac{K-1}{K} = 75\%$**；到了逐 token 自回归 Decoding 阶段，气泡与串行等待更加严重[1, 3]。
 
-## 2 系统设计
+Jupiter 的核心贡献正是**在坚守“低通信量 PP”主干的前提下，针对计算密集的 Prefill 阶段和访存串行的 Decoding 阶段分别设计了填满流水线的并行机制**[1]。
 
-### 2.1 总体架构
+---
 
-| 组件 | 职责 |
-|------|------|
-| Profiler | 不同长度校准序列上测层级延迟、内存、利用率 |
-| Parallelism Planner | 动态规划离线求层划分与序列划分 |
-| Runtime Engine | Prefill：序列内流水线；Decoding：投机解码 + 大纲式并行 |
+## 2. 系统设计与核心算法推演
 
-### 2.2 Prefill：序列内流水线并行
+Jupiter 由离线**性能剖析器（Profiler）**、**动态规划并行规划器（Parallelism Planner）**和**双阶段运行时引擎（Runtime Engine）**三部分构成。
 
-因果解码器中 token \(t_i\) 仅依赖 \(t_1,\ldots,t_{i-1}\)。长输入可切为连续子序列 \((s_1,\ldots,s_M)\) 注入流水线：\(s_1\) 进 Stage 1 后传 Stage 2，同时 \(s_2\) 进 Stage 1。各 Stage 缓存已处理子序列的 hidden states（类 KV Cache），保证与整序列顺序计算数学等价[1]。
+```
+输入长序列 (s_1, s_2, ..., s_M)
+  │
+  ▼ [Prefill 阶段：序列内流水线并行 Intra-Sequence PP]
+Stage 1 (层 1..l_1)  : [算 s_1] ──► [算 s_2] ──► [算 s_3]
+                          │激活         │激活         │激活
+                          ▼            ▼            ▼
+Stage 2 (层 l_1+1..l_2):          [算 s_1] ──► [算 s_2] ──► [算 s_3]  (各 Stage 本地缓存前缀 KV)
+                                      │
+  ▼ [Decoding 阶段：跨设备投机解码 + 大纲式并发流水线]
+末级 Stage 挂载 Medusa Draft Heads 一次起草候选树 + 独立子要点并发注入流水线填满空隙
+```
 
-### 2.3 并行规划
+### 2.1 Prefill 加速：利用因果掩码的序列内流水线并行（Intra-Sequence PP）
 
-| 子问题 | 目标 | 复杂度（论文） |
-|--------|------|----------------|
-| 层划分 | 最小化最慢 stage；参数+KV 不超内存 | \(O(L^2\|D\|)\) |
-| 序列划分 | 段延迟均衡；段长 ≥ 阈值 \(b\) | \(O(S_{\max}^2\|D\|)\) |
+为什么单条请求也能填满多机流水线？Jupiter 利用了因果解码器（Causal Decoder）自注意力的**下三角单向依赖性质**：第 $i$ 个 token 的表示只依赖位置 $\le i$ 的历史 token，绝不依赖后面的未来 token[1]。
 
-规划为一次性离线过程；论文称边缘设备上可在约数分钟内完成[1]。
+因此，可将长度为 $S$ 的单条输入序列切分为 $M$ 个连续子序列段 $(s_1, s_2, \dots, s_M)$（满足 $\sum_{m=1}^M |s_m| = S$）：
 
-### 2.4 Decoding：双重加速
+1. 当 Stage 1 算完第 1 段 $s_1$ 的前 $l_1$ 层后，立即将 $s_1$ 的边界隐状态 $H_1^{(l_1)} \in \mathbb{R}^{|s_1| \times d}$ 发往 Stage 2，并在 Stage 1 本地保留 $s_1$ 的 KV Cache；
+2. Stage 2 接收并处理 $s_1$ 的同时，Stage 1 无需等待，立刻开始计算第 2 段 $s_2$（注意力中的 $Q$ 来自 $s_2$，$K, V$ 拼接本地已缓存的 $s_1$ 与当前的 $s_2$）；
+3. **代数精确等价**：每个子段在任意层看到的完整前缀 KV 与整序列一次性计算完全相同，**零精度损失**，同时把原本 $(K-1)/K$ 的单序列流水线气泡压缩至接近 $\frac{K-1}{M + K - 1}$。
 
-**投机解码**：参考 Medusa，在末层后附加 draft heads，自起草候选 token，经流水线回传验证；每次 draft+verify 约一次完整前向[2][1]。
+### 2.2 异构设备层划分与序列切分的动态规划（DP Planner）
 
-**大纲式流水线并行解码**：先生成有序大纲（约数个要点），各要点作为独立请求并发注入 pipeline，共享初始 prefill 的 KV Cache，再按序拼接。模块可插拔；编程/数学等强链式推理任务上质量可能下降[1]。
+真实边缘集群往往是异构的（如 Jetson Xavier NX + TX2 + Nano 混布，算力与可用内存各异）。Planner 在离线阶段求解两个耦合的动态规划子问题[1]：
 
-## 3 相关工作对比
+1. **异构层划分（Layer Partitioning）**：将 $L$ 层分配给 $|D|$ 台有序设备，设设备 $k$ 承载层区间 $(l_{k-1}, l_k]$ 时的参数与最大 KV 内存为 $\mathrm{Mem}_k(l_{k-1}, l_k)$、单段计算耗时为 $t_k(l_{k-1}, l_k)$，在硬内存约束 $\mathrm{Mem}_k \le M_k^{\text{avail}}$ 下最小化瓶颈 Stage 时延（状态转移复杂度 $\mathcal{O}(L^2 |D|)$）：
 
-### 3.1 边缘/分布式 LLM 推理系统
+    $$T_{\text{bottleneck}}(L, |D|) = \min_{1 \le l_{|D|-1} < L} \max\!\Big( T_{\text{bottleneck}}(l_{|D|-1}, |D|-1),\; t_{|D|}(l_{|D|-1}, L) \Big)$$
 
-| 系统 | 并行策略 | 解码优化 | 异构 | 论文报告加速量级 | 局限（本文归纳） |
-|------|----------|----------|------|------------------|------------------|
-| Jupiter (2025) | PP + 序列内分割 | 投机 + 大纲 | DP 规划 | 最高约 26.1×（相对 TP 类基线）[1] | 静态规划；实验约 4 设备 |
-| EdgeShard (2024) | 纯 PP | 弱 | 有限 | 约 10× 量级（公开报告）[3] | bubble；decoding 弱 |
-| Petals (2023) | PP | 弱 | 支持 | — | 面向互联网延迟[4] |
-| PowerInfer / -2 | 单机稀疏/异构 | 热冷/NPU | 不适用 | 相对 llama.cpp 可达十余倍量级[5][6] | 非多机协作 |
-| llama.cpp 分布式 | PP | 弱 | 有限 | 近线性（视实现）[7] | 调度与解码优化弱 |
+2. **序列分段粒度优化（Sequence Slicing）**：子序列切得太细（$|s_m|$ 过小）会使 GPU 矩阵核退化为低效访存并放大微包 TCP 发送开销；切得太粗则流水线启动气泡大。Planner 约束最小子段阈值 $|s_m| \ge b$，以复杂度 $\mathcal{O}(S_{\max}^2 |D|)$ 求解使“首段穿透延迟 + 瓶颈段持续吞吐时间”总和最小的分段向量（在边缘板上离线求解耗时仅数分钟）。
 
-### 3.2 并行策略通信特征
+### 2.3 Decoding 双重加速：跨设备投机解码 + 大纲式并行生成
 
-| 策略 | 通信 | 内存 | 边缘适用性（定性） |
-|------|------|------|-------------------|
-| TP | All-Reduce，每层 | 分片高 | 差（通信密） |
-| SP | All-Gather | 常需完整副本 | 中 |
-| PP | 点对点激活 | 分片高 | 较好 |
-| Jupiter PP+ | 点对点 + 微批 | 分片 + 序列分割 | 论文主张最优[1] |
+到了自回归 Decoding 阶段，每次只有 1 个新 token，无法再切分输入序列。Jupiter 组合了两套正交机制把流水线重新喂饱[1]：
 
-论文称在约 100 Mbps–1 Gbps 条件下，TP 的 all-reduce 可占延迟大部分，PP 点对点占比显著更低；序列内分割可压低传统 \((N-1)/N\) 量级 bubble——具体占比依赖实现与负载，宜实测[1]。
+1. **跨设备流水线投机解码（Pipeline Speculative Decoding）**：参考 [Medusa](speculative-decoding-edge.md)[2]，在最后一台设备（末级 Stage）的骨干输出后挂载多个轻量解码头，本地一次性起草候选 token 树并回传给 Stage 1 注入流水线做单趟批量树注意力验证，使一次完整跨设备流水线往返平均产出 $\alpha > 2$ 个 token，并统一维护验证拒绝后的跨机 KV Cache 截断指针。
+2. **大纲式流水线并行解码（Outline-Based Parallel Decoding，可插拔）**：受 Skeleton-of-Thought[4] 启发，对结构化问答或报告任务先让模型快速生成包含 $P$ 个独立要点的简短大纲（如 `1. 传感器检查；2. 链路排查；3. 固件回滚`），随后把这 $P$ 个要点的展开生成转化为 **$P$ 条共享同一份初始 Prompt KV Cache 的并发微请求**，交错注入 $K$ 级设备流水线（Stage 1 算要点 2 的第 $t$ 步时，Stage 2 正算要点 1 的第 $t$ 步），彻底填平流水线在单请求 Decoding 时的串行等待气泡。
 
-### 3.3 投机解码方法（选型背景）
+---
 
-| 方法 | Draft 来源 | 特点 |
-|------|------------|------|
-| Medusa[2] | 附加 FFN heads | 无独立小模型；Jupiter 采用 |
-| EAGLE / EAGLE-2[8] | 特征级自回归 | 接受率常更高 |
-| Lookahead[9] | Jacobi / n-gram | 可无额外训练 |
-| 经典投机[10] | 独立小模型 | 额外内存 |
+## 3. 原论文实验设置与关键结果核对
 
-## 4 主要贡献（论文归纳）
+- **真实硬件测试床**[1]：
+    - 同构集群：4 × NVIDIA Jetson Xavier NX（每台 $8\text{ GB}$ 内存）；
+    - 异构集群：Jetson Xavier NX + Jetson TX2 + Jetson Nano 混合组网；
+    - 网络条件：流量整形控制局域网带宽于 $100\text{ Mbps}$、$500\text{ Mbps}$、$1\text{ Gbps}$；
+    - 评测模型与基准：Llama-2-7B / 13B（INT4 量化），数据集采用 LIMA（延迟）、Vicuna-80 与 WizardLM（生成质量），对比 Megatron-LM（TP）[5]、序列并行（SP）、Galaxy、DeTransformer 与 EdgeShard（纯 PP）[3]。
 
-1. Measurement 支撑“边缘协作优先 PP”的设计原则。
-2. 序列内流水线并行，单序列下仍可填满 pipeline。
-3. 动态规划同时优化层划分与序列划分，考虑异构与内存。
-4. 将投机解码嵌入跨设备流水线并处理 KV 同步。
-5. 大纲式并行 decoding，可插拔。
-6. Jetson 实机实现与开源。
+| 评估维度 | 原论文实测对比结果（Ye et al., INFOCOM 2025）[1] | 机制归因 |
+| --- | --- | --- |
+| **端到端总延迟 vs 张量并行（TP）** | 最高降低 **$26.1\times$** | 彻底消除了每层 2 次跨设备 All-Reduce 在百兆局域网上的通信阻塞 |
+| **端到端总延迟 vs 序列并行（SP）** | 最高加速 **$3.3\times$**；且 SP 在 13B 模型上直接触发 **OOM** | SP 要求每台设备保存完整模型权重副本，丧失了内存分片能力 |
+| **端到端总延迟 vs 纯流水线（EdgeShard）** | 最高加速 **$2.7\times$** | 序列内切分消除了 Prefill 气泡，投机+大纲填补了 Decoding 串行空闲 |
+| **分阶段拆解收益** | Prefill 加速 **$1.4\times\text{–}7.4\times$**；Decoding 加速 **$2.9\times\text{–}33.2\times$** | 投机解码与大纲并发两项消融近似可乘性叠加（联合贡献最高约 $3.9\times$ 解码提速） |
+| **2 → 4 台设备扩展效率** | Prefill 近线性扩展（并行效率约 **$80\%$**）；Decoding 亚线性（约 **$70\%$**） | Decoding 存在候选树构造与跨机指针同步的固定开销 |
 
-## 5 实验评估（论文报告）
+---
 
-### 5.1 设置
+## 4. 真实失效边界与工程落地约束
 
-同构：4× Jetson Xavier NX（约 8 GB）；异构：NX + TX2 + Nano。带宽仿真约 100 Mbps / 500 Mbps / 1 Gbps。模型：Llama2-7B/13B（INT4）。数据：LiMA（延迟）、Vicuna-80 / WizardLM（质量）。基线含 SP、Megatron-LM、DeTransformer、Galaxy、EdgeShard[1]。
-
-### 5.2 主要结果（均属论文报告，非独立复现）
-
-| 对比维度 | 论文报告量级 |
-|----------|--------------|
-| 相对 TP 类方案端到端 | 最高约 26.1× 延迟降低 |
-| 相对 SP | 最高约 3.3×；13B 上 SP 可 OOM |
-| 相对 EdgeShard | 最高约 2.7× |
-| Prefill | 约 1.4×–7.4× |
-| Decoding | 约 2.9×–33.2× |
-| 投机+大纲消融 | decoding 合计最高约 3.9×（二者近似可叠加） |
-
-生成质量：通用问答上大纲法与朴素生成接近；编程/数学上因破坏跨步依赖而明显下降[1]。
-
-### 5.3 可扩展性
-
-2→4 设备时，论文称 prefill 近线性（效率约八成量级），decoding 因投机固定开销呈亚线性（约七成量级）[1]。更大集群未充分验证。
-
-## 6 局限、挑战与可改进方向
-
-### 1. 大纲式解码任务适用面窄
-
-**局限**：强链式推理（代码、证明）质量下降；自动启停机制讨论不足。
-**改进**：轻量任务分类器/启发式（关键词、是否要求逐步推理）；默认关闭大纲，仅对列举型生成开启。
-
-### 2. 实验规模与模型覆盖有限
-
-**局限**：最多约 4 设备；主测 Llama2；未充分覆盖更新架构与更大参数。
-**改进**：8–16 设备与多种拓扑；Llama3/Qwen/Mistral 等；报告 bubble 随 stage 数变化曲线。
-
-### 3. 静态离线规划
-
-**局限**：难适应带宽抖动、负载变化、设备加入/离开。
-**改进**：轻量在线重规划或周期性 re-profile；带宽突变时回退保守划分。
-
-### 4. 长上下文内存压力
-
-**局限**：各 stage 缓存已处理子序列状态，4K–8K 级输入易挤占 8 GB 设备。
-**改进**：结合 PagedAttention、StreamingLLM、H2O 等 KV 压缩/淘汰[11][12]。
-
-### 5. 缺少端云决策对照
-
-**局限**：未系统对比“边缘协作 vs 云端 API（含网络）”的延迟与成本。
-**改进**：统一 SLA 下的端云协同路由：隐私/离线走边缘，复杂推理可授权上云。
-
-### 6. Draft 训练成本
-
-**局限**：Medusa heads 需额外训练；换模型成本高。
-**改进**：评估 Lookahead/EAGLE-2 等低训练或动态 draft 方案在流水线上的集成[8][9]。
-
-## 7 总结
-
-Jupiter 将 HPC 流水线思想与因果注意力、自回归生成结合，针对边缘带宽与内存约束分别优化 prefill/decoding，并在 Jetson 集群上报告相对 TP 类基线最高约 26.1× 的端到端延迟降低[1]。其与 EdgeShard、Petals、PowerInfer 等形成互补版图；动态规划、长上下文与任务感知解码仍是落地关键缺口。
+1. **大纲式并行解码破坏强因果链式推理（Chain-of-Thought）**：大纲并行假设各子段落彼此条件独立（给定大纲标题后可并发续写）。在多步数学推导、严密代码编写或故障状态机逐步推演任务中，第 3 步的结论严格依赖第 2 步算出的中间值，强开大纲并行会导致前后逻辑矛盾、准确率明显下滑——**生产部署必须默认关闭大纲并行，仅对巡检清单列举、多维摘要等并列结构查询按需开启**，平时仅靠“序列内 Prefill + 投机解码”保证严格无损。
+2. **离线静态规划对抗无线抖动与节点掉线脆弱**：DP 规划器假定局域网带宽与各设备可用算力在运行期恒定。一旦车间 Wi-Fi 受信道干扰带宽从 $500\text{ Mbps}$ 跌至 $30\text{ Mbps}$，或某台边缘盒子因过热降频/其他容器抢占算力，原本均衡的流水线立刻被最慢 Stage 拖死；单台节点掉线更会导致整条分片链中断（无权重副本冗余）。
+3. **长上下文（$>4\text{K–}8\text{K}$）下的共享前缀 KV 膨胀**：序列内切分与大纲并发解码都要求各 Stage 持续驻留长前缀与多分支的 KV Cache；在 8 GB 统一内存设备上，多分支并发很容易顶破剩余内存，必须结合分页缓存（PagedAttention）与 KV 量化使用。
 
 ## 参考文献
 
-[1] S. Ye et al., "Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices," IEEE INFOCOM, 2025. DOI: 10.1109/INFOCOM55648.2025.11044734.
-[2] T. Cai et al., "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads," ICML, 2024.
-[3] M. Zhang et al., "EdgeShard: Efficient LLM Inference via Collaborative Edge Computing," arXiv / 相关边缘分片工作, 2024.
-[4] A. Borzunov et al., "Petals: Collaborative Inference and Fine-tuning of Large Models," BigScience Workshop / 相关工作, 2023.
-[5] Y. Song et al., "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU," SOSP, 2024.
-[6] Y. Xue et al., "PowerInfer-2: Fast Large Language Model Inference on a Smartphone," arXiv, 2024.
-[7] G. Gerganov et al., "llama.cpp," GitHub, 2023–2025.
-[8] Y. Li et al., "EAGLE / EAGLE-2: Speculative Sampling via Feature-level Autoregression," 2024.
-[9] Y. Fu et al., "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding," ICML, 2024.
-[10] Y. Leviathan et al., "Fast Inference from Transformers via Speculative Decoding," ICML, 2023.
-[11] W. Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention," SOSP, 2023.
-[12] G. Xiao et al., "Efficient Streaming Language Models with Attention Sinks," ICLR, 2024.
-[13] M. Shoeybi et al., "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism," arXiv, 2019.
-[14] Y. Huang et al., "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism," NeurIPS, 2019.
+[1] S. Ye, B. Ouyang, L. Zeng, T. Qian, X. Chu, J. Tang, and X. Chen, "Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices," in *IEEE INFOCOM 2025 - IEEE Conference on Computer Communications*, 2025. DOI: 10.1109/INFOCOM55648.2025.11044734. arXiv:2504.08242.
+
+[2] T. Cai, Y. Li, Z. Geng, H. Peng, J. D. Lee, D. Chen, and T. Dao, "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads," in *Proceedings of the 41st International Conference on Machine Learning (ICML)*, PMLR vol. 235, pp. 5209–5235, 2024.
+
+[3] M. Zhang, X. Shen, J. Cao, Z. Cui, and S. Jiang, "EdgeShard: Efficient LLM Inference via Collaborative Edge Computing," *IEEE Internet of Things Journal*, vol. 12, no. 10, pp. 13105–13118, 2025. arXiv:2405.14371.
+
+[4] X. Ning et al., "Skeleton-of-Thought: Large Language Models Can Do Parallel Decoding," in *International Conference on Learning Representations (ICLR)*, 2024.
+
+[5] M. Shoeybi, M. Patwary, R. Puri, P. LeGresley, J. Casper, and B. Catanzaro, "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism," *arXiv preprint arXiv:1909.08053*, 2019.
+
+[6] Y. Huang et al., "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 32, 2019.

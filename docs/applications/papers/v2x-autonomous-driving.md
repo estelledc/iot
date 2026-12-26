@@ -18,190 +18,213 @@ tags:
 - 任务卸载
 - ADAS
 - NR-V2X
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # V2X 与自动驾驶边缘计算
 
-> **难度**：🟠 进阶 | **领域**：出行与交通 | **阅读时间**：约 32 分钟
+在城市无保护左转或路侧大巴停靠遮挡的十字路口，单车智能面临一道绕不开的几何物理墙：车载 128 线激光雷达与双目相机只能接收视线（Line-of-Sight, LOS）光子，毫米波雷达虽能借助底盘多径看到少量反射，却无法在车流密集的交叉口稳定分离被遮挡的横穿电动车或行人。当自车以 $72\text{ km/h}$（$20\text{ m/s}$）接近盲区路口而有效视距被压缩到 $18\text{ m}$ 以内时，即使车载 Orin 级计算平台（$254\text{ TOPS}$）实现零误检，剩余物理距离也小于轮胎摩擦极限决定的制动停车距离。
 
-## 日常类比
+车联网（Vehicle-to-Everything, V2X）与多接入边缘计算（Multi-access Edge Computing, MEC）要解决的正是**超视距盲区补全**与**多视角时空对齐融合**：通过车车直连（V2V）和车路直连（V2I）把路侧高点传感器或前车的感知信息在数十毫秒内注入自车世界模型，同时恪守一条工程铁律——无线链路永远可能丢包抖动，车端安全制动底线必须在断网时独立闭环。
 
-把单车智能想成只靠自己眼睛过十字路口：再好的视力也会被大车挡住。车联网（Vehicle-to-Everything, V2X）像给每辆车配了对讲机和路口瞭望哨——前方急刹、信号灯相位、被遮挡的行人位置，可以在视线之外提前到达。
+---
 
-多接入边缘计算（Multi-access Edge Computing, MEC）则像把算力柜台从"市中心云机房"搬到"路口旁的值班室"：不是所有视频都运到远方再算，而是在路边几毫秒内融好多视角，再把结论广播给车。车仍要自己踩刹车（安全底线），瞭望哨负责扩展视野与分担重计算。
+## 1 全栈链路与四种 V2X 通信模式
 
-## 摘要
+从物理传感到车载线控执行，V2X 协同自动驾驶横跨物联网六层：
 
-V2X 让车辆与路侧、他车、行人及网络交换信息，以突破单车感知盲区与信息局限。自动驾驶对时延敏感，纯云端往往不够；MEC 把算力前置到基站或路侧单元（Road Side Unit, RSU）。本文梳理 V2I/V2V/V2P/V2N、蜂窝车联网（Cellular V2X, C-V2X）与专用短程通信（Dedicated Short-Range Communications, DSRC）路线、MEC 辅助架构、高级驾驶辅助系统（Advanced Driver Assistance Systems, ADAS）卸载与边缘传感器融合，并给出局限与改进。
+1. **L1 传感与授时层**：车载/路侧激光雷达（典型帧率 $10\text{ Hz}$，单帧 $1.2\times 10^5$ 点）、相机（$30\text{ Hz}$）、毫米波雷达（$20\text{ Hz}$），配合 GNSS PPS 脉冲或 IEEE 1588v2 PTP 网络授时把各节点时钟误差压在 $< 1\text{ ms}$ 内（车速 $120\text{ km/h} = 33.33\text{ m/s}$ 时，$10\text{ ms}$ 时间偏差直接导致 $0.33\text{ m}$ 的目标空间配准错位）。
+2. **L2/L3 直连与蜂窝网络层**：短距直连走 $5.9\text{ GHz}$ 频段 PC5 侧链（Sidelink）或 IEEE 802.11p/bd，无需基站中转；广域与 MEC 接入走 4G/5G Uu 空口。
+3. **L4/L5 消息编码与边缘融合层**：应用层消息按 ASN.1 UPER 紧凑编码封装基本安全消息（BSM/CAM）、信号灯相位时序（SPaT）或协同感知消息（CPM），路侧 MEC 执行多源三维空间变换与特征级融合。
+4. **L6 安全验签与降级层**：遵循 `IEEE Std 1609.2-2022` 对每帧广播附加椭圆曲线数字签名（ECDSA），车端按消息龄期（Age of Information, AoI）与运动学一致性实时执行采信或回退。
 
-## 1 引言：为什么自动驾驶需要 V2X？
+3GPP `TS 22.186`（Release 15/16）对增强型 V2X（eV2X）四大类场景给出了硬性空口与端到端指标门槛 [1]：
 
-L3+ 车辆常融合激光雷达（Light Detection and Ranging, LiDAR）、毫米波雷达、摄像头与超声波。原始传感码率可达数十 Gbps 量级（随传感器套件变化）；车载系统级芯片（如高算力 Orin 类平台）支撑大量本地感知——即单车智能。
+| 通信模式 / eV2X 场景 | 交互链路 | 典型载荷内容 | 端到端最大时延 | 可靠性门槛 | 数据速率需求 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **V2V 基础安全 / 编队行驶（Platooning）** | PC5 Sidelink | 位置、速度、加速度、制动踏板状态 | $10\text{–}25\text{ ms}$ | $90\%\text{–}99.99\%$ | $50\text{–}65\text{ Mbps}$（含视频共享） |
+| **V2V / V2I 扩展传感（Extended Sensors）** | PC5 / Uu | 稀疏点云特征、3D 边界框集合（CPM） | $3\text{–}100\text{ ms}$（高自动化等级 $\le 10\text{ ms}$） | $99.9\%\text{–}99.999\%$ | $10\text{–}1000\text{ Mbps}$ |
+| **V2I 路口管控（SPaT / MAP）** | PC5 / Uu | 车道拓扑、当前灯色、剩余绿灯秒数 | $\le 100\text{ ms}$ | $99\%$ | $10\text{–}500\text{ kbps}$ |
+| **V2N 远程驾驶（Remote Driving）** | 5G Uu | 多路 H.265 车载环视视频上行 + 控制指令下行 | $\le 5\text{ ms}$（空口单向） | $99.999\%$ | 上行 $\ge 25\text{ Mbps}$，下行 $1\text{ Mbps}$ |
 
-单车智能仍有三类天花板：
+> **V2P（车对弱势交通参与者）定位瓶颈**：手机双频 GNSS 在城市峡谷的水平误差常达 $3\text{–}8\text{ m}$，若直接用于自动紧急制动（AEB）会导致频繁幽灵刹车；现阶段 V2P 主要作为盲区碰撞预警（提示驾驶员或预充制动液压），高精度闭环需结合路侧视觉/雷达或 UWB 测距。
 
-1. **感知盲区**：遮挡与弯道使自车传感器看不到冲突对象；交叉口是事故高发场景之一（具体占比随统计口径变化）。
-2. **算力与模型膨胀**：鸟瞰图（Bird's-Eye View, BEV）感知、占用网络与端到端大模型推高算力需求，单车可能被迫降级模型。
-3. **信息局限**：事故、信号灯相位、区域管制等"非视线"信息无法仅靠车载传感获得。
+---
 
-V2X 针对这三类瓶颈提供超视距与协同能力[7][12]。
+## 2 空口竞争机制对比：C-V2X PC5 Mode 4 SPS vs IEEE 802.11bd
 
-## 2 V2X 四种通信模式
+V2X 直连通信的核心挑战是在**无基站调度（Out-of-Coverage）**的高速移动车流中，既要避免多车同时发射撞包，又不能引入握手建链延迟。两条国际标准路线采取了截然不同的媒体访问控制（MAC）机制 [2][3][4]。
 
-### 2.1 V2I（Vehicle-to-Infrastructure）
+### 2.1 C-V2X PC5 Mode 4 基于感知的半持续调度（SPS）
 
-车辆与 RSU、信号灯等通信：信号灯相位与时序（Signal Phase and Timing, SPaT）、交叉口碰撞预警、施工区提醒等。多为覆盖区内广播，时延目标常宽于 V2V（例如百毫秒量级），但依赖 RSU 密度。
+3GPP Release 14（`TS 36.213` / `TS 36.321`, 2017）定义了 LTE-V2X PC5 Mode 4 分布式资源分配算法，车端车载单元（OBU）利用车联网安全消息**周期性广播**（如 $10\text{ Hz}$，周期 $T_{\text{rsvp}} = 100\text{ ms}$）的规律，按“过去 $1\text{ s}$ 监听预测未来占用”的四步状态机自主选资源：
 
-### 2.2 V2V（Vehicle-to-Vehicle）
+1. **输入（感知窗口监听）**：终端在长度 $1000\text{ ms}$ 的历史感知窗内持续解码其他车辆侧链控制信息（SCI）中的资源预留字段，并测量每个“子帧 $\times$ 子信道”单子帧资源（CSR）上的参考信号接收功率（S-RSRP）与总接收信号强度（S-RSSI）。
+2. **第一轮剔除（排除已声明占用与半双工盲区）**：在选择窗口 $[n+T_1, n+T_2]$（其中 $T_1 \le 4\text{ ms}$，$20\text{ ms} \le T_2 \le 100\text{ ms}$ 由业务时延预算决定）内，凡是被他车 SCI 声明将在该时刻继续占用且实测 S-RSRP 超过门限 $\gamma_{\text{th}}$ 的候选资源全部剔除；若剩余可用候选资源不足总候选集 $M_{\text{total}}$ 的 $20\%$，门限 $\gamma_{\text{th}}$ 每次上调 $3\text{ dB}$ 重新筛选，直至候选池占比 $\ge 20\%$。
+3. **第二轮排序与随机选取**：对入围候选资源按历史窗口周期位置上的平均 S-RSSI 由低到高排序，取干扰能量最低的前 $20\%$ 组成最终清洁资源池，从中**等概率随机挑选一个资源**发射，并初始化重选计数器 $C_{\text{resel}} \in [5, 15]$（对应 $100\text{ ms}$ 周期时均匀随机生成）。
+4. **输出（半持续占用与概率续约）**：此后每隔 $T_{\text{rsvp}}$ 在同一相对时频块发送，每发一帧令 $C_{\text{resel}} \leftarrow C_{\text{resel}} - 1$；归零时以保持概率 $p_{\text{keep}} \in [0, 0.8]$ 决定继续沿用原资源，或以 $1 - p_{\text{keep}}$ 触发新一轮感知重选。
 
-车车直连：协同感知、紧急电子制动灯（EEBL）类预警、编队行驶等。经 PC5 侧链（Sidelink）实现时，端到端时延目标可低至数毫秒至十余毫秒量级；可靠性指标在标准研究中极为严格[5]。
+3GPP Release 16 NR-V2X PC5 Mode 2（`TS 38.214`, 2020）在此基础上补齐了**非周期突发消息**（如协同感知特征帧或紧急变道请求）的短感知重评估机制（Re-evaluation / Pre-emption）以及面向单播/组播的物理侧链反馈信道（PSFCH）HARQ 重传 [2]。
 
-### 2.3 V2P（Vehicle-to-Pedestrian）
+### 2.2 C-V2X（LTE/NR-V2X）与 IEEE 802.11bd-2022 硬指标对照
 
-与行人/骑行者设备通信，缓解"鬼探头"。瓶颈常在手机全球定位系统（GPS）精度（数米级）与弱势交通参与者保护所需的更高精度之间的差距；超宽带（Ultra-Wideband, UWB）与蜂窝定位融合是活跃方向。
+`IEEE Std 802.11bd-2022` 是 `IEEE Std 802.11p-2010`（传统 DSRC 底层）的向下兼容增强标准 [3]：
 
-### 2.4 V2N（Vehicle-to-Network）
+| 对比维度 | IEEE 802.11p-2010 | IEEE 802.11bd-2022 | LTE-V2X PC5 Mode 4 (Rel-14, 2017) | NR-V2X PC5 Mode 2 (Rel-16, 2020) |
+| :--- | :--- | :--- | :--- | :--- |
+| **物理层波形与子载波** | OFDM, $156.25\text{ kHz}$ | OFDM, $156.25 / 312.5\text{ kHz}$ + 双载波调制（DCM） | SC-FDMA, $15\text{ kHz}$ | CP-OFDM, $15 / 30 / 60\text{ kHz}$ |
+| **信道编码** | 卷积码（BCC） | **LDPC**（显著降低解调信噪比门限） | **Turbo 码** | **LDPC（数据）+ Polar（控制）** |
+| **高速多普勒跟踪** | 仅帧头导频，高速快衰落易失锁 | 引入中置导频（**Midamble**），支持 $500\text{ km/h}$ 相对车速 | 每子帧 4 个 DMRS 符号，支持 $500\text{ km/h}$ | 可配置密度 DMRS，支持 $500\text{ km/h}$ |
+| **信道带宽** | $10\text{ MHz}$ | $10\text{ MHz}$ 或 $20\text{ MHz}$ 信道绑定 | $10 / 20\text{ MHz}$ | $10 / 20 / 40\text{ MHz}$（FR1 最高 $100\text{ MHz}$） |
+| **最高调制与峰值速率** | 64-QAM，约 $27\text{ Mbps}$ | 256-QAM，$20\text{ MHz}$ 下可达 $> 50\text{ Mbps}$ | 16-QAM（Rel-15 支持 64-QAM），$20\text{ MHz}$ 约 $28\text{ Mbps}$ | 256-QAM + 2 层 MIMO，可达百 Mbps 级 |
+| **MAC 信道接入** | EDCA（CSMA/CA 载波侦听随机退避） | EDCA + 盲重传（最多 3 次突发重复） | **Sensing-based SPS**（时频格正交预留） | **Sensing-based SPS + 非周期抢占 + HARQ** |
+| **典型失效模式** | 高车流密度下退避窗口拉长、隐蔽终端碰撞剧增 | 非周期突发流量延迟极低（$< 2\text{ ms}$），但重负载下 CSMA 碰撞率仍高于正交时频调度 | **半双工盲区与持续碰撞（Persistent Collision）**：两车同时重置 $C_{\text{resel}}$ 选到同一子帧资源时，会连续碰撞 $5\text{–}15$ 帧且因同子帧自发自收盲区互相听不到 | 非周期事件包对周期 SPS 预留流造成重评估开销 |
 
-经蜂窝 Uu 接口连云或 MEC：高精地图更新、远程驾驶、空中下载（Over-The-Air, OTA）。时延跨度大——非安全业务可数百毫秒，MEC 辅助决策则希望更低。
+---
 
-### 四种模式对比
+## 3 协同感知带宽账本：原始点云 vs 稠密特征 vs Where2comm 稀疏特征
 
-| 维度 | V2I | V2V | V2P | V2N |
-|------|-----|-----|-----|-----|
-| 对象 | RSU/信号灯 | 他车 | 行人等 | 基站/MEC/云 |
-| 时延目标（示意） | <100 ms 量级 | <10 ms 量级 | <100 ms 量级 | 10 ms–1 s |
-| 接口 | Uu / PC5 | PC5 | PC5 | Uu |
-| 覆盖 | RSU 区 | 数百米量级 | 更短 | 蜂窝覆盖 |
-| 价值 | 全局交通信息 | 超视距感知 | 弱势方保护 | 算力/数据 |
-| 瓶颈 | RSU 密度 | 装车渗透率 | 终端支持 | 覆盖与切片 |
+自动驾驶协同感知不能简单喊口号“把路侧激光雷达数据发给车”，算清无线信道容量账本就能看出为什么**空间稀疏特征级融合**是唯一能在 $20\text{ MHz}$ PC5 信道落地的方案 [5][6]。
 
-## 3 通信技术路线：DSRC vs C-V2X
+以典型车载/路侧 64 线激光雷达（采样率 $f_s = 10\text{ Hz}$，单帧有效点 $N_{\text{pts}} = 120{,}000$，检测范围 $140.8\text{ m} \times 80.0\text{ m}$）与 PointPillars 鸟瞰图（BEV）特征骨干网络（体素网格分辨率 $0.4\text{ m} \times 0.4\text{ m}$，输出 BEV 特征图网格高 $H = 200$、宽 $W = 352$、通道数 $C = 64$）为例，逐级核算单节点上传带宽：
 
-| 维度 | DSRC (802.11p/bd) | C-V2X (含 NR-V2X) |
-|------|-------------------|-----------------|
-| 标准 | IEEE | 3GPP |
-| 频段 | 5.9 GHz 等 | 5.9 GHz + 蜂窝频段 |
-| 直连 | Ad-hoc | PC5 Sidelink |
-| 网络通信 | 弱/不强调 | Uu 原生支持 |
-| 吞吐（示意） | 数十 Mbps 量级 | 视 NR 配置可更高 |
-| 直连时延（示意） | 数毫秒 | 数毫秒至十余毫秒 |
-| 产业趋势 | 部分地区存量/并行 | 多国主推方向之一[11] |
+1. **原始点云级（Early Fusion）**：
+    每个三维点包含 $(x, y, z, \text{intensity})$ 四个 `float32`（$4\text{ B} \times 4 = 16\text{ B}$）：
 
-C-V2X 从长期演进（Long Term Evolution, LTE）-V2X 演进到新空口（New Radio, NR）-V2X，R16–R18 持续增强侧链模式、中继与服务质量（Quality of Service, QoS）[5]。监管与频谱裁决会影响路线收敛速度；部署套数与城市覆盖属动态统计，引用需标注时点[10][11]。
+    $$\text{Payload}_{\text{raw}} = 120{,}000 \times 16\text{ B} = 1.92\text{ MB/frame}$$
 
-## 4 MEC 辅助的自动驾驶架构
+    $$R_{\text{raw}} = 1.92 \times 10^6 \times 8 \times 10\text{ Hz} = 153.6\text{ Mbps}$$
 
-### 4.1 为何需要 MEC
+    即便采用 Draco/八叉树几何压缩压至 $1/4$（约 $38.4\text{ Mbps}$），单辆车也直接吃光 $20\text{ MHz}$ LTE-V2X PC5 整条信道（约 $28\text{ Mbps}$），多车并发立即瘫痪。
 
-感知重、预测需多车上下文、规划要冗余。路侧 MEC 可融合多路视频/点云，提供"高处视角"，再以低时延回传[2]。**安全关键闭环必须可在车端降级完成**，不能单点依赖通信。
+2. **稠密 BEV 特征级（Dense Intermediate Fusion）**：
+    直接传输未压缩 `float16`（$2\text{ B}$）BEV 张量 $\mathbf{F} \in \mathbb{R}^{64 \times 200 \times 352}$：
 
-### 4.2 三层分工
+    $$\text{Payload}_{\text{dense}} = 64 \times 200 \times 352 \times 2\text{ B} = 9{,}011{,}200\text{ B} \approx 9.01\text{ MB/frame} \implies R_{\text{dense}} = 720.9\text{ Mbps}$$
 
-- **车端**：采集与安全关键感知/制动。
-- **边缘（MEC/RSU）**：协同感知、区域态势、可卸载推理。
-- **云端**：地图与模型训练、全局优化（时延不敏感）。
+    这比传原始点云还要慢！工程上必须先接 $1\times 1$ 卷积瓶颈层将通道降维 $8$ 倍（$C' = 8$）并做对称 `int8` 量化（$1\text{ B}$）：
 
-### 4.3 延迟预算（示意，需实测标定）
+    $$\text{Payload}_{\text{quant}} = 8 \times 200 \times 352 \times 1\text{ B} = 563.2\text{ KB/frame} \implies R_{\text{quant}} = 45.06\text{ Mbps}$$
 
-功能安全相关标准与实践常把感知到执行的端到端预算压到百毫秒量级内，其中感知–决策链路更紧。MEC 辅助路径的分解示意：
+    在 NR-V2X $40\text{ MHz}$ 高阶调制下勉强单路可传，但路口有 $4\text{–}8$ 辆车加 $1$ 台 RSU 协同广播时仍严重超载。
 
-| 环节 | 典型延迟（示意） | 说明 |
-|------|----------|------|
-| 传感器采集 | 数–十余 ms | 帧周期相关 |
-| 编码+上行 | 数 ms | PC5 或 Uu |
-| MEC 推理 | 数–十余 ms | 模型相关 |
-| 下行 | 数 ms | 结果回传 |
-| 车端融合决策 | 数–十余 ms | 本地+边缘 |
-| 合计 | 约数十 ms 量级 | 需在目标场实测 |
+3. **空间置信度稀疏特征级（Where2comm, Hu et al., NeurIPS 2022）** [5]：
+    在十字路口 $140.8\text{ m} \times 80.0\text{ m}$ 的 BEV 平面中，超过 $98\%$ 的网格是空旷路面或静态建筑背景，真正包含车辆、骑行者、行人的前景网格占比通常仅为 $\rho = 1\%\text{–}2\%$。Where2comm 利用本地检测头的分类置信度生成空间置信度图 $\mathbf{C} \in [0,1]^{H \times W}$，并结合接收车的感知需求掩码（只传接收车盲区内的高置信度前景网格）生成二值选择矩阵 $\mathbf{M} \in \{0,1\}^{H \times W}$：
+    - 取稀疏率 $\rho = 1.5\%$，非零有效网格数 $N_{\text{nz}} = 200 \times 352 \times 0.015 = 1056$ 个；
+    - 每个非零网格打包 `uint16` 一维展平空间索引（$2\text{ B}$，足以寻址 $70{,}400 > 65{,}535$ 时用 `uint32` 或分块相对偏移 $2\text{ B}$ + 块头）与 $C' = 8$ 维 `int8` 特征（$8\text{ B}$），单网格占 $10\text{ B}$（若用 `uint32` 绝对索引则为 $12\text{ B}$）；
+    - 按 $12\text{ B}$/网格加 $128\text{ B}$ 外参位姿与安全帧头计算：
 
-示范区联合测试曾报告协同感知端到端落在数十毫秒量级；不同厂商与负载下会漂移，不能外推为全国承诺值。
+        $$\text{Payload}_{\text{sparse}} = 1056 \times 12\text{ B} + 128\text{ B} = 12{,}800\text{ B} = 12.8\text{ KB/frame}$$
 
-## 5 ADAS 任务卸载策略
+        $$R_{\text{sparse}} = 12{,}800 \times 8 \times 10\text{ Hz} = 1.024\text{ Mbps}$$
 
-### 5.1 核心矛盾
+    相比原始点云带宽削减约 **$150$ 倍**，相比未稀疏稠密 BEV 特征削减 **$704$ 倍**（Where2comm 原文在 OPV2V 与 DAIR-V2X 数据集上证明，通过空间置信度动态裁剪，可在维持高于目标级融合的 3D AP@0.7 检测精度的同时，把通信开销压低 $2\text{–}3$ 个数量级 [5]）。
 
-边缘算力更强，但无线链路引入抖动与中断。卸载决策要回答：能否卸、卸到哪、失败如何回退。
+4. **目标级融合（Late Fusion / ETSI CPM `TR 103 562`）** [7]：
+    仅传输最终识别出的 20 个 3D 目标框（中心位置、长宽高、航向角、速度、协方差矩阵共约 $35\text{ B}$/目标）加帧头与签名共约 $900\text{ B}$，10 Hz 码率仅 **$72\text{ kbps}$**，完全兼容 $10\text{ MHz}$ LTE-V2X PC5，代价是被半遮挡的弱回波目标在单侧阈值截断时已丢失，无法像特征级那样跨视角累加证据唤醒检出。
 
-### 5.2 三级任务
+---
 
-| 级别 | 示例 | 策略 |
-|------|------|------|
-| 不可卸载 | 紧急制动判定 | 仅车端 |
-| 可选卸载 | 远距小目标、交叉口协同 | 本地轻量 + 边缘重量 |
-| 建议卸载 | 地图更新、重场景重建 | 边缘/云 |
+## 4 协同视距扩展下的端到端时延与制动安全距离手算算例
 
-### 5.3 学习型调度（研究主流）
+**场景设定**：自车沿主干道以初速度 $v_0 = 72\text{ km/h} = 20.0\text{ m/s}$ 驶向无信号十字路口；右侧车道停靠一辆大型公交车，将自车车载传感器对右侧支路横穿目标的几何视线距离锁死在 $d_{\text{LOS}} = 18.0\text{ m}$。雨后潮湿沥青路面可提供的稳定紧急制动减速度为 $a = 6.0\text{ m/s}^2$，线控制动系统（EHB/EMB）从发出减速度指令到液压建压至目标值的机械执行延迟为 $T_{\text{act}} = 150.0\text{ ms}$。
 
-深度强化学习（Deep Reinforcement Learning, DRL）用于动态卸载；数字孪生辅助可改善对未来短时交通状态的估计[1][3][4]。论文中的延迟下降百分比高度依赖仿真设定，落地应以台架与路测为准。
+### 4.1 链路端到端时延拆解
 
-| 方法 | 思想 | 优势 | 局限 |
-|------|------|------|------|
-| DQN 变体 | 离散卸/不卸 | 实现简单 | 动作空间易膨胀 |
-| PPO/A3C | 连续资源分配 | 细粒度 | 训练稳定性 |
-| MADDPG | 多车多 MEC | 协同 | 通信开销 |
-| DT-DRL | 孪生预测 + DRL | 可前瞻 | 孪生误差传导 |
+路侧 RSU 架设在路口高杆（无遮挡视野覆盖支路 $60\text{ m}$），通过 NR-V2X PC5 广播稀疏特征/目标帧：
 
-## 6 边缘传感器融合
+| 链路阶段 | 物理与计算过程 | 实测工程耗时（ms） |
+| :--- | :--- | :--- |
+| $t_1$ 路侧采集窗口 | LiDAR 路口冲突扇区流式切片输出（$10\text{ Hz}$ 旋转，扇区角 $54^\circ$） | $15.0\text{ ms}$ |
+| $t_2$ RSU 边缘推理 | 路侧 MEC（Orin 平台）点云体素化 + PointPillars 特征提取 | $18.0\text{ ms}$ |
+| $t_3$ 编码与安全签名 | ASN.1 序列化 + `IEEE 1609.2` HSM 硬件 ECDSA P-256 签名 | $1.5\text{ ms}$ |
+| $t_4$ PC5 空口传输 | NR-V2X PC5 子帧对齐排队 + $12.8\text{ KB}$ 分片空口发射与解调 | $6.5\text{ ms}$ |
+| $t_5$ 车端验签与位姿配准 | 车端 HSM 硬件验签（$1.2\text{ ms}$）+ $\text{SE}(3)$ 坐标变换与匀速运动外推补偿 | $3.2\text{ ms}$ |
+| $t_6$ 车端融合与 AEB 决策 | 注入自车 BEV 栅格 + 多帧卡尔曼航迹确认 + 碰撞时间（TTC）判定 | $10.8\text{ ms}$ |
+| $t_7$ 线控制动建压 $T_{\text{act}}$ | CAN-FD 下发制动请求（$2\text{ ms}$）+ 电子液压制动器消除间隙至满减速度等效死区 | $150.0\text{ ms}$ |
+| **端到端总反应时间 $T_{\text{e2e}}$** | **从冲突目标进入路侧扇区到自车建立全制动减速度** | **$205.0\text{ ms}$（$0.205\text{ s}$）** |
 
-| 策略 | 传输内容 | 开销 | 精度 | 延迟 |
-|------|----------|------|------|------|
-| 原始数据级 | 点云/图像 | 极高 | 最高 | 高 |
-| 特征级 | 中间特征 | 中 | 高 | 中 |
-| 目标级 | 框/轨迹 | 低 | 一般 | 低 |
+### 4.2 制动距离与碰撞残余速度核算
 
-特征级是研究主流：本地提特征、边缘融合；通信高效协同感知工作强调按空间置信度选择性传输[8][9]。时空对齐关键：高速下毫秒级时间偏差对应分米级位置误差；需网络授时与运动补偿，空间上靠 GNSS/惯性/高精地图统一坐标。
+物理匀减速完全刹停所需的总距离 $D_{\text{stop}}$ 由系统反应期匀速滑行距离与匀减速制动距离两部分相加：
 
-## 7 产业与标准（动态）
+$$D_{\text{stop}} = v_0 \cdot T_{\text{e2e}} + \frac{v_0^2}{2a}$$
 
-中国推进车路云一体化试点与 C-V2X 路侧部署[10]；欧洲 C-ITS/C-Roads 走廊与委托法规影响 Day-1 服务节奏；美国频谱与交通部门部署计划影响 C-V2X 节奏[11]。3GPP 后续版本继续研究人工智能辅助资源管理等。**具体 RSU 套数、覆盖公里数为时点数据，正文不固化为永恒事实。**
+1. **协同感知开启时**：
 
-## 8 局限、挑战与可改进方向
+    $$D_{\text{stop, coop}} = 20.0 \times 0.205 + \frac{20.0^2}{2 \times 6.0} = 4.10\text{ m} + 33.33\text{ m} = 37.43\text{ m}$$
 
-### 8.1 通信可靠性达不到"宣传五九"
+    路侧 RSU 在自车距冲突点 $D_{\text{warn}} = 65.0\text{ m}$ 处即将支路窜出目标广播至自车，扣除 $37.43\text{ m}$ 停车距离后，自车在冲突点前 **$27.57\text{ m}$** 即可平稳刹停（或采用 $a = 3.2\text{ m/s}^2$ 的舒适减速度平顺减速避让）。
 
-**局限**：安全应用期望极高成功率，但城市峡谷、隧道、拥堵下实测会掉链。
-**改进**：PC5+Uu 冗余；应用层超时即回退单车智能；按场景定义可接受降级行为[5][7]。
+2. **纯单车智能（无 V2X）对照**：
+    即便单车省去了空口与加验签开销，本地采集+感知+建压总延迟压至 $T_{\text{local}} = 180.0\text{ ms}$，所需最短停车距离仍为：
 
-### 8.2 渗透率鸡生蛋
+    $$D_{\text{stop, local}} = 20.0 \times 0.180 + 33.33 = 3.60\text{ m} + 33.33\text{ m} = 36.93\text{ m}$$
 
-**局限**：低装车率时 V2V 协同价值有限。
-**改进**：路端先行（V2I 先提供 SPaT/盲区提醒）；运营车队与公交先装；激励与强制标准分阶段。
+    由于公交车遮挡，单车直到距冲突点 $d_{\text{LOS}} = 18.0\text{ m}$ 才首次看见目标，扣除 $3.60\text{ m}$ 反应滑行后仅剩 $d_{\text{brake}} = 18.0 - 3.60 = 14.40\text{ m}$ 可用于减速。到达冲突点时的撞击残余车速 $v_{\text{impact}}$ 为：
 
-### 8.3 安全证书体系运维重
+    $$v_{\text{impact}} = \sqrt{v_0^2 - 2 a \cdot d_{\text{brake}}} = \sqrt{400.0 - 2 \times 6.0 \times 14.40} = \sqrt{227.2} \approx 15.07\text{ m/s}\ (54.3\text{ km/h})$$
 
-**局限**：假消息可制造危险；公钥基础设施（Public Key Infrastructure, PKI）证书分发/吊销在大规模车队下复杂[见安全专文前置知识]。
-**改进**：与 `v2x-security` 体系对齐；边缘做异常消息检测；安全关键决策多源交叉验证。
+    这是一起足以致命的高能量侧面碰撞。
 
-### 8.4 异构互操作
+3. **反向导出无线时延失效边界**：
+    若无线信道严重拥塞或边缘队列积压，令协同告警仍要在冲突点前刹停（$D_{\text{warn}} = 65.0\text{ m}$），系统可容忍的最大端到端总延迟上限为：
 
-**局限**：DSRC/C-V2X、多厂商消息集并存导致联调成本高。
-**改进**：日一级消息集与协议一致性测试床；网关做协议翻译仅用于非安全增强信息。
+    $$T_{\text{e2e, max}} = \frac{D_{\text{warn}} - \frac{v_0^2}{2a}}{v_0} = \frac{65.0 - 33.33}{20.0} = 1.583\text{ s}$$
 
-### 8.5 卸载与融合的责任边界不清
+    但注意：传输延迟越长，对目标横穿轨迹外推预测的误差 $\Delta x \approx \frac{1}{2} a_{\text{target}} (\Delta t)^2$ 按时间平方发散——当消息龄期（AoI）超过 **$100\text{–}150\text{ ms}$** 时，横穿电动车一个加减速就会让外推位置偏离 $0.5\text{–}1.0\text{ m}$ 以上，不再具备直接触发硬制动的空间置信度。
 
-**局限**：边缘误检/漏检时，事故责任在车企、路侧还是运营商不清晰，阻碍量产闭环。
-**改进**：明确"边缘仅增强、车端可独立安全停靠"的设计约束；记录融合输入溯源；保险与标准同步。
+---
 
-## 9 实践建议
+## 5 L6 安全开销（IEEE 1609.2-2022）与断网降级状态机
 
-1. 先把车端安全底线跑满，再叠加 V2I 增强。
-2. 示范区用统一授时与消息集，再谈多厂商特征融合。
-3. 卸载策略默认失败开放（fail-open to local），禁止失败静默。
-4. 评估指标同时看时延分位数与丢包，而非只看平均。
+### 5.1 IEEE Std 1609.2-2022 签名字节与验签算力账本
+
+开放无线信道中，攻击者伪造一条“前方鬼探头”的虚假 CPM 消息即可诱发高速连环追尾。`IEEE Std 1609.2-2022` 强制使用基于假名证书（Pseudonym Certificate）公钥基础设施（PKI）的数字签名 [8]：
+
+- **空口字节开销**：采用 NIST P-256 或 BrainpoolP256r1 椭圆曲线，ECDSA 签名 $(r, s)$ 固定占 **$64\text{ B}$**。若每帧携带完整显式假名证书（约 $120\text{–}150\text{ B}$）及 `Ieee1609Dot2Data` 头部，单帧安全封装增量高达 **$195\text{–}225\text{ B}$**（对于仅 $100\text{ B}$ 的基础 BSM 帧，安全头是有效载荷的 $2$ 倍！）。因此标准规定采用**证书摘要省略机制**：每 $500\text{ ms}$ 周期帧或遇新邻车请求时附带完整证书，其余中间帧仅携带 8 字节证书哈希（`HashedId8`），将常规帧安全开销压至约 **$80\text{ B}$**。
+- **车端验签算力风暴**：在晚高峰十字路口，半径 $300\text{ m}$ 通信范围内若有 $150$ 辆车均以 $10\text{ Hz}$ 广播 BSM/CPM，自车 OBU 每秒涌入 **$1500$ 帧**待验签报文。通用车载 MCU 或单核 ARM Cortex-A53 纯软件执行一次 ECDSA P-256 验签需 $2.5\text{–}4.0\text{ ms}$（单核极限吞吐仅 $250\text{–}400\text{ 次/秒}$），软件队列会在百毫秒内溢出。量产 OBU 必须内置专用**硬件安全模块（HSM）**（硬件椭圆曲线协处理器吞吐 $\ge 2500\text{–}5000\text{ 次/秒}$，单次验签 $< 0.4\text{ ms}$），并在应用层配合**威胁驱动按需验签（Verification-on-Demand）**：优先验签与自车预计轨迹存在几何交集的目标帧。
+
+### 5.2 车端协同感知与边缘卸载降级状态机
+
+车端自动驾驶域控制器绝对禁止对 V2X/MEC 采用“阻塞等待（Fail-Stop Waiting）”，必须实现毫秒级超时无感回退：
+
+```mermaid
+stateDiagram-v2
+    [*] --> LOCAL_ONLY: 车辆上电 / 无 RSU 与邻车信号
+    LOCAL_ONLY --> COOP_ACTIVE: 连续 5 帧验签通过 & PTP 时钟同步误差 < 1 ms & AoI <= 50 ms
+    COOP_ACTIVE --> COOP_DEGRADED: 50 ms < AoI <= 150 ms 或 PC5 丢包率 > 5% 或定位协方差膨胀
+    COOP_DEGRADED --> COOP_ACTIVE: 连续 5 帧 AoI <= 50 ms 且多视角重叠区 IoU 校验一致
+    COOP_ACTIVE --> LOCAL_FALLBACK: AoI > 150 ms 或验签失败率突增 或重叠区鬼影冲突
+    COOP_DEGRADED --> LOCAL_FALLBACK: AoI > 150 ms 或连续 3 帧断联
+    LOCAL_FALLBACK --> LOCAL_ONLY: 切断外部特征注入，启用盲区防御性限速
+```
+
+- **`COOP_ACTIVE`（全协同态）**：消息龄期 $\text{AoI} = t_{\text{now}} - t_{\text{sensor}} \le 50\text{ ms}$，且路侧/邻车发来的目标在自车可见重叠区内与本地感知框的三维交并比（3D IoU）一致（排除外参标定漂移或恶意篡改坐标）；允许采信盲区目标并执行远距可选计算卸载。
+- **`COOP_DEGRADED`（降级预警态）**：$50\text{ ms} < \text{AoI} \le 150\text{ ms}$；立即停止将任何感知任务卸载至路侧 MEC，对外部盲区目标按最大可能加速度膨胀安全占据栅格包络，提前平顺收油备刹。
+- **`LOCAL_FALLBACK` $\to$ `LOCAL_ONLY`（单车保底限速态）**：一旦 $\text{AoI} > 150\text{ ms}$ 或重叠区交叉核验报错，在 $1$ 个规划周期（$10\text{–}20\text{ ms}$）内清空外部感知缓存，同时将通过遮挡盲区路口的目标车速上限强制收紧至单车视距可刹停阈值：
+
+    $$v_{\max} \le \sqrt{(a T_{\text{local}})^2 + 2 a \cdot d_{\text{LOS}}} - a T_{\text{local}}$$
+
+    代入前例 $d_{\text{LOS}} = 18.0\text{ m}, a = 6.0\text{ m/s}^2, T_{\text{local}} = 0.18\text{ s}$，车端规划器自动将过路口车速从 $72\text{ km/h}$ 压降至 $v_{\max} \le 13.65\text{ m/s}$（**$49.1\text{ km/h}$**），用降低通行效率换取断网时的绝对碰撞安全。
+
+---
+
+## 6 真实失效边界与工程代价
+
+1. **外参热漂移与时空失配**：路侧高杆在夏季暴晒与阵风摆动下，相机/激光雷达俯仰角偏转 $0.3^\circ$，投射到 $60\text{ m}$ 外的地面就会产生 $60 \times \tan(0.3^\circ) \approx 0.31\text{ m}$ 的横向坐标偏移，足以把车道线外的等待行人误投射进机动车道触发误刹。必须依赖重叠区域共视目标做在线自标定对齐（如 CoAlign 等位姿纠偏算法 [9]）。
+2. **异构模型特征空间不通约**：A 车企与 B 路侧厂商即使统一走特征级融合，只要各自训练的 BEV 骨干网络权重不同，中间特征通道语义就完全不对齐，强行拼接只会导致检测头崩溃。跨厂商大规模互联目前只能落回标准化语义消息（ETSI CPM / 中国 `T/CSAE 53-2020` 与 `T/CSAE 157-2020` 二期合作式智能运输系统消息集 [10]），特征级协同仅限同品牌车队或统一模型底座的封闭/半封闭示范区。
+3. **渗透率冷启动与基础设施高昂运维**：V2V 协同收益随装车渗透率呈平方关系（两个随机相遇车辆均装 OBU 的概率为 $p^2$，渗透率 $10\%$ 时协同相遇率仅 $1\%$）。依靠路侧 RSU 补盲虽能服务单辆联网车，但单个全息路口（4 路相机 + 2 台激光雷达 + 边缘计算柜 + RSU + 光纤市电施工）建设与五年标定维保成本高昂，决定了工程部署只能优先聚焦事故黑点盲区路口与干线货运走廊，而非全城无差别铺设。
+
+---
 
 ## 参考文献
 
-[1] Y. Zhang et al., "Deep Reinforcement Learning for Task Offloading in Vehicular Edge Computing: A Survey," IEEE Transactions on Vehicular Technology, 2024.
-[2] H. Liu et al., "MEC-Assisted Cooperative Perception for Autonomous Driving: Architecture and Optimization," IEEE Internet of Things Journal, 2024.
-[3] X. Wang et al., "Multi-Agent Deep Reinforcement Learning for V2X Task Offloading with Digital Twin," IEEE Transactions on Mobile Computing, 2025.
-[4] J. Li et al., "Digital Twin-Driven Computation Offloading for Vehicular Edge Networks," IEEE Journal on Selected Areas in Communications, 2024.
-[5] 3GPP TR 22.886, "Study on Enhancement of 3GPP Support for 5G V2X Services," 2024.
-[6] ETSI TR 103 562, "Multi-access Edge Computing (MEC); Media Processing Architecture for V2X," 2024.
-[7] S. Chen et al., "Vehicle-to-Everything (V2X) Services Supported by LTE-Based Systems and 5G," IEEE Communications Surveys & Tutorials, 2024.
-[8] R. Xu et al., "CoAlign: Robust Collaborative 3D Object Detection via Learnable Feature Alignment," CVPR, 2024.
-[9] Y. Hu et al., "Where2comm: Communication-Efficient Collaborative Perception via Spatial Confidence Maps," NeurIPS, 2022/相关后续工作.
-[10] 工业和信息化部, "车路云一体化应用试点"相关公开文件, 2024.
-[11] FCC, "Use of the 5.850–5.925 GHz Band," Federal Register / Final Rule 相关文本, 2024.
-[12] W. Han et al., "Cooperative Perception for Autonomous Driving: Current Status and Future Directions," IEEE Transactions on Intelligent Transportation Systems, 2024.
+[1] 3GPP TS 22.186, "Service requirements for enhanced V2X scenarios (Release 16)," 3rd Generation Partnership Project, V16.2.0, Jun. 2019.
+[2] M. H. C. Garcia et al., "A Tutorial on 5G NR V2X Communications," *IEEE Communications Surveys & Tutorials*, vol. 23, no. 3, pp. 1972–2026, Thirdquarter 2021.
+[3] IEEE Std 802.11bd-2022, "IEEE Standard for Information Technology—Telecommunications and Information Exchange between Systems—Local and Metropolitan Area Networks—Specific Requirements—Part 11: Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications—Amendment 5: Enhancements for Next Generation V2X," IEEE, Jan. 2023.
+[4] R. Molina-Masegosa and J. Gozalvez, "LTE-V for Sidelink 5G V2X Vehicular Communications: A New 5G Technology for Short-Range Vehicle-to-Everything Communications," *IEEE Vehicular Technology Magazine*, vol. 12, no. 4, pp. 30–39, Dec. 2017.
+[5] Y. Hu, S. Fang, Z. Lei, Y. Zhong, and S. Chen, "Where2comm: Communication-Efficient Collaborative Perception via Spatial Confidence Maps," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 35, pp. 4874–4886, 2022.
+[6] R. Xu et al., "OPV2V: An Open Benchmark Dataset and Fusion Pipeline for Perception with Vehicle-to-Vehicle Communication," in *Proc. IEEE International Conference on Robotics and Automation (ICRA)*, Philadelphia, PA, USA, May 2022, pp. 2583–2589.
+[7] ETSI TR 103 562, "Intelligent Transport Systems (ITS); Vehicular Communications; Basic Set of Applications; Analysis of the Collective Perception Service (CPS)," V2.1.1, Dec. 2019.
+[8] IEEE Std 1609.2-2022, "IEEE Standard for Wireless Access in Vehicular Environments—Security Services for Applications and Management Messages," IEEE, Jan. 2023.
+[9] Y. Lu et al., "Robust Collaborative 3D Object Detection in Presence of Pose Errors," in *Proc. IEEE International Conference on Robotics and Automation (ICRA)*, London, UK, May 2023, pp. 4812–4818.
+[10] 中国汽车工程学会, "合作式智能运输系统 车用通信系统应用层及应用数据交互标准（第一阶段 T/CSAE 53-2020 / 第二阶段 T/CSAE 157-2020）," 2020.

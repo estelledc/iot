@@ -5,7 +5,7 @@ title: 边缘 RAG：检索增强生成在边缘的实现
 layer: 5
 content_type: technical_analysis
 difficulty: intermediate
-reading_time: 22
+reading_time: 24
 prerequisites:
   - llm-quantization-gptq-awq
   - transformer-edge-deployment
@@ -17,260 +17,180 @@ tags:
   - 混合检索
   - SQLite-vec
   - 离线推理
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
 # 边缘 RAG：检索增强生成在边缘的实现
 
-> **难度**：🟡 中级 | **领域**：检索增强生成、向量数据库、边缘智能 | **阅读时间**：约 22 分钟
+## 1. 真实场景与核心资源矛盾：离线工业现场如何让 1B–7B 小模型准确查手册？
 
-## 日常类比
+在地下矿井、远洋船舶、变电站隔离内网或涉密制造车间中，运维人员与边缘自治诊断系统需要随时查询数千页设备维修规程、PLC 故障码手册、电气接线表与历史排障工单。如果完全依赖一个端侧 $1.5\text{B–}7\text{B}$ 量化小语言模型（SLM/LLM）裸跑问答，会立刻撞上两个死结：
 
-维修工程师带手册去现场：不必把整本背下。**检索增强生成（Retrieval-Augmented Generation, RAG）** 像聪明助手——先翻到相关页（检索），再据此作答（生成）[1]。
+1. **小参数模型参数记忆容量小且幻觉率高**：经 INT4 量化后的小模型极易把不同型号变频器的报警代码（如 `Err-14` 与 `F07801`）张冠李戴，而在高压电力或化工现场，报错操作步骤直接危及人身与设备安全；
+2. **固件与规程高频变更无法反复微调**：每次更换传感器批次或更新安全通告都在边缘板上重跑 QLoRA 微调既费电又无法确保旧知识被覆盖。
 
-边缘 RAG 的约束是：不能随时打电话回公司（弱网/离线），手册必须塞进工具箱（本地向量库），助手脑容量有限（量化小模型）。好处是快、数据不出设备。
+**边缘检索增强生成（Edge RAG）**[1, 7] 把“领域知识存储”从模型权重剥离到本地嵌入式闪存/内存索引中：查询到达时，先用几十兆字节的轻量嵌入模型（Embedding）与本地词法索引在毫秒级召回最匹配的规程片段，再拼入 Prompt 交由端侧量化模型严格基于原文片段抽取作答。**边缘 RAG 的真正工程难点在于：如何在 $4\text{–}8\text{ GB}$ 总内存预算内同时塞下“句向量模型 + 本地向量/倒排库 + 量化生成模型”，并把端到端首字响应（TTFT）与生成总耗时压在可交互的数秒以内。**
 
-## 摘要
+---
 
-本文对比云端与边缘 RAG，介绍 SQLite-vec / Qdrant 嵌入式向量库、轻量句向量模型、物联网（Internet of Things, IoT）手册分块、稠密+稀疏混合检索与端到端延迟优化。文中延迟与体积为单板机量级示意，需按机型实测[3][6][7]。
+## 2. 端到端数据流、存储与内存账本手算
 
-## 1. RAG 架构基础
-
-### 1.1 标准流程
+一条完整的工业边缘 RAG 管线由**离线/增量建库流**与**在线混合检索生成流**组成：
 
 ```
-查询 → Embedding → 查询向量
-文档 → 分块 → Embedding → 向量库 → Top-K
-                              ↓
-                    查询 + 上下文 → LLM → 回答
+[离线/增量同步] PDF/Markdown 规程 ─► 标题层级+完整表格分块 (Chunk 300-500字)
+                                    ├─► INT8 句向量编码 (384/512维) ─► 本地嵌入式向量表 (SQLite-vec / HNSW)
+                                    └─► 型号/故障码分词器          ─► 本地 BM25 倒排表 (SQLite FTS5)
+
+[在线本地问答] 现场问题/遥测告警码 q ─┬─► 稠密向量检索 Top-K_d ─┐
+                                    └─► FTS5 BM25 检索 Top-K_s ┴─► RRF 倒数秩融合 (取 Top-3) ─► 拼接 Prompt ─► INT4 SLM 流式输出
 ```
 
-稠密检索（Dense Passage Retrieval 等）是现代开放域问答的基础组件之一[2]。
+### 边缘全套磁盘与内存预算手算（以 5 万段工业规程 + 4 GB 树莓派 5 / 8 GB Jetson 为例）
 
-### 1.2 边缘 vs 云端
+设一个中型工厂汇总了约 $2000$ 份技术手册，按标题与段落切分为 **$N_{\text{chunk}} = 50{,}000$ 个文本块**（每块平均约 $400$ 汉字，UTF-8 原文约 $1.2\text{ KB}$），句向量维度取 $d_e = 384$（如 `bge-small-zh-v1.5`[5]）：
 
-| 维度 | 云端 RAG（常见） | 边缘 RAG（常见） |
-|------|------------------|------------------|
-| 模型规模 | 很大 | 约 1–7B 量化 |
-| 向量库规模 | 百万–十亿级 | 千–十万级 |
-| Embedding 维 | 较高 | 约 256–384 |
-| 检索延迟 | 毫秒–数十毫秒 | 本地毫秒级 |
-| 生成延迟 | 相对快（强 GPU） | 常为秒级（CPU） |
-| 网络 | 必需 | 可离线 |
-| 隐私 | 需传查询/文档 | 可完全本地 |
-| 知识更新 | 近实时 | 定期同步 |
+1. **原文与索引存储体积**：
+   - 原文文本库（含设备型号、手册版本号元数据）：$50{,}000 \times 1.2\text{ KB} \approx \mathbf{60\text{ MB}}$；
+   - **FP32 原始向量体积**：$50{,}000 \times 384 \times 4\text{ B} = \mathbf{76.8\text{ MB}}$；
+   - **标量 INT8 量化（SQ8）或二值量化（Binary Quantization）后体积**：SQ8 仅 **$19.2\text{ MB}$**，二值位向量（$384\text{ bit} = 48\text{ B}$/条）仅 **$2.4\text{ MB}$**！
+   - **关键结论**：**5 万条规模的工业边缘知识库，根本不需要部署吃掉数百 MB 内存的分布式 Milvus/Elasticsearch 集群，甚至在 $<10$ 万条时暴力精确/SIMD 线性扫描（Brute-force SIMD）耗时就已在 $3\text{–}8\text{ ms}$ 以内！**
+2. **整机运行时常驻 RAM 账本**：
+   - INT8 ONNX 句向量模型（如 `bge-small-zh-v1.5`，参数 $24\text{M}$）：权重 + ONNX Runtime 工作区 $\approx \mathbf{45\text{ MB}}$；
+   - 单文件 `SQLite`（`sqlite-vec` 向量表 + `FTS5` 全文倒排索引，按页缓存映射）：常驻页缓存 $\approx \mathbf{30\text{–}80\text{ MB}}$；
+   - 生成模型（以 `Qwen2.5-3B-Instruct` GGUF `q4_k_m` 为例，上下文限制 $N_{\text{ctx}} = 2048$）：权重 $\approx 1.93\text{ GB}$ + KV Cache 与运行缓冲区 $\approx 0.45\text{ GB} = \mathbf{2.38\text{ GB}}$；
+   - **三项总内存**：$0.045 + 0.08 + 2.38 \approx \mathbf{2.51\text{ GB}}$——在 **4 GB 内存的树莓派 5 或工业 ARM 网关**上即可完全离线闭环运行！
 
-### 1.3 适用场景
+---
 
-工业离线手册、医疗设备诊断（隐私）、车载弱网助手、偏远农业指导等——共同特点是**知识相对静态、延迟与隐私优先于百科广度**。
+## 3. 关键模块机制、融合公式与轻量实现
 
-## 2. 边缘向量数据库
+### 3.1 为什么工业物联网必须用“稠密向量 + BM25 稀疏词法”混合检索（RRF）？
 
-### 2.1 SQLite-vec
+纯稠密句向量（Dense Embedding）[2, 4] 擅长语义泛化（例如把“轴承发烫异响”匹配到“润滑脂干涸与外圈剥落排查”），但在工业现场有两个天然盲区：**对精确字母数字编码（如传感器料号 `PT100-A-3W`、寄存器地址 `0x4012`、故障码 `E-204`）极不敏感**，容易把 `E-204` 召回成语义相近的 `E-205` 导致排障完全跑偏。
 
-零依赖扩展、单文件，适合嵌入式知识库[3]：
+工程上应在同一个本地 SQLite 文件内同时维护 `vec0` 稠密向量表[3]与 `FTS5` BM25 词法表。由于余弦距离与无上界的 BM25 分数尺度完全不同（直接做 $\alpha s_{\text{dense}} + (1-\alpha) s_{\text{bm25}}$ 极易因某条罕见词高 IDF 冲爆归一化），生产中更稳健的无参融合算法是**倒数秩融合（Reciprocal Rank Fusion, RRF）**[8]：
+
+$$\mathrm{RRF}(d) = \sum_{m \in \{\text{dense},\, \text{bm25}\}} \frac{w_m}{k_0 + \mathrm{rank}_m(d)}$$
+
+其中 $\mathrm{rank}_m(d) \in \{1, 2, \dots\}$ 为文档块 $d$ 在第 $m$ 路检索结果中的名次（未进入该路前 $K_0$ 名则该项计 $0$），平滑常数标准取 $k_0 = 60$，权重 $w_{\text{dense}}, w_{\text{bm25}}$ 通常取 $1.0$（故障码精确查询可动态把 $w_{\text{bm25}}$ 提至 $1.5$）。
+
+**最小手算验证**：设用户查 `变频器报 F07801 过流跳闸`：
+- 片段 A（正好讲 `F07801 电机过流闭锁`）：BM25 排第 **1** 名，稠密检索排第 **3** 名 $\implies \mathrm{RRF}(A) = \frac{1}{60+1} + \frac{1}{60+3} \approx 0.01639 + 0.01587 = \mathbf{0.03227}$；
+- 片段 B（泛泛讲通用过流保护，无该故障码）：稠密检索排第 **1** 名，BM25 排第 **25** 名 $\implies \mathrm{RRF}(B) = \frac{1}{60+1} + \frac{1}{60+25} \approx 0.01639 + 0.01176 = \mathbf{0.02816}$。
+RRF 无需任何分值最大最小校准，稳稳把同时命中精确故障码和过流语义的片段 A 推上榜首。
+
+### 3.2 单文件零外部服务实现（SQLite-vec + FTS5 混合检索核心代码）
 
 ```python
 import sqlite3
-import sqlite_vec
 import struct
+import sqlite_vec
 
-db = sqlite3.connect("knowledge.db")
-db.enable_load_extension(True)
-sqlite_vec.load(db)
+def init_edge_kb(db_path: str, dim: int = 384) -> sqlite3.Connection:
+    db = sqlite3.connect(db_path)
+    db.enable_load_extension(True)
+    sqlite_vec.load(db)
+    db.executescript(f"""
+        CREATE TABLE IF NOT EXISTS chunks (
+            id INTEGER PRIMARY KEY,
+            device_model TEXT NOT NULL,
+            doc_version TEXT NOT NULL,
+            content TEXT NOT NULL
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS chunks_vec USING vec0(
+            chunk_id INTEGER PRIMARY KEY,
+            embedding float[{dim}] distance_metric=cosine
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+            content, content='chunks', content_rowid='id', tokenize='unicode61'
+        );
+    """)
+    return db
 
-db.execute("""
-    CREATE VIRTUAL TABLE documents USING vec0(
-        embedding float[384],
-        +content TEXT,
-        +source TEXT
-    )
-""")
-
-def serialize_f32(vector):
-    return struct.pack(f"{len(vector)}f", *vector)
-
-def search(db, query_embedding, top_k=5):
-    return db.execute(
+def hybrid_rrf_search(
+    db: sqlite3.Connection,
+    query_vec: list[float],
+    fts_tokens: str,
+    device_model: str,
+    top_k: int = 3,
+    k0: int = 60,
+) -> list[tuple[int, str, str, float]]:
+    vec_blob = struct.pack(f"{len(query_vec)}f", *query_vec)
+    dense_rows = db.execute(
         """
-        SELECT content, source, distance FROM documents
-        WHERE embedding MATCH ? ORDER BY distance LIMIT ?
+        SELECT v.chunk_id FROM chunks_vec v
+        JOIN chunks c ON c.id = v.chunk_id
+        WHERE v.embedding MATCH ? AND k = 20 AND c.device_model = ?
+        ORDER BY v.distance
         """,
-        [serialize_f32(query_embedding), top_k],
+        (vec_blob, device_model),
     ).fetchall()
-```
+    bm25_rows = db.execute(
+        """
+        SELECT f.rowid FROM chunks_fts f
+        JOIN chunks c ON c.id = f.rowid
+        WHERE chunks_fts MATCH ? AND c.device_model = ?
+        ORDER BY bm25(chunks_fts) LIMIT 20
+        """,
+        (fts_tokens, device_model),
+    ).fetchall()
 
-公开材料称在树莓派级硬件、万级 384 维向量上检索可达数毫秒量级；插入吞吐与库体积随维度/索引而变，部署前应基准测试[3]。
+    scores: dict[int, float] = {}
+    for rank, (cid,) in enumerate(dense_rows, start=1):
+        scores[cid] = scores.get(cid, 0.0) + 1.0 / (k0 + rank)
+    for rank, (cid,) in enumerate(bm25_rows, start=1):
+        scores[cid] = scores.get(cid, 0.0) + 1.2 / (k0 + rank)
 
-### 2.2 Qdrant 嵌入式
-
-```python
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct
-
-client = QdrantClient(path="./qdrant_data")
-client.create_collection(
-    collection_name="iot_manuals",
-    vectors_config=VectorParams(size=384, distance=Distance.COSINE),
-)
-```
-
-过滤（按设备型号）比纯 FAISS 更省事，但运行时与磁盘占用高于 SQLite-vec[6]。
-
-### 2.3 向量库对比（示意）
-
-| 特性 | SQLite-vec | Qdrant 嵌入式 | FAISS | ChromaDB |
-|------|-----------|---------------|-------|----------|
-| 依赖 | 极轻 | Rust 运行时 | numpy 等 | Python 生态 |
-| 内存倾向 | 低 | 中 | 中 | 偏高 |
-| 过滤 | SQL | 丰富 | 弱 | 基础 |
-| 持久化 | 自动 | 自动 | 常需自管 | 自动 |
-| 设备倾向 | MCU 网关 / RPi | RPi / Jetson | Jetson+ | 开发机 / 强边缘 |
-
-## 3. 边缘 Embedding
-
-### 3.1 轻量模型选型（公开榜单量级）
-
-| 模型 | 维 | 参数量级 | 任务倾向 |
-|------|----|---------|---------|
-| all-MiniLM-L6-v2 | 384 | 约 22M | 通用英文[4] |
-| all-MiniLM-L12-v2 | 384 | 约 33M | 精度优先 |
-| BGE-small 系列 | 384/512 | 约 24–33M | 中英检索[5][9] |
-| E5-small / GTE-small | 384 | 约 33M | 多语/平衡 |
-
-MTEB 等分数随版本变化；边缘应同时看延迟与领域适配，而非只追榜[5][9]。
-
-### 3.2 ONNX 推理骨架
-
-```python
-import onnxruntime as ort
-import numpy as np
-from tokenizers import Tokenizer
-
-class EdgeEmbedder:
-    def __init__(self, model_path, tokenizer_path, threads=4):
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = threads
-        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        self.session = ort.InferenceSession(
-            model_path, providers=["CPUExecutionProvider"], sess_options=opts
+    ranked_ids = sorted(scores, key=scores.__getitem__, reverse=True)[:top_k]
+    if not ranked_ids:
+        return []
+    placeholders = ",".join("?" for _ in ranked_ids)
+    meta = {
+        row[0]: (row[1], row[2])
+        for row in db.execute(
+            f"SELECT id, doc_version, content FROM chunks WHERE id IN ({placeholders})",
+            ranked_ids,
         )
-        self.tokenizer = Tokenizer.from_file(tokenizer_path)
-        self.tokenizer.enable_truncation(max_length=128)
-        self.tokenizer.enable_padding(length=128)
-
-    def encode(self, texts):
-        if isinstance(texts, str):
-            texts = [texts]
-        enc = self.tokenizer.encode_batch(texts)
-        input_ids = np.array([e.ids for e in enc], dtype=np.int64)
-        mask = np.array([e.attention_mask for e in enc], dtype=np.int64)
-        emb = self.session.run(
-            None, {"input_ids": input_ids, "attention_mask": mask}
-        )[0]
-        m = mask[:, :, None].astype(np.float32)
-        pooled = (emb * m).sum(1) / m.sum(1)
-        return pooled / np.linalg.norm(pooled, axis=1, keepdims=True)
+    }
+    return [(cid, meta[cid][0], meta[cid][1], scores[cid]) for cid in ranked_ids]
 ```
 
-Sentence-BERT 类双塔是句向量主流范式之一[4]。
+### 3.3 端到端延迟分解与上下文裁剪铁律
 
-## 4. 文档分块
+在 4 核 Cortex-A76 CPU（如树莓派 5，无独立 GPU）上运行上述管线时，各环节真实耗时比例高度悬殊：
 
-| 方法 | 优点 | 缺点 | 适用 |
-|------|------|------|------|
-| 固定长度 | 简单 | 易切断语义 | 结构化文本 |
-| 句子分割 | 语义较完整 | 长度不均 | 叙述性手册 |
-| 递归分割 | 灵活 | 实现复杂 | 通用 |
-| 语义分割 | 边界更好 | 需模型 | 高精度 |
+| 流水线阶段 | 典型工作负载 | ARM Cortex-A76（4 核）实测量级 | Jetson Orin Nano（GPU）实测量级 | 优化抓手 |
+| --- | --- | ---: | ---: | --- |
+| **1. 查询向量化** | `bge-small`（INT8 ONNX，长度 $\le 64$） | $8\text{–}18\text{ ms}$ | $2\text{–}4\text{ ms}$ | 缓存高频告警码向量 |
+| **2. RRF 混合检索** | 5 万条 384 维 `vec0` + `FTS5` 过滤 | $4\text{–}12\text{ ms}$ | $3\text{–}8\text{ ms}$ | 先按设备型号过滤元数据 |
+| **3. LLM Prefill** | 系统提示 + Top-3 片段（共 $\sim 900$ tokens） | **$1.8\text{–}3.5\text{ s}$** | **$90\text{–}180\text{ ms}$** | **严控 Top-K=2~3，绝不塞 Top-10！** |
+| **4. LLM Decoding** | 流式输出 $120$ tokens 排障步骤（3B INT4） | **$8\text{–}15\text{ s}$**（$8\text{–}15\text{ tok/s}$） | **$2.8\text{–}4.5\text{ s}$**（$26\text{–}42\text{ tok/s}$） | 流式 SSE 输出 + [投机解码](speculative-decoding-edge.md) |
 
-IoT 手册建议：按章节标题切；表格整块保留；块长约数百字符并带小重叠——过长检索糊，过短缺上下文。
+**一眼可见**：检索本身不到 $30\text{ ms}$，**$98\%$ 的端到端耗时全消耗在端侧小模型的 Prefill 与 Decoding 上**！如果贪多把 Top-10 片段（$3500+$ tokens）全塞进 Prompt，不仅在纯 CPU 网关上会让首字等待恶化到 $>10\text{ s}$，还会因“迷失在中间（Lost in the Middle）”效应把 3B 小模型的注意力冲散，准确率反而暴跌。若需提高召回精度，应采取 **RRF 粗排 Top-15 $\to$ 轻量交叉编码器（如 `bge-reranker-base` INT8 裁剪版）重排 $\to$ 仅喂 Top-2~3 片段给 LLM**；在算力极端紧张时甚至提供**“零生成毫秒级卡片直出模式”**（直接高亮返回 Top-3 原文规程表格，跳过 LLM 生成）。
 
-## 5. 混合检索
+---
 
-稠密向量抓语义，BM25 抓型号/错误码等关键词；线性融合常优于单路[2][7]。
+## 4. 工业规程分块与落地失效边界
 
-```python
-final_scores = alpha * dense_norm + (1 - alpha) * sparse_norm
-```
-
-\(\alpha\) 需按语料调；错误码密集的手册可略降 \(\alpha\)。
-
-## 6. 端到端系统
-
-```python
-class EdgeRAG:
-    def __init__(self, embedder, vector_db, llm_path):
-        from llama_cpp import Llama
-        self.embedder, self.db = embedder, vector_db
-        self.llm = Llama(model_path=llm_path, n_ctx=2048, n_threads=4, n_gpu_layers=0)
-
-    def query(self, question, top_k=3):
-        qv = self.embedder.encode(question)
-        results = search(self.db, qv[0], top_k=top_k)
-        context = "\n---\n".join(r[0] for r in results)
-        prompt = f"基于参考资料回答；若无相关信息请说明。\n资料：\n{context}\n问题：{question}\n回答："
-        out = self.llm(prompt, max_tokens=256, temperature=0.1)
-        return {"answer": out["choices"][0]["text"], "sources": [r[1] for r in results]}
-```
-
-### 延迟优化
-
-| 手段 | 效果倾向 | 难度 |
-|------|---------|------|
-| Embedding 缓存 | 省重复编码 | 低 |
-| 向量量化 (PQ) | 加速检索，精度略损 | 中 |
-| 热门查询预计算 | 近零检索 | 低 |
-| 流式生成 | 降低首 token 等待 | 中 |
-| 模型预热 | 减冷启动 | 低 |
-| 无生成降级 | 只返回片段，毫秒级 | 低 |
-
-小上下文窗口下 Top-K=3 往往比 K=5 更稳，避免塞爆上下文[7]。
-
-### 云边协作
-
-有网：边缘检索 + 云端大模型；离线：本地小模型；混合：先本地快答，再云端精修。
-
-## 7. 实践建议
-
-1. PC 上用 LangChain 等跑通 RAG 闭环。
-2. 换成 MiniLM + SQLite-vec + 量化小模型。
-3. 在目标单板机测 embedding / 检索 / 生成三段延迟。
-4. 调分块与混合检索 \(\alpha\)。
-5. 加缓存与离线降级。
-
-## 8. 局限、挑战与可改进方向
-
-### 1. 生成才是瓶颈
-
-**局限**：检索毫秒级，1–3B 模型 CPU 生成常要数秒，体验像"卡死"[7][10]。
-**改进**：流式输出、更小专用模型、检索直出、热问题缓存。
-
-### 2. 幻觉与过时手册
-
-**局限**：小模型更易无视检索结果胡编；现场固件与手册版本不一致[1][7]。
-**改进**：强制引用片段；版本化索引；答不出就说不知道。
-
-### 3. 中文工业术语
-
-**局限**：通用英文句向量对设备型号、故障码召回弱[5][9]。
-**改进**：领域微调 / 中文小模型；混合 BM25；同义词表。
-
-### 4. 更新与一致性
-
-**局限**：边缘索引定期同步，窗口期内答旧知识。
-**改进**：差分更新包；查询时带知识版本号；关键安全规程走强校验通道。
+1. **Markdown/PDF 参数表格被硬切碎导致致命误读**：工业手册中大量信息藏在多行引脚定义表、寄存器位域表和报警阈值表里。按固定 $500$ 字符机械截断会把“第 18 行单元格数值”与“第 1 行表头列名/单位”切成两块，检索出来的孤立数字毫无意义甚至引发反向误导——**分块器必须识别表格边界，超长表格拆分时强制在每个子块头部自动重复拼接表头行与所属章节路径（如 `[设备: S120 | 章节: 4.2 故障码表]`）**。
+2. **多版本固件/硬件混检事故**：同一车间往往并存 V1.2 与 V2.4 两代硬件板卡，引脚电压或寄存器地址已经变更。若检索时不强制携带终端上报的 `device_model` 与 `firmware_version` 做硬过滤（SQL `WHERE` 先行剪枝），向量相似度极易把旧版手册召回给新版设备。
+3. **小模型强行脑补未命中问题（拒答失效）**：当现场出现知识库尚未收录的新型故障时，1B–3B 小模型非常容易无视“若资料未提及请回答不知”的提示词而编造排障操作。工程上必须设置**检索相似度/RRF 分数硬门槛 $\tau_{\text{reject}}$**：当 Top-1 片段余弦相似度低于校准阈值且 BM25 无精确型号/故障码命中时，在代码层直接拦截并提示“本地规程库未收录该故障，请联网升级或转人工”，根本不调用生成模型。
 
 ## 参考文献
 
-[1] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks," NeurIPS, 2020.
-[2] V. Karpukhin et al., "Dense Passage Retrieval for Open-Domain Question Answering," EMNLP, 2020.
-[3] SQLite-vec, "A vector search SQLite extension," GitHub, 2024.
-[4] N. Reimers and I. Gurevych, "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks," EMNLP, 2019.
-[5] S. Xiao et al., "C-Pack: Packaged Resources To Advance General Chinese Embedding," arXiv, 2023.
-[6] Qdrant, "Qdrant: Vector Search Engine," Documentation, 2024.
-[7] Y. Gao et al., "Retrieval-Augmented Generation for Large Language Models: A Survey," arXiv, 2024.
-[8] X. Ma et al., "Fine-Tuning LLaMA for Multi-Stage Text Retrieval," SIGIR, 2024.
-[9] J. Chen et al., "BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity," arXiv, 2024.
-[10] Edge Impulse 等, "Deploying RAG on Edge Devices" 技术博文与实践报告, 2024.
+[1] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 33, pp. 9459–9474, 2020.
+
+[2] V. Karpukhin et al., "Dense Passage Retrieval for Open-Domain Question Answering," in *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, pp. 6769–6781, 2020.
+
+[3] A. Garcia, "sqlite-vec: A vector search SQLite extension that runs anywhere," GitHub Repository, 2024. <https://github.com/asg017/sqlite-vec>
+
+[4] N. Reimers and I. Gurevych, "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks," in *Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP-IJCNLP)*, pp. 3982–3992, 2019.
+
+[5] S. Xiao, Z. Liu, P. Zhang, and N. Muennighoff, "C-Pack: Packaged Resources To Advance General Chinese Embedding," in *Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)*, pp. 641–649, 2024. arXiv:2309.07597.
+
+[6] S. E. Robertson and H. Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond," *Foundations and Trends in Information Retrieval*, vol. 3, no. 4, pp. 333–389, 2009.
+
+[7] Y. Gao et al., "Retrieval-Augmented Generation for Large Language Models: A Survey," *arXiv preprint arXiv:2312.10997*, 2024.
+
+[8] G. V. Cormack, C. L. A. Clarke, and S. Buettcher, "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods," in *Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)*, pp. 758–759, 2009.
+
+[9] J. Chen et al., "BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation," *arXiv preprint arXiv:2402.03216*, 2024.

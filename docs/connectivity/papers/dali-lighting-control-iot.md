@@ -16,107 +16,124 @@ tags:
 - DiiA
 - 智能建筑
 - 人因照明
-source_status: VERIFIED
-review_status: HUMAN_APPROVED
-last_reviewed: '2026-07-10'
 ---
+
 # DALI数字照明控制在IoT智能照明中的应用
 
-> **难度**：🟢 初级 | **领域**：照明控制、楼宇 IoT | **阅读时间**：约 18 分钟
+## 1. 商业照明的痛点：为什么 0–10V 模拟调光管不住现代楼宇？
 
-## 日常类比
+在大型写字楼、机场航站楼与医院中，照明系统往往包含数千盏 LED 灯具。传统 0–10V 模拟调光与可控硅切相调光在工程运维中暴露出三个硬伤：
 
-老式旋钮调光像「整条走廊共用一个音量旋钮」——同线上的灯只能同升同降。DALI（Digital Addressable Lighting Interface，数字可寻址照明接口）像给每盏灯发门牌号：控制器可单独「@」某一盏，也可按组/场景一键切换。双向总线让灯能「回话」（故障、亮度、寿命），再经网关接到 BMS（Building Management System，楼宇管理系统）或云平台，就从本地调光升级为可运维的照明 IoT。
+1. **只有单向控制，没有故障回传**：控制器把电压调到 5 V，却不知道灯具是否烧毁、驱动电源是否过温、实际功耗是多少。物业只能靠人工巡检换灯。
+2. **线损导致亮暗不均，且分组写死在电线里**：一条回路串联 50 盏灯，远端线缆压降会使 0–10V 模拟电压衰减，尾端灯具明显更暗；一旦租户隔断墙改造，必须重新拉强电线才能调整照明分区。
+3. **人眼对光强的感知是对数而非线性的**：0–10V 线性调光在低亮度区间（1%–10% 光通量）跳变剧烈，人眼会看到明显的“阶梯式闪烁”。
 
-## 摘要
+**DALI（Digital Addressable Lighting Interface，数字可寻址照明接口，国际标准 IEC 62386）** 通过两根无极性低电压总线（典型 $16\text{ V}$ 直流），把每盏灯的 LED 驱动器变成带独立短地址、支持双向状态上报的数字化节点，并原生内置人眼对数调光曲线。
 
-梳理 IEC 62386 / DALI-2 总线参数、命令与场景、相对 1-10V 与 DMX512 的定位，以及网关上云与节能策略。总线设备数、线长与节能百分比随线径、拓扑与传感器策略变化，须按项目实测，不宜直接外推[1][2][5]。
+---
 
-## 1 从模拟到数字
+## 2. 电气层与帧结构：曼彻斯特编码与总线仲裁
 
-1-10V 模拟调光无地址、多为单向、分区靠布线。DALI 由 DiiA（Digital Illumination Interface Alliance）推动互操作认证，物理与应用由 IEC 62386 分册定义[1][2]。
+### 2.1 无极性 16V 差分总线与压降约束
 
-| 参数 | 典型取值（规范/常见工程） |
-|------|---------------------------|
-| 每总线设备数 | 最多约 64（短地址 0–63） |
-| 速率 | 约 1200 bps |
-| 方式 | 半双工、主从 |
-| 空闲总线电压 | 约 16 V 量级 |
-| 总线长度 | 常按线径约束，工程上常见数百米量级上限 |
+DALI 总线由专用总线电源供电，支持总线型、星型或树型拓扑（严禁闭合环路）：
 
-两线无极性，与强电分设；拓扑可星/树/链混合[1]。
+- **物理层电平**：空闲高电平典型 $16\text{ V}$（允许范围 $9.5\text{ V}\text{–}22.5\text{ V}$），有效低电平 $\le 6.5\text{ V}$（典型 $0\text{ V}$）。因发射端通过拉低总线形成电平跳变、接收端经整流桥取电与采样，两条线**无正负极性要求**，现场接线不易接反。
+- **波特率与编码**：固定 $1200\text{ bps}$（每位时间 $T_b = 833.33\ \mu\text{s}$），采用**曼彻斯特编码（Manchester Encoding）**——半位周期 $T_e = 416.67\ \mu\text{s}$ 处必有跳变：低→高表示逻辑 `1`，高→低表示逻辑 `0`。这种编码自带时钟同步且无直流偏置。
+- **最大压降与线长**：IEC 62386-101 规定总线最大电流 $\le 250\text{ mA}$，从总线电源到最远端设备的最大允许电压降 $\Delta V_{\max} \le 2\text{ V}$。使用 $1.5\text{ mm}^2$ 铜线时，典型最大走线长度约 $300\text{ m}$。
 
-## 2 命令、组与场景
+### 2.2 帧格式：前向帧与后向帧
 
-亮度常用 0–254 等级（0 熄灭）；对数曲线更贴近人眼感知。灯具可属多个组（常见最多 16 组）；场景（常见 16 个）为各灯预存亮度组合，一键调用[1]。
+DALI-1（IEC 62386-102）使用 16 bit 前向帧控制灯具驱动器（Control Gear，简称 ECG）；DALI-2（IEC 62386-103）新增 24 bit 前向帧支持人体/照度传感器与按键面板等输入设备（Control Device，简称 ECD），形成单总线多主（Multi-master）架构：
 
-| 能力 | 作用 |
-|------|------|
-| 直接调光 | 逐灯设等级 |
-| 组命令 | 窗边/走道等同组同动 |
-| 场景 | 工作/演示/清洁等预设 |
-| 查询 | 实际亮度、故障、工作小时等 |
+```text
+1. Control Gear 前向帧（16 bit，控制器 -> 灯具驱动器，耗时约 15.8 ms）
++-------+-----------------------+-----------------------+-------+
+| Start |   Address Byte (8b)   |    Data Byte (8b)     | Stop  |
+|  1b   | [Y|AAAAAA|S]          |  Arc Power / Command  | 2xTe  |
++-------+-----------------------+-----------------------+-------+
+  Y=0: 短地址 (0..63), Y=1: 组地址 (0..15) 或广播 (111111)
+  S=0: 直接调光指令 (Direct Arc Power), S=1: 配置/查询指令
 
+2. Control Device 前向帧（24 bit，DALI-2 输入设备事件与控制，耗时约 22.5 ms）
++-------+---------------+---------------+---------------+-------+
+| Start |  Addr (8b)    | Instance (8b) |  Opcode (8b)  | Stop  |
++-------+---------------+---------------+---------------+-------+
+
+3. 后向帧（8 bit，从机查询回复，耗时约 9.2 ms）
++-------+-----------------------+-------+
+| Start |    Data Byte (8b)     | Stop  |
++-------+-----------------------+-------+
+  注：停止位为至少 2 个高电平半周期 (无跳变，>= 2.4 ms 静默界定帧尾)
 ```
-控制器 → 灯具：设亮度 / 调场景
-灯具 → 控制器：状态、故障、寿命相关计数
-```
 
-## 3 DALI-2 与色彩
+单条 DALI-2 总线最多容纳 **64 个独立短地址的灯具驱动器（ECG）+ 64 个独立短地址的输入/控制设备（ECD）**，以及 16 个逻辑分组与 16 个预设场景。多主冲突通过 CSMA/CD 监听总线电平（发送高电平时若检测到被其他节点拉低即退避重发）解决。
 
-DALI-1 侧重输出设备；DALI-2 将按钮、占空/光照等输入设备纳入标准，并加强认证互操作[2]。DT8（Device Type 8）支持 Tc 色温、RGBWAF、xy 色度，为人因照明（按昼夜节律调色温）提供基础[1][2]。
+---
 
-## 4 与 IoT / BMS 集成
+## 3. 核心数学模型：对数调光曲线与压降算例
 
-DALI 网关把总线命令映射为 BACnet/IP、Modbus TCP、REST 等，供 BMS、云与 App 使用。多总线由应用控制器（Application Controller）汇聚后上以太网[2][5]。
+### 3.1 IEC 62386 对数调光公式
 
-| 对比 | 1-10V | DALI | DMX512 |
-|------|-------|------|--------|
-| 寻址 | 按区域 | 逐灯（总线内有限地址） | 通道级（舞台常用） |
-| 方向 | 多为单向 | 双向 | 多为单向 |
-| 典型域 | 简单商业 | 建筑/商业照明 | 演出动态光 |
+根据史蒂文斯幂定律（Stevens' Power Law）与韦伯-费希纳定律，人眼对亮度的主观感受与物理光通量近似呈对数关系。IEC 62386-102 规定，当 8 bit 调光值 $x \in \{1, 2, \dots, 254\}$ 时（$x=0$ 为彻底关灯，$x=255$ 为保持当前亮度不变），灯具输出相对光通量百分比 $P(x)$ 为：
 
-D4i 等扩展面向灯具内数据与 IoT 接口，选型时核对认证范围[5]。
+$$
+P(x) = 10^{\frac{x - 1}{253 / 3} - 1}\ \% \quad (1 \le x \le 254)
+$$
 
-## 5 节能与运维（机制，非固定百分比）
+其中：
+- $x = 1$ 时，$P(1) = 10^{-1}\% = 0.1\%$（最低可调光水平，满足影院/病房夜间微光需求）；
+- $x = 254$ 时，$P(254) = 10^{3 - 1}\% = 100\%$（满功率输出）；
+- 每增加 1 级，光通量按固定比例 $10^{3/253} \approx 1.0277$（约 $+2.77\%$）平滑递增，人眼感知为均匀线性变亮。
 
-占空感应、日光采集（Daylight Harvesting）、时间表是常见手段；文献与厂商案例常报可观节电，但幅度强烈依赖建筑、气候与基线灯具，本文不固化「50%–70%」一类无出处总括[4][6]。运维侧：自动编址、平面图映射、远程改场景与故障告警，缩短现场调试与巡检[2]。
+### 3.2 手算算例：调光档位、总线吞吐与 300 m 线缆压降校验
 
-应急照明常独立总线以满足法规；分区按楼层/功能切总线，避免单总线过载[1]。
+**算例 A（调光级数验证）**：将办公室灯具调至 $x = 170$（约三分之二指令值），实际输出光通量占比是多少？
 
-## 6 局限、挑战与可改进方向
+$$
+P(170) = 10^{\frac{170 - 1}{84.333} - 1}\% = 10^{2.004 - 1}\% = 10^{1.004}\% \approx 10.09\%
+$$
 
-### 1. 单总线规模与速率
+如果用 0–10V 线性调光，三分之二电压（$6.67\text{ V}$）对应 $66.7\%$ 光通量，低亮度区调节粗糙；而在 DALI 对数曲线下，前三分之二的指令刻度（1–170）被精细分配给了 $0.1\%\text{–}10\%$ 的低照度区间，调光过渡毫无肉眼可见的阶跃。
 
-**局限**：约 64 设备与约 1200 bps 限制大开间与高频遥测。
-**改进**：多总线 + 应用控制器；高频数据走 IP 侧聚合，总线侧重控制与状态。
+**算例 B（单总线最远线长压降校核）**：某走廊部署 64 盏 DALI 灯具（每台驱动器总线吸流 $2\text{ mA}$）+ 10 个 DALI-2 传感器（每个吸流 $5\text{ mA}$），总电流 $I = 64 \times 2 + 10 \times 5 = 178\text{ mA} < 250\text{ mA}$。采用截面积 $S = 1.5\text{ mm}^2$ 的铜线（室温电阻率 $\rho = 0.0175\ \Omega\cdot\text{mm}^2/\text{m}$），假设最坏情况全部负载集中在最远端 $L = 300\text{ m}$ 处（往返双线总长 $2L = 600\text{ m}$）：
 
-### 2. 网关与语义碎片
+$$
+R_{\text{loop}} = \rho \frac{2L}{S} = 0.0175 \times \frac{600}{1.5} = 7.0\ \Omega
+$$
 
-**局限**：各厂商网关对象模型不一，BMS 集成成本高。
-**改进**：优先 DALI-2/D4i 认证产品；在网关统一映射到 BACnet/Matter 等北向模型[2][5][9]。
+$$
+\Delta V = I \cdot R_{\text{loop}} = 0.178\text{ A} \times 7.0\ \Omega = 1.246\text{ V} \le 2.0\text{ V}
+$$
 
-### 3. 调试与地址漂移
+满足 IEC 62386-101 压降门限。若工程施工偷工减料改用 $0.75\text{ mm}^2$ 线缆，压降将翻倍至 $2.49\text{ V} > 2.0\text{ V}$，导致末端灯具高电平门限误判、随机丢帧。
 
-**局限**：换灯、扩容后短地址与平面图易不一致。
-**改进**：强制竣工图与 OBIS 式资产台账；支持自动编址 + 抽检闪灯确认流程。
+---
 
-### 4. 节能数字被营销放大
+## 4. DALI-2 与 D4i：从调光总线到 IoT 能源与人因照明节点
 
-**局限**：案例节电率不可直接复制到异地项目。
-**改进**：以照度达标与 kWh 分项计量做前后对比；分开报告 LED 换灯收益与控制策略收益[4][6]。
+DALI-1 只定义了灯具驱动器接口，不同厂商的传感器与主控器互不兼容；**DALI-2**（由 DiiA 联盟认证）通过 IEC 62386-103 与 3xx 系列标准化了按键、人体红外（PIR）与照度传感器，并拓展了两个核心 IoT 能力：
 
-## 参考文献
+1. **人因照明（DT8，IEC 62386-209）**：单个短地址即可同时控制亮度与色温（Tunable White，如 2700 K–6500 K）或 RGBW 坐标，无需像早期那样为冷暖两路 LED 占用两个 DALI 地址。
+2. **D4i（DALI for IoT，IEC 62386-250/251/252/253）**：
+   - **Part 250**：LED 驱动器内置辅助总线电源，直接给挂在灯具上的无线通信节点（Zigbee/Thread/BLE Mesh 网关）供电，省去外置电源适配器；
+   - **Part 251/252/253**：标准化灯具资产信息（GTIN、序列号）、实时有功电能计量（精度典型 $\pm 2\%$）与运行寿命/过温/开路诊断数据，经网关映射到 BACnet/IP 或 MQTT 上云。
 
-[1] IEC 62386, "Digital addressable lighting interface," International Electrotechnical Commission.
-[2] DiiA, "DALI-2 Overview," https://www.dali-alliance.org
-[3] DiiA, "IEC 62386 Parts overview and certification," DALI Alliance technical resources.
-[4] Illuminating Engineering Society, *The Lighting Handbook* (IES), relevant editions on controls and daylighting.
-[5] DiiA, "D4i: DALI for IoT," https://www.dali-alliance.org/d4i/
-[6] ASHRAE / IES energy guides on lighting controls (occupancy, daylight harvesting) — project-specific savings.
-[7] ANSI E1.11, "USITT DMX512-A," entertainment lighting control (contrast with DALI).
-[8] BACnet International, BACnet lighting-related application profiles and gateway practices.
-[9] Connectivity Standards Alliance, Matter lighting clusters (northbound interop context).
-[10] Lighting Industry Association (LIA) / industry DALI technical guides.
-[11] ISO/IEC building automation literature on BMS–lighting integration.
-[12] Human-centric lighting reviews (circadian lighting) — apply DT8 carefully with measured lux/CCT.
+---
+
+## 5. 失效边界与工程代价
+
+| 维度 | DALI-2 限制与工程代价 | 应对策略 |
+| :--- | :--- | :--- |
+| **带宽极低（1200 bps）** | 16 bit 前向帧 + 帧间隔约耗时 $25\text{ ms}$，每秒最多发送约 40 条指令；若逐盏单播控制 64 盏灯做动态灯光秀，一轮扫描需 $1.6\text{ s}$，肉眼可见明显“波浪延迟” | 联动控制必须使用**组播（Group）**或**场景（Scene）**指令，严禁在总线上做高频逐灯轮询；舞台级灯光改用 DMX512（250 kbps） |
+| **地址与拓扑上限** | 单总线严格上限 64 ECG + 64 ECD，且严禁接成环形回路 | 大型建筑采用多条 DALI 总线接入 KNX-DALI 或 BACnet-DALI 区域网关分层管理 |
+| **强弱电安全隔离** | DALI 总线仅提供**基本绝缘（Basic Insulation）**而非安全特低电压（SELV），虽然标称 16 V，但允许与 230 V 交流强电共管敷设（五芯电缆） | 严禁把未经隔离的 MCU GPIO 或普通弱电接口直接接入 DALI 总线，接口必须具备光耦隔离（典型耐压 $\ge 2.5\text{ kV}$） |
+
+---
+
+## 6. 参考资料
+
+- IEC 62386-101:2022, *Digital addressable lighting interface – Part 101: General requirements – System components*.
+- IEC 62386-102:2022, *Digital addressable lighting interface – Part 102: General requirements – Control gear* (含 16-bit 帧格式与对数调光曲线定义).
+- IEC 62386-103:2022, *Digital addressable lighting interface – Part 103: General requirements – Control devices* (DALI-2 多主与输入设备规范).
+- IEC 62386-209:2011 (DT8 颜色控制) 与 IEC 62386-250/251/252/253 (D4i 电源、资产、能耗与诊断规范), Digital Illumination Interface Alliance (DiiA).
