@@ -7,17 +7,14 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - mesh-networking-topology
-  - ble-mesh-networking-architecture
-  - zigbee-mesh-routing-aodv
+- mesh-networking-topology
+- ble-mesh-networking-architecture
+- zigbee-mesh-routing-aodv
 tags:
-  - Mesh
-  - 泛洪
-  - RPL
-  - AODV
-  - BLE Mesh
-  - Thread
-  - 路由
+- BLE
+- Thread与Matter
+- Mesh组网
+- IPv6与6LoWPAN
 ---
 # Mesh 网络泛洪与路由转发策略对比
 

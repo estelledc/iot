@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - cellular-iot-evolution-2g-5g
-  - lte-cat-m1-vs-nbiot
+- cellular-iot-evolution-2g-5g
+- lte-cat-m1-vs-nbiot
 tags:
-  - NB-IoT
-  - LPWAN
-  - 规模部署
-  - 覆盖增强
-  - 智能抄表
-  - 运营商
-  - 带内部署
+- NB-IoT与LTE-M
+- LPWAN
+- 智能电网与能源
 ---
 # NB-IoT 规模部署：从标准到实践
 

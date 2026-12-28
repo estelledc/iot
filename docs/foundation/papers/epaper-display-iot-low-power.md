@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - oled-display-ssd1306-interface
-  - duty-cycling-sensor-node
+- oled-display-ssd1306-interface
+- duty-cycling-sensor-node
 tags:
-  - 电子纸
-  - E-Paper
-  - 电泳显示
-  - 低功耗
-  - SPI
-  - 双稳态
-  - ESL
+- 接口与总线
+- 低功耗
+- 执行器与显示
 ---
 
 # 电子纸E-Paper显示在低功耗IoT中的应用

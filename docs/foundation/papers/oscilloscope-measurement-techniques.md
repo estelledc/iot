@@ -7,17 +7,11 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - emc-fundamentals-iot-device
-  - i2c-vs-spi-selection-guide
-  - pcb-high-speed-signal-routing
+- emc-fundamentals-iot-device
+- i2c-vs-spi-selection-guide
+- pcb-high-speed-signal-routing
 tags:
-  - 示波器
-  - 探头
-  - 触发
-  - 纹波测量
-  - 协议解码
-  - FFT
-  - 硬件调试
+- 调试与测试
 ---
 # 示波器测量技术与IoT调试实践
 

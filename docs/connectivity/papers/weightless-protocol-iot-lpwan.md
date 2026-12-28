@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lpwan-comparison
+- lpwan-comparison
 tags:
-  - Weightless
-  - LPWAN
-  - Weightless-P
-  - TVWS
-  - LoRaWAN
-  - 生态
-  - 开放标准
+- LoRaWAN
+- LPWAN
+- 室内定位
 ---
 # Weightless协议族在IoT LPWAN中的定位
 

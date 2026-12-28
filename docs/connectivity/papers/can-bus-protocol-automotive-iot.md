@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites:
+- can-lin-bus-iot
 tags:
-  - CAN
-  - 车联网
-  - OBD-II
-  - 仲裁
-  - SecOC
-  - CANopen
-  - J1939
+- 接口与总线
+- 工业总线
+- V2X车联网
 ---
 # CAN总线协议在车联网IoT中的应用
 

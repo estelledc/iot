@@ -6,15 +6,14 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- lpwan-comparison
+- iot-connectivity-selection-framework
 tags:
-  - TCO
-  - 连接成本
-  - CapEx-OpEx
-  - LPWAN
-  - NB-IoT
-  - LoRaWAN
-  - 电池更换
+- 电池与BMS
+- LoRaWAN
+- NB-IoT与LTE-M
+- LPWAN
 ---
 # IoT连接技术TCO总拥有成本分析
 

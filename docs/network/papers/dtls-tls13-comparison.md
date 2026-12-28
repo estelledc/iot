@@ -7,17 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - iot-app-protocols
-  - coap-lwm2m-constrained
+- iot-app-protocols
+- coap-lwm2m-constrained
 tags:
-  - DTLS
-  - TLS
-  - IoT安全
-  - PSK
-  - mbedTLS
-  - CoAP
-  - MQTT
-  - 握手
+- MQTT
+- CoAP与LwM2M
+- QUIC与传输层
+- 轻量与后量子密码
 ---
 # DTLS 与 TLS 1.3 在 IoT 协议安全中的对比
 

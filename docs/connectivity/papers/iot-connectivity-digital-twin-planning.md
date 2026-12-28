@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - iot-network-planning-tool
-  - link-budget-calculation-lpwan
+- iot-network-planning-tool
+- link-budget-calculation-lpwan
 tags:
-  - 数字孪生
-  - 射线追踪
-  - 网络规划
-  - 覆盖仿真
-  - What-If
-  - AGV
-  - 射频传播
+- 射频与天线
+- 数字孪生
 ---
 # 数字孪生在IoT连接规划中的应用
 

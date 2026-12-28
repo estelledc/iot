@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - homomorphic-encryption-practical
-  - differential-privacy-iot
+- homomorphic-encryption-practical
+- differential-privacy-iot
 tags:
-  - MPC
-  - 安全多方计算
-  - 秘密共享
-  - SPDZ
-  - 隐私计算
-  - 混淆电路
-  - IoT隐私
+- MCU
+- 网关与互操作
+- 隐私计算
 ---
 # 安全多方计算 MPC 在 IoT 中的应用
 

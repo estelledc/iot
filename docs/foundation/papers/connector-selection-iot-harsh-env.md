@@ -6,14 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- ip-rating-enclosure-design-iot
 tags:
-  - 连接器
-  - IP防护
-  - M12
-  - 恶劣环境
-  - 镀层
-  - 抗振动
+- 可靠性与认证
+- 农牧与环境监测
 ---
 
 # 恶劣环境IoT设备连接器选型指南

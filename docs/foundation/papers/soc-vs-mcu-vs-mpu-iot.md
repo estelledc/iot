@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - embedded-linux-vs-rtos-iot
+- bare-metal-vs-rtos-decision
+- embedded-linux-vs-rtos-iot
 tags:
-  - SoC
-  - MCU
-  - MPU
-  - 选型
-  - 嵌入式Linux
-  - RTOS
-  - IoT
+- MCU
+- RTOS
+- 嵌入式Linux
 ---
 # SoC、MCU与MPU在物联网中的选型对比
 

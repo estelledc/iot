@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - mox-metal-oxide-gas-sensor
-  - electrochemical-gas-sensor-principle
+- mox-metal-oxide-gas-sensor
+- electrochemical-gas-sensor-principle
 tags:
-  - NDIR
-  - CO2
-  - 红外传感
-  - Beer-Lambert
-  - 标定
-  - IAQ
-  - HVAC
+- 传感器
+- 传感器融合与校准
+- 无线物理层
+- 智慧建筑与城市
 ---
 # NDIR 红外 CO2 传感器光路设计与标定
 

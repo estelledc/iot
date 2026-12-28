@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - arm-trustzone-iot-security
-  - mcu-boot-process-secure-boot
+- arm-trustzone-iot-security
+- secure-boot-root-of-trust
 tags:
-  - HSM
-  - 安全元件
-  - FIPS
-  - 密钥管理
-  - ATECC
-  - 设备配给
-  - 安全启动
+- 硬件信任根
 ---
 
 # 硬件安全模块HSM在IoT设备中的集成

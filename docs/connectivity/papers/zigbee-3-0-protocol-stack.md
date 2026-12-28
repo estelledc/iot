@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - zigbee-coordinator-router-enddevice
+- zigbee-coordinator-router-enddevice
 tags:
-  - Zigbee 3.0
-  - ZCL
-  - IEEE 802.15.4
-  - 互操作
-  - Mesh
-  - CSA
-  - 智能家居
+- Zigbee
+- Mesh组网
+- 网关与互操作
+- 智慧建筑与城市
 ---
 # Zigbee 3.0协议栈架构与互操作性
 

@@ -6,14 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- op-amp-selection-iot-sensor
 tags:
-  - 比较器
-  - 阈值检测
-  - 迟滞
-  - 开漏输出
-  - 电池监测
-  - 中断唤醒
+- 模拟前端
+- MCU
+- 低功耗
+- 电池与BMS
 ---
 # 比较器电路在阈值检测与报警中的应用
 

@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - conducted-emi-filter-design
+- conducted-emi-filter-design
 tags:
-  - CE
-  - FCC
-  - RED
-  - EMC
-  - 认证
-  - 模块认证
-  - 合规
+- PCB与EMC
+- 可靠性与认证
+- 供应链与合规
 ---
 # CE/FCC认证对IoT硬件设计的要求
 

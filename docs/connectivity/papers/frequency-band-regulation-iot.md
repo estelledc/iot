@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - lpwan-comparison
-  - dynamic-spectrum-access
+- lpwan-comparison
+- dynamic-spectrum-access
 tags:
-- ISM
-- 频谱法规
-- 占空比
-- Sub-GHz
-- FCC
-- ETSI
-- SRRC
+- 低功耗
+- 可靠性与认证
+- LPWAN
+- 频谱与共存
 ---
 
 # IoT无线频段法规：ISM/免许可/许可频段

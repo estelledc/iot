@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - mesh-networking-topology
-  - mesh-network-scalability-analysis
+- mesh-networking-topology
+- mesh-network-scalability-analysis
 tags:
-  - Wirepas
-  - Mesh
-  - TDMA
-  - 大规模IoT
-  - 去中心化
-  - 跳频
-  - 智慧照明
+- MCU
+- MAC与多址
+- Mesh组网
 ---
 # Wirepas Mesh大规模IoT自组网技术
 

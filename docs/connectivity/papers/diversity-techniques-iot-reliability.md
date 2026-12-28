@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - fading-multipath-iot-channel
-  - forward-error-correction-iot
+- fading-multipath-iot-channel
+- forward-error-correction-iot
 tags:
-  - 分集
-  - MRC
-  - 宏分集
-  - LoRaWAN
-  - NB-IoT
-  - 衰落
-  - 可靠性
+- 可靠性与认证
+- LoRaWAN
+- NB-IoT与LTE-M
+- 射频与天线
 ---
 # 分集技术提高IoT无线链路可靠性
 

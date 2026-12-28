@@ -7,16 +7,12 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - thread-protocol-openthread-overview
-  - matter-commissioning-flow
+- thread-protocol-openthread-overview
+- matter-commissioning-flow
 tags:
-  - Thread
-  - Commissioning
-  - PSKd
-  - J-PAKE
-  - DTLS
-  - Matter
-  - 安全入网
+- Thread与Matter
+- QUIC与传输层
+- 轻量与后量子密码
 ---
 # Thread网络调试入网流程与安全凭证
 

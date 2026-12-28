@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - smart-agriculture-iot
+- smart-agriculture-iot
 tags:
-- 精准畜牧
-- 可穿戴传感器
-- 发情检测
+- 传感器
 - LoRaWAN
-- 行为监测
-- 虚拟围栏
-- 瘤胃丸
-- 边缘分析
+- 医疗健康IoMT
+- 农牧与环境监测
 ---
 # 畜牧养殖精准管理
 

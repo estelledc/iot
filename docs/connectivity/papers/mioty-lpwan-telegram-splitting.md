@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - lorawan-scalability
+- lorawan-scalability
 tags:
-  - MIOTY
-  - LPWAN
-  - Telegram-Splitting
-  - ETSI-TS-103-357
-  - DBPSK
-  - 工业物联网
-  - 抗干扰
+- 可靠性与认证
+- LPWAN
+- 无线物理层
+- 频谱与共存
 ---
 # MIOTY LPWAN电报分割技术分析
 

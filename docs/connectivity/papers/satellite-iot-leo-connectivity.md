@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - satellite-iot
+- satellite-iot
 tags:
-  - LEO
-  - 卫星IoT
-  - 星座
-  - 存储转发
-  - 链路预算
-  - Iridium
-  - 混合连接
+- 卫星物联网
+- 射频与天线
 ---
 # 卫星IoT LEO低轨星座连接方案
 

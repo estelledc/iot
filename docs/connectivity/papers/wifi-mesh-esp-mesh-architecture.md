@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - mesh-networking-topology
+- mesh-networking-topology
 tags:
-  - ESP-MESH
-  - WiFiMesh
-  - 树状拓扑
-  - 自组网
-  - 根节点
-  - 多跳
-  - Espressif
+- ESP32
+- Wi-Fi
+- Mesh组网
 ---
 # WiFi Mesh ESP-MESH自组网架构分析
 

@@ -7,21 +7,19 @@ content_type: paper_reading
 difficulty: intermediate
 reading_time: 17
 prerequisites:
-  - smart-building-hvac
-  - matter-protocol-architecture
-  - 6g-isac-iot
+- smart-building-hvac
+- matter-protocol-architecture
+- 6g-isac-iot
 tags:
-  - Smart Home
-  - 6G
-  - Smart City
-  - Home Automation
-  - IoT应用
+- 智慧建筑与城市
+- 6G与ISAC
 target_paper:
-  title: "Re/Imagining Smart Home Automation Framework in the Era of 6G-Enabled Smart Cities"
+  title: Re/Imagining Smart Home Automation Framework in the Era of 6G-Enabled Smart
+    Cities
   authors:
-    - Byungkwan Jung
-    - Suman Kumar
-    - Adityasinh Manthansinh Chauhan
+  - Byungkwan Jung
+  - Suman Kumar
+  - Adityasinh Manthansinh Chauhan
   year: 2026
   doi: 10.1007/978-3-031-85923-6_11
   url: https://arxiv.org/abs/2605.16599v1

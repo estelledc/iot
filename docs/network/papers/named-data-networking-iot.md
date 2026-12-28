@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 26
 prerequisites:
-  - iot-app-protocols
-  - ipv6-6lowpan-rpl
+- iot-app-protocols
+- ipv6-6lowpan-rpl
 tags:
-- NDN
-- ICN
-- 命名数据网络
-- Content Store
-- NDN-Lite
-- Trust Schema
-- V2X
+- SDN与新型网络
+- V2X车联网
 ---
 # 命名数据网络 NDN-IoT：以内容为中心的物联网通信
 

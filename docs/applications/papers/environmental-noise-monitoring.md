@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - mems-microphone-design
-  - acoustic-sensor-networks
+- mems-microphone-design
+- acoustic-sensor-networks
 tags:
-  - 环境噪声
-  - MEMS麦克风
-  - 噪声地图
-  - LoRaWAN
-  - 智慧城市
-  - 声源识别
-  - GB3096
+- 传感器
+- LoRaWAN
+- 智慧建筑与城市
+- 农牧与环境监测
 ---
 # 环境噪声监测物联网
 

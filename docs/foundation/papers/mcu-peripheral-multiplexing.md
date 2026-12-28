@@ -7,15 +7,12 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - mcu-memory-map-flash-ram
+- mcu-memory-map-flash-ram
 tags:
-  - 引脚复用
-  - GPIO
-  - AFIO
-  - 引脚分配
-  - UART
-  - SPI
-  - PCB
+- MCU
+- 接口与总线
+- PCB与EMC
+- 网关与互操作
 ---
 # MCU外设引脚复用与引脚分配策略
 

@@ -7,14 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - bridge-circuit-sensor-excitation
+- bridge-circuit-sensor-excitation
 tags:
-  - LVDT
-  - 位移传感器
-  - 差动变压器
-  - 解调
-  - 工业测量
-  - 励磁
+- 传感器
+- 工业物联网
 ---
 # LVDT差动变压器位移传感器原理与应用
 

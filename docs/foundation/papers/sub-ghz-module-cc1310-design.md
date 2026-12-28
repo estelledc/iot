@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lora-chip-architecture
-  - pcb-antenna-design-iot
-  - crystal-oscillator-selection-iot
+- lora-chip-architecture
+- pcb-antenna-design-iot
+- crystal-oscillator-selection-iot
 tags:
-  - Sub-GHz
-  - CC1310
-  - TI
-  - 射频硬件
-  - 智能表计
-  - 远距离
-  - IoT
+- LPWAN
+- 射频与天线
 ---
 # Sub-GHz无线模组CC1310硬件设计
 

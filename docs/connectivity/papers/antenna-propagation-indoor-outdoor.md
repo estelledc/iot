@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - link-budget-calculation-lpwan
-  - fading-multipath-iot-channel
+- link-budget-calculation-lpwan
+- fading-multipath-iot-channel
 tags:
-  - 天线
-  - 传播
-  - 链路预算
-  - 室内覆盖
-  - Sub-GHz
-  - 2.4GHz
-  - IoT部署
+- LPWAN
+- 射频与天线
 ---
 # 室内外天线传播特性与IoT部署考量
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - signal-conditioning-amplifier-filter
-  - adc-reference-voltage-design
+- signal-conditioning-amplifier-filter
+- adc-reference-voltage-design
 tags:
-  - 热电偶
-  - 冷端补偿
-  - 测温
-  - K型
-  - 工业传感
-  - 塞贝克效应
-  - IoT
+- 传感器
+- 工业物联网
 ---
 # 热电偶类型与测温原理及冷端补偿
 

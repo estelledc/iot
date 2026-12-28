@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - lorawan-adr-algorithm-analysis
-  - adaptive-modulation-coding-iot
-  - iot-network-planning-tool
+- lorawan-adr-algorithm-analysis
+- adaptive-modulation-coding-iot
+- iot-network-planning-tool
 tags:
-- SON
-- 强化学习
-- 流量预测
-- 异常检测
+- 传感器
 - LoRaWAN
-- 联邦学习
-- 网络切片
-- 自优化
+- 5G物联网
+- SDN与新型网络
 ---
 # AI 驱动的 IoT 网络优化与自配置
 

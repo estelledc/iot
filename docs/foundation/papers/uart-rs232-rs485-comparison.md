@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - i2c-vs-spi-selection-guide
-  - modbus-rtu-tcp-industrial-iot
+- i2c-vs-spi-selection-guide
+- modbus-rtu-tcp-industrial-iot
 tags:
-  - UART
-  - RS-232
-  - RS-485
-  - 串口
-  - 差分信号
-  - 工业总线
-  - IoT
+- 接口与总线
+- 工业总线
+- 工业物联网
 ---
 # UART与RS-232/RS-485物理层对比
 

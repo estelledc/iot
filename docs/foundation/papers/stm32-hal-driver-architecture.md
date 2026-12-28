@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
-  - stm32-mcu-family-selection
+- arm-cortex-m-architecture-overview
+- stm32-mcu-family-selection
 tags:
-  - STM32
-  - HAL
-  - LL驱动
-  - 寄存器
-  - CubeMX
-  - 嵌入式软件
-  - Cortex-M
+- MCU
+- STM32
 ---
 # STM32 HAL驱动架构与寄存器级编程对比
 

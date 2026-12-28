@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - federated-learning-iot
+- federated-learning-iot
 tags:
-- 联邦学习
-- Federated LLM
-- LoRA
-- FedAvg
-- 边缘智能
-- 差分隐私
-- Split Learning
-- Non-IID
+- LoRaWAN
+- 边缘AI
+- 端侧LLM与Transformer
+- 联邦与群体学习
 ---
 # 联邦大模型微调（Federated LLM）：IoT 场景下的分布式大模型训练
 

@@ -6,16 +6,10 @@ layer: 8
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
-prerequisites: UNKNOWN
+prerequisites:
+- 6g-isac-iot
 tags:
-- 全息通信
-- 6G
-- 点云
-- CGH
-- 体积视频
-- NeRF
-- 光场显示
-- 边缘渲染
+- 6G与ISAC
 ---
 # 全息通信：从平面视频到三维临场
 

@@ -7,17 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - edge-anomaly-detection
-  - reinforcement-learning-edge
+- edge-anomaly-detection
+- reinforcement-learning-edge
 tags:
-- 因果推理
 - 边缘AI
-- 根因分析
-- SCM
-- PCMCI
-- 因果发现
-- 结构因果模型
-- IoT诊断
 ---
 # 边缘因果推理：让 IoT 设备理解"为什么"
 

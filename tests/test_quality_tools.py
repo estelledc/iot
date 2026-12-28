@@ -42,7 +42,6 @@ class HomepageCleanCraftTests(unittest.TestCase):
             "overrides/home.html",
             "overrides/main.html",
             "overrides/404.html",
-            "overrides/partials/header.html",
             "overrides/partials/footer.html",
         ):
             text = (REPO_ROOT / relative).read_text(encoding="utf-8")
@@ -75,6 +74,17 @@ class HomepageCleanCraftTests(unittest.TestCase):
         self.assertNotIn("维护与质量", config)
         self.assertNotIn("progress.md", config)
         self.assertNotIn("content-schema.md", config)
+        self.assertNotIn("catalog.md", config)
+
+    def test_mkdocs_nav_mounts_every_canonical_paper(self) -> None:
+        import re
+        config = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        nav_papers = set(re.findall(r"[a-z]+/papers/[a-z0-9-]+\.md", config))
+        disk_papers = {
+            path.relative_to(REPO_ROOT / "docs").as_posix()
+            for path in (REPO_ROOT / "docs").glob("*/papers/*.md")
+        }
+        self.assertEqual(disk_papers, nav_papers)
 
     def test_home_interactions_are_pointer_safe_and_motion_reduced(self) -> None:
         template = (REPO_ROOT / "overrides/home.html").read_text(encoding="utf-8")
@@ -88,9 +98,10 @@ class HomepageCleanCraftTests(unittest.TestCase):
             "@media (prefers-reduced-motion: reduce)",
         ):
             self.assertIn(marker, template)
-        self.assertIn(".iot-global-nav .jx-site-nav__menu summary:active", override)
         self.assertNotIn("transition: all", template)
         self.assertNotIn("animation-duration: 0.01ms", override)
+        self.assertNotIn("--jx-line", override)
+        self.assertNotIn(".iot-pill", override)
 
     def test_home_keeps_material_mobile_drawer_available(self) -> None:
         template = (REPO_ROOT / "overrides/home.html").read_text(encoding="utf-8")

@@ -7,23 +7,22 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - digital-twin-iiot
-  - network-slicing-iot
-  - federated-learning-iot
+- digital-twin-iiot
+- network-slicing-iot
+- federated-learning-iot
 tags:
-  - 工业物联网
-  - 数字孪生
-  - 网络切片
-  - 联邦学习
-  - 多智能体强化学习
-  - 5G
+- 5G物联网
+- SDN与新型网络
+- 联邦与群体学习
+- 图神经网络与强化学习
 target_paper:
-  title: "Adaptive Digital Twin and Communication-Efficient Federated Learning Network Slicing for 5G-enabled Internet of Things"
+  title: Adaptive Digital Twin and Communication-Efficient Federated Learning Network
+    Slicing for 5G-enabled Internet of Things
   authors:
-    - Daniel Ayepah-Mensah
-    - Guolin Sun
-    - Yu Pang
-    - Wei Jiang
+  - Daniel Ayepah-Mensah
+  - Guolin Sun
+  - Yu Pang
+  - Wei Jiang
   year: 2024
   doi: 10.48550/arXiv.2407.10987
   url: https://arxiv.org/abs/2407.10987

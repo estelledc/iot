@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - spi-protocol-modes-timing
-  - nand-flash-wear-leveling-ftl
+- spi-protocol-modes-timing
+- nand-flash-wear-leveling-ftl
 tags:
-  - NOR Flash
-  - QSPI
-  - XIP
-  - SPI
-  - 嵌入式存储
-  - 启动
-  - 存储器映射
+- 存储与文件系统
+- 接口与总线
 ---
 # NOR Flash SPI/QSPI接口与XIP执行
 

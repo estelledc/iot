@@ -7,16 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - sd-emmc-storage-embedded
-  - littlefs-filesystem-embedded
+- sd-emmc-storage-embedded
+- littlefs-filesystem-embedded
 tags:
-  - FatFs
-  - FAT32
-  - SD卡
-  - SPI
-  - SDIO
-  - 数据记录
-  - 嵌入式文件系统
+- 存储与文件系统
+- 接口与总线
 ---
 
 # 嵌入式FAT文件系统FatFs移植与SD卡操作

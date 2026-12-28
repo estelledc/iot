@@ -7,13 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - imu-inertial-navigation
+- imu-inertial-navigation
 tags:
-  - 倾角传感器
-  - MEMS加速度计
-  - 倾斜测量
-  - 校准
-  - 结构监测
+- MEMS
+- 传感器
+- 传感器融合与校准
 ---
 # 倾角传感器倾斜测量原理与MEMS实现
 

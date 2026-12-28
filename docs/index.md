@@ -9,7 +9,7 @@ description: 从传感器物理信号、无线空口、网络协议到边缘计�
     <p class="iot-hero__eyebrow">8-LAYER FULL-STACK IOT ENGINEERING</p>
     <h1 id="iot-title">从物理信号到端边智能，按八层依赖读懂物联网。</h1>
     <p class="iot-hero__lead">
-      物联网不是“传感器加个 Wi-Fi 模块”：微伏级模拟物理量怎么抗干扰采样（L1），几十毫瓦射频怎么穿透混凝土墙或传出十公里（L2），几十 KB 内存怎么在丢包链路上可靠组网（L3），MCU、实时网关与云端怎么切分算力和功耗预算（L4–L5），暴露在现场的设备又怎么防物理提取与协议劫持（L6）。本站将 697 篇技术专题与论文精读按上下游信号流组织为八层，先算清跨层工程账，再进入具体协议与硬件细节。
+      物联网不是“传感器加个 Wi-Fi 模块”：微伏级模拟物理量怎么抗干扰采样（L1），几十毫瓦射频怎么穿透混凝土墙或传出十公里（L2），几十 KB 内存怎么在丢包链路上可靠组网（L3），MCU、实时网关与云端怎么切分算力和功耗预算（L4–L5），暴露在现场的设备又怎么防物理提取与协议劫持（L6）。本站将 645 篇技术专题与论文精读按上下游信号流组织为八层，先算清跨层工程账，再进入具体协议与硬件细节。
     </p>
     <div class="iot-hero__actions">
       <a class="jx-action" href="roadmap/">按问题选学习路线</a>
@@ -22,20 +22,20 @@ description: 从传感器物理信号、无线空口、网络协议到边缘计�
   <aside class="iot-stack-lab" aria-labelledby="stack-lab-title">
     <header class="iot-stack-lab__head">
       <div><span>SIGNAL &amp; SYSTEM STACK</span><strong id="stack-lab-title">自底向上（L1 → L8）看清输入输出边界</strong></div>
-      <span>697 TOPICS</span>
+      <span>645 TOPICS</span>
     </header>
     <ol class="iot-stack-map">
-      <li><a href="frontier/"><span class="iot-stack-map__id">L8</span><strong>前沿方向</strong><small>6G 通感一体 ISAC · RIS 超表面 · 无源 Ambient IoT</small><em>33 篇</em></a></li>
-      <li><a href="applications/"><span class="iot-stack-map__id">L7</span><strong>综合应用</strong><small>工业预测维护 · V2X 车路协同 · 智能电网 · 医疗监测</small><em>34 篇</em></a></li>
+      <li><a href="frontier/"><span class="iot-stack-map__id">L8</span><strong>前沿方向</strong><small>6G 通感一体 ISAC · RIS 超表面 · 无源 Ambient IoT</small><em>29 篇</em></a></li>
+      <li><a href="applications/"><span class="iot-stack-map__id">L7</span><strong>综合应用</strong><small>工业预测维护 · V2X 车路协同 · 智能电网 · 医疗监测</small><em>33 篇</em></a></li>
       <li><a href="security/"><span class="iot-stack-map__id">L6</span><strong>安全与隐私</strong><small>SRAM PUF · TrustZone/TEE · 轻量密码 · 固件与入侵防护</small><em>36 篇</em></a></li>
-      <li><a href="intelligence/"><span class="iot-stack-map__id">L5</span><strong>边缘智能</strong><small>INT8/INT4 量化 · 端边分割推理 · 联邦学习 · 多机协同 LLM</small><em>42 篇</em></a></li>
-      <li><a href="computing/"><span class="iot-stack-map__id">L4</span><strong>计算平台</strong><small>PREEMPT_RT · KubeEdge · Wasm 沙箱 · eBPF · 任务卸载</small><em>29 篇</em></a></li>
+      <li><a href="intelligence/"><span class="iot-stack-map__id">L5</span><strong>边缘智能</strong><small>INT8/INT4 量化 · 端边分割推理 · 联邦学习 · 多机协同 LLM</small><em>38 篇</em></a></li>
+      <li><a href="computing/"><span class="iot-stack-map__id">L4</span><strong>计算平台</strong><small>PREEMPT_RT · KubeEdge · Wasm 沙箱 · eBPF · 任务卸载</small><em>28 篇</em></a></li>
       <li><a href="network/"><span class="iot-stack-map__id">L3</span><strong>网络协议</strong><small>6LoWPAN/RPL · MQTT 5.0 · CoAP/LwM2M · TSN 确定性网络</small><em>29 篇</em></a></li>
-      <li><a href="connectivity/"><span class="iot-stack-map__id">L2</span><strong>无线接入</strong><small>BLE/星闪/UWB · Wi-Fi HaLow · LoRaWAN · NB-IoT/RedCap</small><em>219 篇</em></a></li>
-      <li><a href="foundation/"><span class="iot-stack-map__id">L1</span><strong>感知与硬件</strong><small>传感器机理 · 模拟调理与 ADC · MCU/RTOS · 电池与能量收集</small><em>275 篇</em></a></li>
+      <li><a href="connectivity/"><span class="iot-stack-map__id">L2</span><strong>无线接入</strong><small>BLE/星闪/UWB · Wi-Fi HaLow · LoRaWAN · NB-IoT/RedCap</small><em>190 篇</em></a></li>
+      <li><a href="foundation/"><span class="iot-stack-map__id">L1</span><strong>感知与硬件</strong><small>传感器机理 · 模拟调理与 ADC · MCU/RTOS · 电池与能量收集</small><em>262 篇</em></a></li>
     </ol>
     <div class="iot-stack-lab__legend">
-      <span>每层均含《概览导读》与《全部目录（catalog）》两个入口</span>
+      <span>每层首页即含本层原理导读与全量分类目录</span>
       <a href="roadmap/">查看五条专题路线 →</a>
     </div>
   </aside>
@@ -75,17 +75,17 @@ flowchart LR
   <div class="iot-layers__header">
     <p class="iot-hero__eyebrow">EIGHT TECHNICAL LAYERS</p>
     <h2 id="layers-heading">八层技术模块与覆盖范围</h2>
-    <p>点击任意层进入本层技术导读与子方向地图；若已知目标关键词，也可直接查看每层的完整条目目录。</p>
+    <p>点击任意层进入本层原理导读与全量专题分类地图；也可通过顶部搜索或标签索引跨层检索。</p>
   </div>
   <div class="iot-layers__grid">
     <a class="iot-layer-card" href="foundation/">
-      <p class="iot-layer-card__eyebrow">Layer 1 · 275 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 1 · 262 篇</p>
       <h3>感知与硬件</h3>
       <p class="iot-layer-card__desc">MEMS/光学/气体/声学传感器物理机理，仪表放大、有源滤波与 ADC 误差预算，ARM Cortex-M / RISC-V / ESP32 架构、RTOS 实时调度、LDO/DC-DC 与微安级低功耗电源设计。</p>
       <span class="iot-layer-card__meta">foundation/ · 模拟前端 / MCU / RTOS / 能量收集</span>
     </a>
     <a class="iot-layer-card" href="connectivity/">
-      <p class="iot-layer-card__eyebrow">Layer 2 · 219 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 2 · 190 篇</p>
       <h3>无线接入</h3>
       <p class="iot-layer-card__desc">BLE 6.0 信道探测、星闪、Wi-Fi 7/HaLow、ZigBee/Thread/Matter、UWB 飞行时间测距，LoRa CSS 扩频与 NB-IoT 164 dB 覆盖增强，5G RedCap、NTN 卫星物联网与反向散射通信。</p>
       <span class="iot-layer-card__meta">connectivity/ · 空口调制 / 链路预算 / MAC 接入</span>
@@ -97,13 +97,13 @@ flowchart LR
       <span class="iot-layer-card__meta">network/ · 受限路由 / 发布订阅 / 确定性时延</span>
     </a>
     <a class="iot-layer-card" href="computing/">
-      <p class="iot-layer-card__eyebrow">Layer 4 · 29 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 4 · 28 篇</p>
       <h3>计算平台</h3>
       <p class="iot-layer-card__desc">云-边-端多层算力切分与 ETSI MEC 架构，PREEMPT_RT 实时 Linux、eBPF/XDP 数据面、WebAssembly/Unikernel 轻量沙箱，KubeEdge/OpenYurt/EdgeX 离线编排与任务卸载优化。</p>
       <span class="iot-layer-card__meta">computing/ · 实时系统 / 边缘编排 / 计算卸载</span>
     </a>
     <a class="iot-layer-card" href="intelligence/">
-      <p class="iot-layer-card__eyebrow">Layer 5 · 42 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 5 · 38 篇</p>
       <h3>边缘智能</h3>
       <p class="iot-layer-card__desc">PTQ/QAT/GPTQ/AWQ 低比特量化、剪枝与知识蒸馏，硬件感知 NAS，端边 DNN 分割计算与早期退出，多设备流水线协作推理（Jupiter），以及 Non-IID 联邦学习与设备端在线训练。</p>
       <span class="iot-layer-card__meta">intelligence/ · 模型压缩 / 协同推理 / 联邦训练</span>
@@ -115,15 +115,15 @@ flowchart LR
       <span class="iot-layer-card__meta">security/ · 硬件信任根 / 轻量密码 / 隐私保护</span>
     </a>
     <a class="iot-layer-card" href="applications/">
-      <p class="iot-layer-card__eyebrow">Layer 7 · 34 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 7 · 33 篇</p>
       <h3>综合应用</h3>
       <p class="iot-layer-card__desc">工业旋转机械振动分析与剩余寿命（RUL）预测维护，C-V2X 与 MEC 协同感知自动驾驶，多源融合室内定位，智能电网毫秒级保护、可穿戴医疗监测与冷链溯源系统。</p>
       <span class="iot-layer-card__meta">applications/ · 跨层系统集成 / 时延与成本账本</span>
     </a>
     <a class="iot-layer-card" href="frontier/">
-      <p class="iot-layer-card__eyebrow">Layer 8 · 33 篇</p>
+      <p class="iot-layer-card__eyebrow">Layer 8 · 29 篇</p>
       <h3>前沿方向</h3>
-      <p class="iot-layer-card__desc">6G 通感一体化（ISAC）波形与分辨率极限，可重构智能超表面（RIS）被动波束赋形，任务导向语义通信，3GPP Ambient IoT 零功耗组网，空天地海一体化与后量子密码迁移。</p>
+      <p class="iot-layer-card__desc">6G 通感一体化（ISAC）波形与分辨率极限，可重构智能超表面（RIS）被动波束赋形，任务导向语义通信，3GPP Ambient IoT 零功耗组网，空天地海一体化与新型计算介质探索。</p>
       <span class="iot-layer-card__meta">frontier/ · 6G ISAC / RIS / 无源物联网</span>
     </a>
   </div>

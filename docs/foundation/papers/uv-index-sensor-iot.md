@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - ambient-light-sensor-als
-  - optical-sensors-iot
+- ambient-light-sensor-als
+- optical-sensors-iot
 tags:
-  - 紫外线
-  - UV指数
-  - 光电传感
-  - 可穿戴
-  - 户外IoT
-  - 光学滤波
-  - 健康监测
+- 传感器
+- ADC与DAC
+- 医疗健康IoMT
 ---
 # 紫外线指数传感器原理与户外IoT应用
 

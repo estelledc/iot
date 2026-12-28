@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - coexistence-management-iot-spectrum
-  - ble-channel-hopping-interference
+- coexistence-management-iot-spectrum
+- ble-channel-hopping-interference
 tags:
-  - 共存
-  - 2.4GHz
-  - BLE
-  - Zigbee
-  - AFH
-  - PTA
-  - WiFi
+- BLE
+- Wi-Fi
+- Zigbee
+- 频谱与共存
 ---
 # WiFi与BLE/Zigbee 2.4GHz共存干扰管理
 

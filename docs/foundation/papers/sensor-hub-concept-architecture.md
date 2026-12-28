@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - multi-sensor-fusion
-  - low-power-design-patterns
-  - mems-accelerometer-adxl345
+- multi-sensor-fusion
+- low-power-design-patterns
+- mems-accelerometer-adxl345
 tags:
-  - 传感器Hub
-  - 常开感知
-  - IMU
-  - FIFO
-  - 低功耗
-  - 虚拟传感器
-  - BHI260
+- 传感器
+- 低功耗
 ---
 # 传感器Hub芯片概念与架构分析
 

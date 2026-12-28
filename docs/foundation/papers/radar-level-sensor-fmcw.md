@@ -6,15 +6,12 @@ layer: 1
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- mmwave-radar-sensing
 tags:
-  - FMCW
-  - 雷达液位
-  - 工业IoT
-  - 拍频
-  - 天线
-  - 罐体测量
-  - 非接触
+- 传感器
+- 射频与天线
+- 工业物联网
 ---
 # FMCW雷达液位传感器在工业IoT中的应用
 

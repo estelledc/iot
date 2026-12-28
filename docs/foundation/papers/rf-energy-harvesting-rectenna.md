@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - energy-harvesting-iot
-  - boost-converter-energy-harvesting
+- energy-harvesting-iot
+- boost-converter-energy-harvesting
 tags:
-  - 整流天线
-  - RF能量采集
-  - 整流
-  - 阻抗匹配
-  - 环境能量
-  - 肖特基
-  - 微功率
+- 能量收集
+- 射频与天线
+- 农牧与环境监测
 ---
 # 射频能量采集整流天线设计与效率分析
 

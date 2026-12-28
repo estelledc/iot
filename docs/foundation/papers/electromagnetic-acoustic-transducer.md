@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - ultrasonic-distance-measurement
-  - eddy-current-sensor-proximity
+- ultrasonic-distance-measurement
+- eddy-current-sensor-proximity
 tags:
-  - EMAT
-  - 无损检测
-  - 洛伦兹力
-  - 磁致伸缩
-  - 导波
-  - 结构健康监测
-  - 非接触超声
+- 传感器
+- 医疗健康IoMT
 ---
 # 电磁超声换能器EMAT在无损检测IoT中的应用
 

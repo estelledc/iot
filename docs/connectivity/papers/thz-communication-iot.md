@@ -6,16 +6,9 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
-prerequisites:
-  - terahertz-communication-future-iot
+prerequisites: []
 tags:
-  - 太赫兹
-  - 纳米物联网
-  - WNoC
-  - 石墨烯
-  - 数据中心
-  - 分子吸收
-  - Sub-THz
+- 无线物理层
 ---
 # 太赫兹通信在 IoT 中的前景
 

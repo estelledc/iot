@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - federated-learning-iot
-  - async-federated-learning
-  - continual-learning-edge
+- federated-learning-iot
+- async-federated-learning
+- continual-learning-edge
 tags:
-- TEE
-- 联邦学习
-- 安全聚合
-- 差分隐私
-- TrustZone
-- SGX
-- 梯度泄露
+- MCU
+- 联邦与群体学习
+- TEE机密计算
+- 隐私计算
 ---
 # 隐私计算：TEE 加联邦学习联合方案
 

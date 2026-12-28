@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - esim-iot-remote-provisioning
-  - isim-integrated-sim-iot
+- esim-iot-remote-provisioning
+- isim-integrated-sim-iot
 tags:
-  - SIM管理
-  - eSIM
-  - RSP
-  - CMP
-  - 流量池
-  - IMSI
-  - 连接管理
+- 传感器
+- NB-IoT与LTE-M
 ---
 # IoT SIM管理平台技术架构
 

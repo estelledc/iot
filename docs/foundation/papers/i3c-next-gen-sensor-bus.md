@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - i2c-protocol-deep-dive
-  - i2c-vs-spi-selection-guide
+- i2c-protocol-deep-dive
+- i2c-vs-spi-selection-guide
 tags:
-  - I3C
-  - MIPI
-  - 动态地址
-  - IBI
-  - 传感器总线
-  - HDR
+- 传感器
+- 接口与总线
 ---
 # I3C下一代传感器总线协议技术分析
 

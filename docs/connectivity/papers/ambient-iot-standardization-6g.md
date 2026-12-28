@@ -7,24 +7,21 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 18
 prerequisites:
-  - backscatter-communication-ambient-iot
-  - ambient-iot-zero-energy
+- backscatter-communication
+- ambient-iot-zero-energy
 tags:
-  - Ambient IoT
-  - 6G
-  - 3GPP
-  - 反向散射
-  - 标准化
-  - 无线接入
+- 反向散射
+- 6G与ISAC
+- Ambient IoT
 target_paper:
-  title: "Ambient IoT towards 6G: Standardization, Potentials, and Challenges"
+  title: 'Ambient IoT towards 6G: Standardization, Potentials, and Challenges'
   authors:
-    - Kan Zheng
-    - Rongtao Xu
-    - Jie Mei
-    - Haojun Yang
-    - Lei Lei
-    - Xianbin Wang
+  - Kan Zheng
+  - Rongtao Xu
+  - Jie Mei
+  - Haojun Yang
+  - Lei Lei
+  - Xianbin Wang
   year: 2024
   doi: 10.48550/arXiv.2412.12519
   url: https://arxiv.org/abs/2412.12519

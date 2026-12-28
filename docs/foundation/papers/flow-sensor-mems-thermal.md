@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - mems-sensors-survey
-  - electromagnetic-flowmeter-sensor
+- mems-sensors-survey
+- electromagnetic-flowmeter-sensor
 tags:
-  - MEMS
-  - 热式流量
-  - 量热式
-  - 热电堆
-  - 微流控
-  - 风速传感
-  - CMOS-MEMS
+- MEMS
+- 传感器
+- 医疗健康IoMT
 ---
 # MEMS 热式流量传感器微结构与响应特性
 

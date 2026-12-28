@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - wearable-sensors
-  - fog-computing-architecture
+- wearable-sensors
+- fog-computing-architecture
 tags:
-  - IoMT
-  - 可穿戴
-  - 心律失常
-  - 跌倒检测
-  - HIPAA
-  - 边缘推理
-  - TinyML
+- 传感器
+- TinyML
+- 医疗健康IoMT
 ---
 # IoMT 实时健康监测
 

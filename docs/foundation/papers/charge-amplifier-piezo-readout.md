@@ -7,15 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - piezoelectric-vibration-sensor
-  - signal-conditioning-amplifier-filter
+- piezoelectric-vibration-sensor
+- signal-conditioning-amplifier-filter
 tags:
-  - 电荷放大器
-  - 压电
-  - 模拟前端
-  - 振动传感
-  - 反馈电容
-  - 低噪声运放
+- 传感器
+- 模拟前端
+- MCU
+- 无线物理层
 ---
 # 电荷放大器在压电传感器读出电路中的设计
 

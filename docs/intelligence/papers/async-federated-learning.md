@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - federated-learning-iot
+- federated-learning-iot
 tags:
-- 异步联邦学习
-- FedAsync
-- FedBuff
-- Staleness
-- 异构设备
-- 梯度压缩
-- Flower
+- 模型压缩与量化
+- 联邦与群体学习
 ---
 # 异步联邦学习：让千差万别的设备协同训练
 

@@ -7,22 +7,21 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 19
 prerequisites:
-  - intrusion-detection-edge
-  - federated-learning-privacy
-  - edge-anomaly-detection
+- intrusion-detection-edge
+- federated-learning-privacy
+- edge-anomaly-detection
 tags:
-  - Intrusion Detection
-  - Federated Learning
-  - VAE
-  - 隐私保护
-  - 非IID
+- 联邦与群体学习
+- 入侵检测与蜜罐
+- 隐私计算
 target_paper:
-  title: "F-ACVAE: A Federated Adaptive Conditional Variational Auto-Encoder for Privacy-Preserving Intrusion Detection in IoT Networks"
+  title: 'F-ACVAE: A Federated Adaptive Conditional Variational Auto-Encoder for Privacy-Preserving
+    Intrusion Detection in IoT Networks'
   authors:
-    - Mohammad Ansarimehr
-    - Somayeh Changiz
-    - Ehsan Baghishani
-    - Ali Mousavi
+  - Mohammad Ansarimehr
+  - Somayeh Changiz
+  - Ehsan Baghishani
+  - Ali Mousavi
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.04698v1

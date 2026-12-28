@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 26
 prerequisites:
-  - edge-computing-survey
-  - power-line-communication-plc-iot
-  - reinforcement-learning-edge
+- edge-computing-survey
+- power-line-communication-plc-iot
+- reinforcement-learning-edge
 tags:
-  - 智能电网
-  - 边缘计算
-  - AMI
-  - 需求响应
-  - 分布式能源
-  - 故障自愈
-  - 虚拟电厂
+- Mesh组网
+- 边缘计算
+- 智能电网与能源
 ---
 # 智能电网边缘计算
 

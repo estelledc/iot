@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - link-budget-calculation-lpwan
+- link-budget-calculation-lpwan
 tags:
-  - LoRa
-  - 扩频因子
-  - 链路预算
-  - CSS
-  - 空中时间
-  - ADR
-  - 占空比
+- 低功耗
+- LoRaWAN
+- 射频与天线
+- 无线物理层
 ---
 # LoRa扩频因子SF优化与链路预算计算
 

@@ -7,16 +7,13 @@ content_type: survey
 difficulty: beginner
 reading_time: 26
 prerequisites:
-  - uwb-positioning
-  - ble-direction-finding-aoa-aod
+- uwb-positioning
+- ble-direction-finding-aoa-aod
 tags:
-  - 室内定位
-  - UWB
-  - BLE AoA
-  - WiFi RTT
-  - VLP
-  - 融合定位
-  - Channel Sounding
+- 传感器融合与校准
+- BLE
+- UWB
+- Wi-Fi
 ---
 # 室内定位技术综述
 

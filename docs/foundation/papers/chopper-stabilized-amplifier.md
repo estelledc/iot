@@ -7,15 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - instrumentation-amplifier-ina
-  - signal-conditioning-amplifier-filter
+- instrumentation-amplifier-ina
+- signal-conditioning-amplifier-filter
 tags:
-  - 斩波放大器
-  - 失调电压
-  - 1/f噪声
-  - 自动调零
-  - 精密模拟
-  - 低漂移
+- 模拟前端
+- 传感器融合与校准
+- MCU
+- 无线物理层
 ---
 # 斩波稳定放大器消除低频噪声与失调
 

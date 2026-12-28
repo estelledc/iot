@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - buck-converter-design-iot
+- buck-converter-design-iot
 tags:
-  - Boost
-  - 能量采集
-  - 冷启动
-  - MPPT
-  - 超电容
-  - BQ25570
-  - 微功率
+- 电源管理
+- 能量收集
 ---
 # Boost升压转换器在能量采集中的应用
 

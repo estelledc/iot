@@ -6,15 +6,10 @@ layer: 2
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites: []
 tags:
-  - 蜂窝IoT
-  - NB-IoT
-  - LTE-M
-  - RedCap
-  - 5G-mMTC
-  - 2G退网
-  - 设备类别
+- NB-IoT与LTE-M
+- 5G物联网
 ---
 # 蜂窝IoT演进：从2G到5G的技术路线
 

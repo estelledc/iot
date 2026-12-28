@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - Z-Wave
-  - Sub-GHz
-  - 智能家居
-  - Mesh
-  - S2
-  - 互操作认证
-  - Silicon Labs
+- 可靠性与认证
+- Z-Wave
+- LPWAN
+- Mesh组网
 ---
 # Z-Wave协议在智能家居中的定位与特点
 

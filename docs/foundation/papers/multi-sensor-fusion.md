@@ -7,16 +7,13 @@ content_type: survey
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - sensor-data-fusion-kalman-filter
-  - imu-inertial-navigation
+- sensor-data-fusion-kalman-filter
+- imu-inertial-navigation
 tags:
-  - 传感器融合
-  - 卡尔曼滤波
-  - 互补滤波
-  - IMU
-  - GPS
-  - 点云
-  - 边缘感知
+- 传感器
+- ADC与DAC
+- 传感器融合与校准
+- 卫星物联网
 ---
 # 多传感器融合技术综述
 

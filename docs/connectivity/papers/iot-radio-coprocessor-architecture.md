@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - iot-radio-certification-process
-  - ble-gatt-profile-custom-service
+- iot-radio-certification-process
+- ble-gatt-profile-custom-service
 tags:
-  - 射频协处理器
-  - HCI
-  - NCP
-  - RCP
-  - UART
-  - SPI
-  - 主机控制器
+- 接口与总线
+- 射频与天线
+- 网关与互操作
 ---
 # IoT射频协处理器架构与主控分工
 

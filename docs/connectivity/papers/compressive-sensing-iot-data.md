@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- adc-resolution-snr-enob
 tags:
-  - 压缩感知
-  - 稀疏采样
-  - 分布式传感
-  - 信号处理
-  - 能耗优化
-  - RIP
-  - IoT数据采集
+- 传感器
+- 无线物理层
+- 模型压缩与量化
+- 智能电网与能源
 ---
 # 压缩感知在IoT数据采集中的应用
 

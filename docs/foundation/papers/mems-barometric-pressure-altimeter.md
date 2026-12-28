@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - pressure-sensor-piezoresistive
+- pressure-sensor-piezoresistive
 tags:
-  - 气压计
-  - 高度计
-  - MEMS
-  - 温度补偿
-  - BMP
-  - 导航导航
-  - IIR
+- MEMS
 ---
 # MEMS气压计高度测量原理与温度补偿
 

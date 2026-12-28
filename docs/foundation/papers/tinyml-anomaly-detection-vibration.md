@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - tinyml-mcu-deployment
-  - piezoelectric-vibration-sensor
-  - tflite-micro-model-optimization
+- tinyml-mcu-deployment
+- piezoelectric-vibration-sensor
 tags:
-  - TinyML
-  - 异常检测
-  - 振动
-  - 预测性维护
-  - IMU
-  - 边缘AI
-  - 频谱特征
+- 传感器
+- 无线物理层
+- 频谱与共存
+- TinyML
 ---
 # TinyML振动异常检测在预测性维护中的应用
 

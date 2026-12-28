@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - battery-management-bms
+- battery-management-bms
 tags:
-  - 电池寿命
-  - Peukert
-  - 功耗模型
-  - PPK2
-  - 锂亚电池
-  - CR2032
-  - 能量预算
+- 电池与BMS
 ---
 # IoT电池寿命估算模型与实测验证
 

@@ -7,22 +7,20 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - reinforcement-learning-edge
-  - on-device-training
-  - hardware-in-the-loop-testing
+- reinforcement-learning-edge
+- on-device-training
+- hardware-in-the-loop-testing
 tags:
-  - AIoT
-  - Reinforcement Learning
-  - Sim-to-Real
-  - Benchmark
-  - Real-World Platform
+- 调试与测试
+- 图神经网络与强化学习
 target_paper:
-  title: "Measure the Sim-to-Real Gap: Designing an Affordable Real-World Benchmark Platform for Reinforcement Learning in AIoT Systems"
+  title: 'Measure the Sim-to-Real Gap: Designing an Affordable Real-World Benchmark
+    Platform for Reinforcement Learning in AIoT Systems'
   authors:
-    - Rongping Zhou
-    - Omid Tavallaie
-    - Shuaijun Chen
-    - Albert Y. Zomaya
+  - Rongping Zhou
+  - Omid Tavallaie
+  - Shuaijun Chen
+  - Albert Y. Zomaya
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.10309v1

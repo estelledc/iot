@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - cellular-iot-evolution-2g-5g
-  - lte-cat-m1-vs-nbiot
+- cellular-iot-evolution-2g-5g
+- lte-cat-m1-vs-nbiot
 tags:
-  - 载波聚合
-  - LTE
-  - 5G NR
-  - 吞吐量
-  - PCell
-  - SCell
-  - 工业物联网
+- 5G物联网
+- 工业物联网
 ---
 # 载波聚合在IoT高吞吐场景中的应用
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - mqtt5-deep-dive
-  - iot-app-protocols
+- mqtt5-deep-dive
+- iot-app-protocols
 tags:
-  - WebSocket
-  - MQTT
-  - 实时通信
-  - SSE
-  - 浏览器IoT
-  - WSS
-  - 连接扩展
+- MCU
+- MQTT
+- DDS与AMQP
 ---
 # WebSocket 在实时 IoT 中的角色
 

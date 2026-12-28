@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - magnetoresistive-sensor-tmr-gmr
-  - strain-gauge-wheatstone-bridge
+- magnetoresistive-sensor-tmr-gmr
+- bridge-circuit-sensor-excitation
 tags:
-  - 扭矩传感
-  - 磁致伸缩
-  - 工业IoT
-  - 非接触
-  - 旋转轴
-  - 状态监测
-  - 传感器
+- 传感器
+- 工业物联网
 ---
 # 磁致伸缩扭矩传感器原理与工业IoT应用
 

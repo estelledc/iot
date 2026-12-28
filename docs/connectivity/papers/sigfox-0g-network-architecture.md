@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - lora-vs-sigfox-vs-nbiot
+- lpwan-comparison
 tags:
-  - Sigfox
-  - UNB
-  - LPWAN
-  - 0G
-  - 超窄带
-  - UnaBiz
-  - 随机接入
+- LPWAN
+- MAC与多址
 ---
 # Sigfox 0G网络架构与超窄带技术
 

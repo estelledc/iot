@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - wifi-6-ofdma-mu-mimo-iot
+- wifi-6-ofdma-mu-mimo-iot
 tags:
-  - WiFiHaLow
-  - 802.11ah
-  - Sub-1GHz
-  - OFDM
-  - MCS
-  - 信道带宽
-  - 标准化
+- Wi-Fi
 ---
 # WiFi HaLow (802.11ah)：专为物联网设计的长距离 WiFi
 

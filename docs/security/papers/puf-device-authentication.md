@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - secure-boot-root-of-trust
-  - firmware-security
+- secure-boot-root-of-trust
+- firmware-security
 tags:
-- PUF
-- 物理不可克隆函数
-- 设备认证
-- SRAM PUF
-- 硬件安全
-- 机器学习攻击
-- 硅指纹
+- 可靠性与认证
 ---
 # PUF物理不可克隆函数：IoT设备的"硅指纹"认证
 
@@ -96,6 +90,66 @@ $$\tilde{H}_\infty(\mathbf{r} \mid \mathbf{w}) \ge n \cdot h_{\min} - (n - k) = 
 1. **短时间断电数据残留（Data Remanence）**：低温下 SRAM 掉电几十毫秒至数秒内电容电荷未完全泄放，快速热复位可能读出上一轮写入的数据而非随机初值。硬件启动流程必须确认上电复位（POR）掉电阈值，且用于 PUF 的物理 SRAM 地址严禁在运行期被应用程序写入固定规律数据（防止长期高电平偏置引发 NBTI 晶体管定向老化印记[12]）。
 2. **Helper Data 篡改攻击（Helper Data Manipulation）**：若攻击者故意修改普通 Flash 中的辅助数据 $\mathbf{w}$，观察设备是否因纠错失败报错或通过侧信道泄露特定比特位置[7]，可逐比特试探恢复 $\mathbf{r}$。因此模糊提取器必须在恢复出 $\mathbf{r}$ 后校验绑定在辅助数据上的消息认证码 $\text{HMAC}(K_{\text{mac}}, \mathbf{w})$，校验失败立即熔断清零，绝不向外部暴露纠错位数细节。
 3. **硅片侵入式聚焦离子束（FIB）与光子发射探测**：Helfmeier 等人[12]证实，在实验室高预算微米级开盖背面红外光子发射分析（Photon Emission Analysis）下，攻击者甚至能直接物理观测并克隆 SRAM 单元阵列初值。面对国家级实验室高成本物理拆解威胁的金融/军工节点，仍需选用带主动防篡改金属屏蔽网格（Tamper Mesh）的独立安全元件（SE）。
+
+## 五、参考固件实现：启动早期 SRAM PUF 读取与辅助数据重构
+
+在 ARM Cortex-M 上自行验证或集成 SRAM PUF 时，**最关键的底层细节是执行时机**：C 运行时启动代码（`Reset_Handler`）在跳入 `main()` 之前会自动将 `.bss` 段全部清零、将 `.data` 段从 Flash 拷贝覆盖进 SRAM！因此必须在链接脚本（`.ld`）中划出一块 `NOLOAD` 专属未初始化段 `.sram_puf_raw`，并在 `Reset_Handler` 最前几行（或系统刚冷启动尚未被软件改写前）第一时间读取并立即在提取后主动清零该内存块：
+
+```c
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+
+/* 链接脚本中声明为 (NOLOAD) 独立保留段, 严禁启动汇编清零覆盖! */
+__attribute__((section(".sram_puf_raw"), used))
+static volatile uint8_t g_puf_sram_window[128];
+
+/* 外部链接的 BCH 编解码与 HKDF-SHA256 接口 */
+extern void bch_encode_block(const uint8_t *msg, uint8_t *codeword, size_t cw_len);
+extern bool bch_decode_correct(uint8_t *noisy_cw, size_t cw_len, uint8_t *out_msg);
+extern void hkdf_sha256_extract(const uint8_t *ikm, size_t ikm_len,
+                                const char *info, uint8_t out_key[32]);
+
+static void secure_zero(volatile void *ptr, size_t len) {
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    while (len--) *p++ = 0;
+}
+
+/* 开机从 SRAM PUF + Flash 公开辅助数据重构 256-bit 根密钥 (绝不落盘!) */
+bool puf_reconstruct_root_key(const uint8_t *helper_data_flash, size_t cw_len,
+                              uint8_t out_root_key[32]) {
+    if (cw_len > sizeof(g_puf_sram_window)) return false;
+
+    uint8_t w_noisy[128];
+    uint8_t c_noisy[128];
+    uint8_t recovered_seed[32];
+
+    /* 1. 逐字节读取冷上电后的原生 SRAM 物理状态, 并立刻销毁原始窗口防应用层窥探 */
+    for (size_t i = 0; i < cw_len; i++) {
+        w_noisy[i] = g_puf_sram_window[i];
+    }
+    secure_zero(g_puf_sram_window, sizeof(g_puf_sram_window));
+
+    /* 2. Code-Offset 异或还原含噪码字: C' = H ^ W' = C ^ e */
+    for (size_t i = 0; i < cw_len; i++) {
+        c_noisy[i] = helper_data_flash[i] ^ w_noisy[i];
+    }
+
+    /* 3. 执行 BCH 纠错解码, 恢复与注册阶段 100% 一致的原始种子 S */
+    bool ok = bch_decode_correct(c_noisy, cw_len, recovered_seed);
+    if (ok) {
+        /* 4. 隐私放大派生根密钥 (密钥仅保存在加密协处理器/受保护 RAM 中) */
+        hkdf_sha256_extract(recovered_seed, sizeof(recovered_seed),
+                            "IOT_DEVICE_ROOT_KEY_V1", out_root_key);
+    }
+
+    /* 5. 强制清除栈上一切中间敏感数据 */
+    secure_zero(w_noisy, sizeof(w_noisy));
+    secure_zero(c_noisy, sizeof(c_noisy));
+    secure_zero(recovered_seed, sizeof(recovered_seed));
+    return ok;
+}
+```
 
 ## 参考文献
 

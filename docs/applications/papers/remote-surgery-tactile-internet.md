@@ -6,16 +6,14 @@ layer: 7
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 25
-prerequisites: UNKNOWN
+prerequisites:
+- 5g-urllc-industrial-iot
+- tsn-detnet-industrial
 tags:
-- 触觉互联网
-- 远程手术
-- URLLC
-- 遥操作
-- 5G
-- 力反馈
-- 达芬奇
+- 传感器
+- 5G物联网
 - 边缘计算
+- 医疗健康IoMT
 ---
 # 远程手术与触觉互联网
 

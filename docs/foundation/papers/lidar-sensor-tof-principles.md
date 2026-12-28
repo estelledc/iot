@@ -7,14 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 17
 prerequisites:
-  - image-sensor-cmos-iot-vision
+- image-sensor-cmos-iot-vision
 tags:
-  - LiDAR
-  - ToF
-  - 点云
-  - SPAD
-  - 激光雷达
-  - 眼安全
+- 传感器
+- 室内定位
 ---
 # 激光雷达ToF测距原理与点云生成
 

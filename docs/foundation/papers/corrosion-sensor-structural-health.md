@@ -6,14 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- electrochemical-gas-sensor-principle
 tags:
-  - 腐蚀监测
-  - ER传感器
-  - LPR
-  - 结构健康监测
-  - 管道IoT
-  - 预测性维护
+- 传感器
+- 异常检测与时序
+- 工业物联网
+- 医疗健康IoMT
 ---
 
 # 腐蚀传感器在结构健康监测IoT中的应用

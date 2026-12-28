@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - differential-privacy-iot
-  - tee-edge-computing
-  - secure-multiparty-computation
+- differential-privacy-iot
+- tee-edge-computing
+- secure-multiparty-computation
 tags:
-  - 联邦学习
-  - 梯度泄露
-  - 差分隐私
-  - 安全聚合
-  - 同态加密
-  - TEE
-  - 隐私计算
-  - IoT
+- 联邦与群体学习
+- TEE机密计算
+- 隐私计算
 ---
 # 联邦学习隐私保护：从梯度泄露到多重防御
 

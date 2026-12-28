@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - rfid-uhf-passive-tag-iot
+- rfid-uhf-passive-tag-iot
 tags:
-  - RAIN RFID
-  - EPC Gen2
-  - ISO 18000-63
-  - 防碰撞
-  - 读写器
-  - DRM
-  - LLRP
+- RFID与NFC
 ---
 # RAIN RFID EPC Gen2协议与读写器设计
 

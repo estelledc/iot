@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - pcb-design-basics-iot
-  - pcb-high-speed-signal-routing
-  - pcb-dfm-design-for-manufacturing
+- pcb-design-basics-iot
+- pcb-high-speed-signal-routing
+- pcb-dfm-design-for-manufacturing
 tags:
-  - 叠层
-  - 阻抗控制
-  - 微带线
-  - 带状线
-  - PDN
-  - 多层板
+- 电源管理
+- PCB与EMC
 ---
 # PCB叠层设计与阻抗控制
 

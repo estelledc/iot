@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - puf-device-authentication
-  - secure-boot-root-of-trust
-  - ota-secure-update
+- puf-device-authentication
+- secure-boot-root-of-trust
+- ota-secure-update
 tags:
-  - FIDO2
-  - WebAuthn
-  - Passkeys
-  - 设备认证
-  - FDO
-  - 安全元件
-  - CTAP2
-  - IoT身份
+- 可靠性与认证
+- 联邦与群体学习
+- 硬件信任根
+- 零信任与认证
 ---
 # 身份联邦 FIDO2/WebAuthn 在 IoT 中的应用
 

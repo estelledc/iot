@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - z-wave-protocol-smart-home
+- z-wave-protocol-smart-home
 tags:
-  - Z-Wave
-  - Long Range
-  - ZWLR
-  - 800系列
-  - DSSS
-  - Silicon Labs
-  - TrustZone
+- Z-Wave
+- 无线物理层
+- TEE机密计算
+- 室内定位
 ---
 # Z-Wave Long Range 800系列芯片新特性
 

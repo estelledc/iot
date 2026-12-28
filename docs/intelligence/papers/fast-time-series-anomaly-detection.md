@@ -7,22 +7,21 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 17
 prerequisites:
-  - edge-anomaly-detection
-  - time-series-transformer
-  - contrastive-learning-sensor
+- edge-anomaly-detection
+- time-series-transformer
+- contrastive-learning-sensor
 tags:
-  - Time Series
-  - Anomaly Detection
-  - IoT Sensors
-  - Fast Inference
-  - Edge AI
+- 传感器
+- 无线物理层
+- 边缘AI
+- 异常检测与时序
 target_paper:
-  title: "Fast and Accurate Anomaly Detection in Time Series"
+  title: Fast and Accurate Anomaly Detection in Time Series
   authors:
-    - Emanuele Mele
-    - Massimo Cafaro
-    - Angelo Coluccia
-    - Italo Epicoco
+  - Emanuele Mele
+  - Massimo Cafaro
+  - Angelo Coluccia
+  - Italo Epicoco
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.02046v1

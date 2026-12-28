@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lpwan-comparison
-  - lora-vs-sigfox-vs-nbiot
+- lpwan-comparison
 tags:
-  - NB-Fi
-  - LPWAN
-  - 超窄带
-  - WAVIoT
-  - UNB
-  - 俄罗斯
-  - Sigfox对比
+- LPWAN
 ---
 # NB-Fi协议在IoT中的技术特点分析
 

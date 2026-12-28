@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - current-sense-resistor-shunt
-  - adc-calibration-offset-gain-error
+- current-sense-resistor-shunt
+- adc-calibration-offset-gain-error
 tags:
-  - 霍尔效应
-  - 电流传感
-  - 开环闭环
-  - 隔离
-  - 校准
-  - ACS712
-  - 零点漂移
+- 传感器
+- 传感器融合与校准
+- 无线物理层
 ---
 # 霍尔效应电流传感器设计与校准
 

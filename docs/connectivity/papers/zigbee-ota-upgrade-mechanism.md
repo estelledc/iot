@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 17
 prerequisites:
-  - zigbee-3-0-protocol-stack
+- zigbee-3-0-protocol-stack
 tags:
-  - Zigbee
-  - OTA
-  - ZCL
-  - 固件升级
-  - 设备管理
-  - 安全启动
-  - 低带宽
+- Zigbee
+- 硬件信任根
+- 固件与OTA安全
 ---
 # Zigbee OTA固件升级机制与实现
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - edge-computing-survey
-  - fog-computing-architecture
+- edge-computing-survey
+- fog-computing-architecture
 tags:
-  - 数字孪生
-  - ISO 23247
-  - Omniverse
-  - Gazebo
-  - DTDL
-  - 边云协同
-  - 实时同步
+- MCU
+- 数字孪生
 ---
 # 数字孪生计算框架
 

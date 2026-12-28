@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - nfc-ndef-data-exchange
+- nfc-ndef-data-exchange
 tags:
-  - NFC
-  - 读卡器模式
-  - 卡模拟
-  - HCE
-  - 安全元件
-  - 门禁
-  - AID
+- RFID与NFC
+- 硬件信任根
 ---
 # NFC读卡器模式与卡模拟在IoT中的应用
 

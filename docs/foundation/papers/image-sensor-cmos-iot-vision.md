@@ -7,14 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - event-camera-dvs-iot
+- event-camera-dvs-iot
 tags:
-  - CMOS
-  - 图像传感器
-  - MIPI-CSI-2
-  - DVP
-  - 低功耗视觉
-  - IoT摄像头
+- 传感器
+- 低功耗
+- 多模态感知
 ---
 # CMOS图像传感器在IoT视觉应用中的选型
 

@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - sensor-fault-detection-isolation
-  - functional-safety-sil-iot
-  - mems-accelerometer-adxl345
+- sensor-fault-detection-isolation
+- functional-safety-sil-iot
+- mems-accelerometer-adxl345
 tags:
-  - 自测试
-  - BIST
-  - 诊断覆盖率
-  - 功能安全
-  - WHO_AM_I
-  - 传感器健康
-  - SIL
+- 传感器
+- 传感器融合与校准
+- 可靠性与认证
 ---
 # 传感器自测试与自动诊断功能实现
 

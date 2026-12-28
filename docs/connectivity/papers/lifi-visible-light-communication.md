@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - infrared-communication-irda-iot
-  - hybrid-connectivity-multi-protocol
+- infrared-communication-irda-iot
+- multi-protocol-gateway
 tags:
-  - LiFi
-  - VLC
-  - 802.11bb
-  - OFDM
-  - 可见光定位
-  - LED
-  - 光无线通信
+- Wi-Fi
+- 无线物理层
+- 室内定位
 ---
 # 可见光通信 LiFi 技术：用灯光传数据
 

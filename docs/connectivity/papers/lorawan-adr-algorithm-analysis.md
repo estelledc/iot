@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - lora-spread-factor-optimization
+- lora-spread-factor-optimization
 tags:
-  - LoRaWAN
-  - ADR
-  - 扩频因子
-  - SNR
-  - 网络容量
-  - LinkADRReq
-  - 移动性
+- LoRaWAN
+- 无线物理层
 ---
 # LoRaWAN ADR自适应速率算法深度分析
 

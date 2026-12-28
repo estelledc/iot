@@ -6,15 +6,14 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- ipv6-6lowpan-rpl
+- duty-cycle-mac-protocol-iot
 tags:
-  - 跨层设计
-  - 协议栈优化
-  - ETX
-  - 占空比MAC
-  - RPL
-  - 能量协同
-  - PHY-MAC
+- 低功耗
+- MAC与多址
+- Mesh组网
+- IPv6与6LoWPAN
 ---
 # 跨层设计在IoT协议栈优化中的方法
 

@@ -7,26 +7,24 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 22
 prerequisites:
-  - iot-security-systematic-review
-  - zero-trust-iot
-  - semantic-communication-iot-future
+- iot-security-systematic-review
+- zero-trust-iot
+- semantic-communication-iot
 tags:
-  - 语义通信
-  - IoT安全
-  - 物理层安全
-  - 隐蔽通信
-  - 加密
-  - 6G
+- 无线物理层
+- AI安全
+- 6G与ISAC
+- 语义通信
 target_paper:
-  title: "Rethinking Wireless Communication Security in Semantic Internet of Things"
+  title: Rethinking Wireless Communication Security in Semantic Internet of Things
   authors:
-    - Hongyang Du
-    - Jiacheng Wang
-    - Dusit Niyato
-    - Jiawen Kang
-    - Zehui Xiong
-    - Mohsen Guizani
-    - Dong In Kim
+  - Hongyang Du
+  - Jiacheng Wang
+  - Dusit Niyato
+  - Jiawen Kang
+  - Zehui Xiong
+  - Mohsen Guizani
+  - Dong In Kim
   year: 2022
   doi: 10.48550/arXiv.2210.04474
   url: https://arxiv.org/abs/2210.04474

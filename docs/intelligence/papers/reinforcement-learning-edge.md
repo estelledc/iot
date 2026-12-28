@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - on-device-training
-  - model-compression-edge
+- on-device-training
+- model-compression-edge
 tags:
-- 强化学习
-- DQN
-- PPO
-- SAC
-- 边缘调度
-- Sim-to-Real
-- 多智能体
-- DVFS
+- 低功耗
+- 图神经网络与强化学习
 ---
 # 强化学习在边缘自适应中的应用
 

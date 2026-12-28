@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lithium-battery-charging-profile
-  - emc-fundamentals-iot-device
+- lithium-battery-charging-profile
+- emc-fundamentals-iot-device
 tags:
-  - 无线充电
-  - Qi
-  - 感应耦合
-  - 线圈设计
-  - WPT
-  - 电池充电
-  - IoT
+- 电源管理
+- 电池与BMS
 ---
 # 物联网设备无线充电技术与线圈设计
 

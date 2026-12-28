@@ -7,17 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - rtos-comparison
-  - yocto-buildroot-embedded-linux
+- bare-metal-vs-rtos-decision
+- rtos-comparison
+- yocto-buildroot-embedded-linux
 tags:
-  - 嵌入式Linux
-  - RTOS
-  - FreeRTOS
-  - Yocto
-  - 实时性
-  - 异构混合
-  - IoT选型
+- RTOS
+- 嵌入式Linux
 ---
 
 # 嵌入式Linux与RTOS在IoT设备中的选择

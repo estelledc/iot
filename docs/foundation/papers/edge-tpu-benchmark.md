@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - coral-edge-tpu-integration
-  - edge-ai-npu-comparison
+- coral-edge-tpu-integration
+- edge-ai-npu-comparison
 tags:
-  - Edge-TPU
-  - NPU
-  - Jetson
-  - MLPerf
-  - 能效
-  - 边缘推理
-  - 量化
+- 边缘AI
+- 模型压缩与量化
 ---
 
 # 边缘 AI 加速器对比：Edge TPU vs NPU vs GPU

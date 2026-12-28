@@ -7,22 +7,20 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 24
 prerequisites:
-  - jupiter
-  - collaborative-inference-survey
-  - split-computing
+- jupiter
+- collaborative-inference-survey
+- split-computing
 tags:
-  - 大模型
-  - 边缘智能
-  - 协作部署
-  - 微服务推理
-  - 多模态
-  - IoT应用
+- 容器与云边编排
+- 边缘AI
+- 端侧LLM与Transformer
+- 多模态感知
 target_paper:
-  title: "Edge Large AI Models: Collaborative Deployment and IoT Applications"
+  title: 'Edge Large AI Models: Collaborative Deployment and IoT Applications'
   authors:
-    - Zixin Wang
-    - Yuanming Shi
-    - Khaled B. Letaief
+  - Zixin Wang
+  - Yuanming Shi
+  - Khaled B. Letaief
   year: 2025
   doi: 10.48550/arXiv.2505.03139
   url: https://arxiv.org/abs/2505.03139

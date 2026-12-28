@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - pwm-motor-control-embedded
-  - servo-motor-control-protocol
+- pwm-motor-control-embedded
+- servo-motor-control-protocol
 tags:
-  - 步进电机
-  - 驱动器
-  - 细分
-  - STEP/DIR
-  - 失步
-  - 精密控制
-  - IoT
+- 执行器与显示
 ---
 # 步进电机驱动器在IoT精密控制中的应用
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - uwb-positioning
+- uwb-positioning
 tags:
-  - 矿山安全
-  - 瓦斯监测
-  - 矿用5G
-  - 人员定位
-  - UWB
-  - 边缘计算
-  - 漏泄通信
-  - 防爆
+- UWB
+- 边缘计算
+- 工业物联网
+- 室内定位
 ---
 # 矿山安全监测物联网
 

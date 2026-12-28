@@ -7,21 +7,16 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - nas-edge-models
-  - one-shot-nas-edge
+- nas-edge-models
+- one-shot-nas-edge
 tags:
-  - DARTS
-  - NAS
-  - 可微分搜索
-  - 边缘模型
-  - AutoML
-  - 模型设计
+- 架构搜索NAS
 target_paper:
-  title: "DARTS: Differentiable Architecture Search"
+  title: 'DARTS: Differentiable Architecture Search'
   authors:
-    - Hanxiao Liu
-    - Karen Simonyan
-    - Yiming Yang
+  - Hanxiao Liu
+  - Karen Simonyan
+  - Yiming Yang
   year: 2019
   doi: 10.48550/arXiv.1806.09055
   url: https://arxiv.org/abs/1806.09055

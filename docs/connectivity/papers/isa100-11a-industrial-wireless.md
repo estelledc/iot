@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - hart-protocol-4-20ma-digital
-  - ethernet-industrial-iot-tsn
+- hart-protocol-4-20ma-digital
+- tsn-detnet-industrial
 tags:
-  - ISA100.11a
-  - IEC 62734
-  - 工业无线
-  - TDMA
-  - WirelessHART
-  - 6LoWPAN
-  - 过程自动化
+- MCU
+- 接口与总线
+- 工业总线
+- MAC与多址
 ---
 # ISA100.11a工业无线标准与应用
 

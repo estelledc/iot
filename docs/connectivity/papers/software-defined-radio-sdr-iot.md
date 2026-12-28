@@ -6,15 +6,11 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- modulation-schemes-iot-comparison
 tags:
-  - SDR
-  - GNU Radio
-  - USRP
-  - 协议原型
-  - 频谱分析
-  - HackRF
-  - IoT调试
+- 射频与天线
+- 频谱与共存
 ---
 # 软件定义无线电SDR在IoT原型中的应用
 

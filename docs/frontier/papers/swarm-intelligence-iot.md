@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - mesh-network-self-healing-routing
+- mesh-network-self-healing-routing
 tags:
-- 群体智能
-- ACO
-- PSO
-- 蜂群机器人
-- 涌现
-- 分布式共识
-- IoT
-- Boids
+- 图神经网络与强化学习
+- 无人机与机器人
 ---
 # 群体智能（Swarm Intelligence）：从蚁群到万物协作
 

@@ -7,16 +7,11 @@ content_type: survey
 difficulty: beginner
 reading_time: 20
 prerequisites:
-  - rf-energy-harvesting-rectenna
-  - ble-module-hardware-design
+- rf-energy-harvesting-rectenna
+- ble-module-hardware-design
 tags:
-  - RFID
-  - NFC
-  - EPC Gen2
-  - 反向散射
-  - 感知
-  - RAIN
-  - 物联网
+- RFID与NFC
+- 反向散射
 ---
 # RFID 感知识别技术综述
 

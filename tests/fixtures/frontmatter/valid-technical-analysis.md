@@ -11,9 +11,6 @@ prerequisites:
 tags:
   - MQTT
   - 消息协议
-source_status: UNVERIFIED
-review_status: UNREVIEWED
-last_reviewed: UNKNOWN
 ---
 
 # MQTT 5.0 深入解析

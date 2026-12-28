@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - arm-cortex-m-architecture-overview
+- bare-metal-vs-rtos-decision
+- arm-cortex-m-architecture-overview
 tags:
-  - 软硬件协同设计
-  - HAL
-  - 架构划分
-  - SystemC
-  - IoT系统
-  - 接口规范
+- 传感器
 ---
 # IoT系统软硬件协同设计方法论
 

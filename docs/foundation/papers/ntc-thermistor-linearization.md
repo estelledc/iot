@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - adc-resolution-snr-enob
-  - bridge-circuit-sensor-excitation
+- adc-resolution-snr-enob
+- bridge-circuit-sensor-excitation
 tags:
-  - NTC
-  - 热敏电阻
-  - Steinhart-Hart
-  - 查表
-  - 线性化
-  - 测温
-  - ADC
+- 传感器
+- ADC与DAC
+- 传感器融合与校准
+- 接口与总线
 ---
 # NTC热敏电阻线性化方法与查表算法
 

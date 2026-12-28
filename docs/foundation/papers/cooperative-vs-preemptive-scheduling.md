@@ -6,15 +6,10 @@ layer: 1
 content_type: comparison
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- bare-metal-vs-rtos-decision
 tags:
-  - 协作式调度
-  - 抢占式调度
-  - FreeRTOS
-  - protothreads
-  - 实时性
-  - 栈开销
-  - IoT
+- RTOS
 ---
 # 协作式与抢占式调度在资源受限设备中的权衡
 

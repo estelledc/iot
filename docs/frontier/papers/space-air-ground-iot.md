@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 32
 prerequisites:
-  - satellite-iot
-  - satellite-iot-leo-connectivity
+- satellite-iot
+- satellite-iot-leo-connectivity
 tags:
-- SAGIN
-- LEO
-- NTN
 - 卫星物联网
-- UAV
-- HAP
-- 天地一体化
-- 3GPP
+- 无人机与机器人
 ---
 # 天地一体化 IoT 网络
 

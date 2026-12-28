@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - dma-controller-mcu-optimization
-  - signal-conditioning-amplifier-filter
+- dma-controller-mcu-optimization
+- signal-conditioning-amplifier-filter
 tags:
-  - DAC
-  - I2S
-  - PWM
-  - 音频输出
-  - 执行器控制
-  - DMA
-  - 数模转换
+- ADC与DAC
+- MCU
 ---
 # DAC在IoT音频输出与执行器控制中的应用
 

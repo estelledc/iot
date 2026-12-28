@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - wifi-6-ofdma-mu-mimo-iot
-  - wifi-6e-6ghz-band-iot
+- wifi-6-ofdma-mu-mimo-iot
+- wifi-6e-6ghz-band-iot
 tags:
-  - Wi-Fi 7
-  - 802.11be
-  - MLO
-  - TWT
-  - OFDMA
-  - IoT接入
-  - HaLow
+- MCU
+- Wi-Fi
 ---
 # WiFi 7 (802.11be) 对物联网接入的适用性分析
 

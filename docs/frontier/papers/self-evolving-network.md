@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - reinforcement-learning-edge
-  - digital-twin-edge-offloading
+- reinforcement-learning-edge
+- digital-twin-edge-offloading
 tags:
-- Self-X
-- SON
-- ZSM
-- O-RAN
-- 意图驱动
-- 闭环优化
-- 自愈合
-- IoT
+- Mesh组网
+- SDN与新型网络
 ---
 # 自进化网络（Self-X Networks）：从人工运维到网络自治
 

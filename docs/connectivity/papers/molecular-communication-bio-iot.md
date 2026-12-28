@@ -6,15 +6,11 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- modulation-schemes-iot-comparison
 tags:
-  - 分子通信
-  - 生物物联网
-  - 纳米网络
-  - 扩散信道
-  - 体内传感
-  - 靶向递送
-  - ISI
+- 传感器
+- 无线物理层
 ---
 # 分子通信在生物IoT纳米网络中的前沿
 

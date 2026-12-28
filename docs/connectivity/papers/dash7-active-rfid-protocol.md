@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lpwan-comparison
-  - low-power-wide-area-network-survey
+- lpwan-comparison
+- low-power-wide-area-network-survey
 tags:
-- DASH7
-- ISO 18000-7
-- 有源RFID
-- Sub-GHz
-- BLAST
+- RFID与NFC
 - LPWAN
-- 资产追踪
+- 供应链与冷链
 ---
 
 # DASH7有源RFID协议在IoT中的应用

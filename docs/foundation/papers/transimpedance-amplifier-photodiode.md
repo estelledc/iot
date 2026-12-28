@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - op-amp-selection-iot-sensor
-  - photodiode-phototransistor-comparison
-  - signal-conditioning-amplifier-filter
+- op-amp-selection-iot-sensor
+- photodiode-phototransistor-comparison
+- signal-conditioning-amplifier-filter
 tags:
-  - 跨阻放大器
-  - 光电二极管
-  - TIA
-  - 稳定性补偿
-  - 光电传感
-  - 噪声
-  - 模拟前端
+- 传感器
+- 模拟前端
+- MCU
+- 无线物理层
 ---
 # 跨阻放大器与光电二极管读出设计
 

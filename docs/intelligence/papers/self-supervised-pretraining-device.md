@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - contrastive-learning-sensor
-  - on-device-training
+- contrastive-learning-sensor
+- on-device-training
 tags:
-- 自监督
-- SimCLR
-- MoCo
-- MAE
-- TS2Vec
-- 少样本
-- 端侧预训练
 - 传感器
+- 端侧与持续学习
 ---
 # 自监督预训练在端侧的应用
 

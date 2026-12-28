@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - freertos-task-scheduling-deep-dive
-  - rpmsg-multicore-communication
+- freertos-task-scheduling-deep-dive
+- rpmsg-multicore-communication
 tags:
-  - 多核MCU
-  - AMP
-  - SMP
-  - OpenAMP
-  - FreeRTOS
-  - 核间通信
-  - 实时性
+- MCU
+- RTOS
 ---
 # 多核MCU的AMP与SMP运行模式分析
 

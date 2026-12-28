@@ -7,15 +7,10 @@ content_type: comparison
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - pwm-motor-control-embedded
+- pwm-motor-control-embedded
 tags:
-  - 继电器
-  - 固态继电器
-  - SSR
-  - 强电控制
-  - 光耦
-  - 触点
-  - IoT执行器
+- 模拟前端
+- 电源管理
 ---
 # 继电器与固态继电器在IoT控制中的选型
 

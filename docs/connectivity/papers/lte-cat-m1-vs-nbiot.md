@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - cellular-iot-evolution-2g-5g
-  - lpwan-comparison
+- cellular-iot-evolution-2g-5g
+- lpwan-comparison
 tags:
-  - LTE-M
-  - Cat-M1
-  - NB-IoT
-  - 蜂窝物联网
-  - PSM
-  - 移动性
-  - 双模
+- 低功耗
+- NB-IoT与LTE-M
 ---
 # LTE Cat-M1与NB-IoT技术选型决策
 

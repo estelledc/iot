@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - cognitive-radio-spectrum
+- cognitive-radio-spectrum
 tags:
-  - TVWS
-  - 白频谱
-  - 认知无线电
-  - 地理位置数据库
-  - IEEE-802.22
-  - 农村覆盖
-  - LPWAN
+- LPWAN
+- 频谱与共存
 ---
 # 电视白频谱TVWS在IoT中的大范围连接
 

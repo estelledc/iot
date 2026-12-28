@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - photodiode-phototransistor-comparison
-  - color-sensor-tcs34725
+- photodiode-phototransistor-comparison
+- color-sensor-tcs34725
 tags:
-  - ALS
-  - 环境光
-  - 光谱匹配
-  - lux
-  - I2C
-  - 自动亮度
-  - 低功耗
+- 传感器
+- 接口与总线
+- 低功耗
+- 农牧与环境监测
 ---
 
 # 环境光传感器ALS在IoT设备中的集成

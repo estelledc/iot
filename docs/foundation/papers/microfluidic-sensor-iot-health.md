@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - biosensor-electrochemical-iot
-  - electrochemical-gas-sensor-principle
+- biosensor-electrochemical-iot
+- electrochemical-gas-sensor-principle
 tags:
-  - 微流控
-  - 生物传感
-  - 电化学
-  - 可穿戴健康
-  - lab-on-chip
-  - IoT医疗
-  - 即时检测
+- 传感器
+- 医疗健康IoMT
 ---
 # 微流控传感器在IoT健康检测中的前沿
 

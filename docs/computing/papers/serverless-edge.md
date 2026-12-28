@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - edge-computing-survey
-  - container-orchestration-edge
+- edge-computing-survey
+- container-orchestration-edge
 tags:
-- Serverless
-- FaaS
 - 边缘计算
-- 冷启动
 - WebAssembly
-- OpenFaaS
-- 事件驱动
+- 容器与云边编排
 ---
 # Serverless 边缘计算：事件驱动的物联网计算新范式
 

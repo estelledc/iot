@@ -7,14 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
+- arm-cortex-m-architecture-overview
 tags:
-  - NVIC
-  - Cortex-M
-  - 中断优先级
-  - 嵌套中断
-  - FreeRTOS
-  - 实时系统
+- MCU
+- RTOS
 ---
 # NVIC中断优先级配置与嵌套中断设计
 

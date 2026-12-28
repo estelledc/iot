@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 30
 prerequisites:
-  - supply-chain-iot
-  - cold-chain-traceability
-  - satellite-iot
+- supply-chain-iot
+- cold-chain-traceability
+- satellite-iot
 tags:
-- 跨境物流
-- 集装箱追踪
-- 卫星IoT
-- 地理围栏
-- 电子提单
-- DCSA
-- ETA预测
-- 供应链可视化
+- 卫星物联网
+- 工业物联网
+- 供应链与冷链
 ---
 # 跨境物流 IoT 系统
 

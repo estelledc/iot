@@ -7,15 +7,10 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - esd-protection-circuit-design
+- esd-protection-circuit-design
 tags:
-  - 反接保护
-  - MOSFET
-  - TVS
-  - 过压保护
-  - ESD
-  - 理想二极管
-  - 电源保护
+- 电源管理
+- PCB与EMC
 ---
 # 反接保护与过压保护电路设计
 

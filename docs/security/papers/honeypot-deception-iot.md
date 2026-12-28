@@ -7,18 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - intrusion-detection-edge
-  - network-traffic-anomaly-ml
-  - ics-protocol-security
+- intrusion-detection-edge
+- network-traffic-anomaly-ml
+- ics-protocol-security
 tags:
-  - 蜜罐
-  - 诱骗技术
-  - 威胁情报
-  - Cowrie
-  - Conpot
-  - MQTT
-  - T-Pot
-  - IoT安全
+- MQTT
+- 入侵检测与蜜罐
 ---
 # IoT 蜜罐与诱骗技术
 

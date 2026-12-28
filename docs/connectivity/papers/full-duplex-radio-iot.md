@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - cognitive-radio-spectrum
-  - fading-multipath-iot-channel
+- cognitive-radio-spectrum
+- fading-multipath-iot-channel
 tags:
-  - 全双工
-  - 自干扰消除
-  - SIC
-  - 中继
-  - RFID
-  - IBFD
-  - 频谱效率
+- RFID与NFC
+- 无线物理层
+- 频谱与共存
 ---
 # 全双工无线电在IoT中的自干扰消除
 

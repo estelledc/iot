@@ -6,15 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- ldo-vs-dcdc-power-supply
 tags:
-  - Buck
-  - 降压转换器
-  - 轻载效率
-  - EMI
-  - 电感选型
-  - CCM
-  - PFM
+- 电源管理
+- PCB与EMC
 ---
 # Buck降压转换器在IoT设备中的设计要点
 

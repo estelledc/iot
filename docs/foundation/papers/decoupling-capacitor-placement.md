@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - power-integrity-pdn-design
-  - signal-integrity-crosstalk
+- signal-integrity-crosstalk
 tags:
-  - 去耦电容
-  - PDN
-  - MLCC
-  - ESL
-  - PCB布局
-  - 电源完整性
-  - DC偏压
+- 电源管理
 ---
 # 去耦电容选型与PCB放置策略
 
@@ -132,6 +125,46 @@ $$f_{\text{anti}} \approx \frac{1}{2\pi\sqrt{L_1\, C_2}}, \qquad Z_{\text{anti,p
     部分传统低压差线性稳压器（如经典 AMS1117 等双极型老架构 LDO）在环路相位补偿上依赖输出电解/钽电容自带的 **$0.3\,\Omega\text{--}2.0\,\Omega$ ESR 零点** 来抵消极点相移。若直接换成 $10\,\mu\text{F}$ 超低 ESR（$< 10\text{ m}\Omega$）MLCC，相位裕度跌破 $0^\circ$ 会使 LDO 输出产生数百毫伏持续正弦自激振荡！选型必须核对 LDO 手册的 `ESR Tunnel / Ceramic Capacitor Stable` 图表，或改用原生支持 `0 Ω ESR MLCC` 的现代 CMOS LDO。
 
 ---
+
+## 5. 频域复阻抗扫频核算脚本与双端口 VNA 实测法
+
+在投板前无需昂贵全波电磁软件，先用 Python 跑一遍包含直流偏置降额容值与实装过孔电感的复导纳合成脚本，即可一眼抓出所有超过 $Z_{\mathrm{target}}$ 的反谐振盲区：
+
+```python
+import numpy as np
+
+def simulate_pdn_impedance(caps: list[tuple[float, float, float, int]],
+                           freqs_hz: np.ndarray) -> np.ndarray:
+    """
+    计算多组并联去耦电容阵列的合成驱动点阻抗 |Z_pdn(f)|
+    caps: 列表，每项为 (C_eff_F, ESR_Ohm, L_tot_H, count_parallel)
+          注意: C_eff_F 必须填入查阅厂商 DC Bias 曲线后的偏置有效容值，L_tot_H 含过孔安装电感!
+    """
+    w = 2.0 * np.pi * freqs_hz
+    y_total = np.zeros_like(w, dtype=np.complex128)
+    for c_eff, esr, l_tot, n_par in caps:
+        z_single = esr + 1j * (w * l_tot - 1.0 / (w * c_eff))
+        y_total += n_par / z_single
+    return np.abs(1.0 / y_total)
+
+# 示例核验: 目标 50 mOhm (1kHz ~ 200MHz)
+f_grid = np.logspace(5, 8.3, 1000)
+# 优化后平滑阶梯网络: 1x 22uF 聚合物阻尼电容 + 2x 2.2uF(有效1.2uF) + 4x 220nF(有效180nF) + 6x 22nF 0402
+optimized_network = [
+    (22e-6,  0.035, 1.8e-9, 1),  # 聚合物钽电容: ESR=35mOhm 强力阻尼低频谐振
+    (1.2e-6, 0.008, 0.8e-9, 2),  # 0402 2.2uF @ 1.0V 偏置后
+    (180e-9, 0.012, 0.7e-9, 4),  # 0402 220nF x4 并联压低 ESL
+    (22e-9,  0.018, 0.65e-9, 6), # 0402/0201 高频阵列
+]
+z_mag_mohm = simulate_pdn_impedance(optimized_network, f_grid) * 1e3
+print(f"100kHz~100MHz 最大阻抗峰值: {z_mag_mohm[(f_grid>=1e5)&(f_grid<=1e8)].max():.1f} mOhm")
+```
+
+**板级毫欧级阻抗怎么实测？** 普通单端口 $S_{11}$ 反射法测 $50\ \mathrm{m\Omega}$ 时反射系数 $\Gamma = \frac{0.05 - 50}{0.05 + 50} = -0.998$ 与理想短路 $-1.000$ 仅差 $0.2\%$，完全被夹具校准误差淹没。工业标准采用 **Keysight 双端口并联直通法（2-Port Shunt-Through）**：VNA 端口 1 与端口 2（均为 $Z_0 = 50\ \Omega$）通过两根极短同轴探针分别接在同一对电源/地焊盘两侧以消除探针接触串联电感，由正向传输系数 $S_{21}$ 直接解算被测毫欧阻抗（低频需串入电缆铁氧体磁环隔离同轴屏蔽层共模地环路）：
+
+$$
+Z_{\mathrm{PDN}} = \frac{Z_0}{2} \cdot \frac{S_{21}}{1 - S_{21}} = 25\ \Omega \cdot \frac{S_{21}}{1 - S_{21}}
+$$
 
 ## 参考文献
 

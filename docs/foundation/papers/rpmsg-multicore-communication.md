@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rtos-ipc-mechanisms-survey
-  - embedded-linux-vs-rtos-iot
+- rtos-ipc-mechanisms-survey
+- embedded-linux-vs-rtos-iot
 tags:
-  - RPMsg
-  - remoteproc
-  - 异构多核
-  - OpenAMP
-  - virtio
-  - AMP
-  - IoT SoC
+- MCU
 ---
 # RPMsg多核异构通信在IoT SoC中的应用
 

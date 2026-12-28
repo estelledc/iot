@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - nb-iot-deployment
-  - multi-sensor-fusion
-  - bacnet-building-automation-iot
+- nb-iot-deployment
+- multi-sensor-fusion
+- bacnet-building-automation-iot
 tags:
-- 智慧消防
-- 烟感
-- 多传感器融合
-- NB-IoT
-- ASD
-- 误报抑制
-- AI视频检测
+- 传感器
+- 传感器融合与校准
+- NB-IoT与LTE-M
+- 智慧建筑与城市
 ---
 # 智慧消防预警系统
 

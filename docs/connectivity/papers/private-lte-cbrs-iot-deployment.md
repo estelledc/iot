@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - private-5g-networks
-  - cellular-iot-evolution-2g-5g
+- private-5g-networks
+- cellular-iot-evolution-2g-5g
 tags:
-  - 私有LTE
-  - CBRS
-  - SAS
-  - CBSD
-  - 企业专网
-  - GAA
-  - PAL
+- NB-IoT与LTE-M
+- 频谱与共存
 ---
 # 私有LTE CBRS频段IoT部署方案
 

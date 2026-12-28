@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - isim-integrated-sim-iot
-  - iot-sim-management-platform
-  - roaming-global-iot-sim-esim
+- isim-integrated-sim-iot
+- iot-sim-management-platform
+- roaming-global-iot-sim-esim
 tags:
-  - eSIM
-  - eUICC
-  - SGP.02
-  - SGP.32
-  - SM-DP
-  - 远程配置
-  - 蜂窝IoT
+- NB-IoT与LTE-M
 ---
 
 # eSIM IoT 远程配置与运营商切换

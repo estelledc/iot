@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - electrochemical-gas-sensor-principle
-  - sensor-calibration-polynomial-fit
-  - sensor-aging-drift-compensation
+- electrochemical-gas-sensor-principle
+- sensor-calibration-polynomial-fit
+- sensor-aging-drift-compensation
 tags:
-  - 水质监测
-  - 多参数
-  - pH
-  - 电导率
-  - 浊度
-  - 传感器阵列
-  - 环境IoT
+- 传感器
+- 农牧与环境监测
 ---
 # 水质传感器阵列与多参数监测系统
 

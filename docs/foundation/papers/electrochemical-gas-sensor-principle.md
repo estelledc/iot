@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - mox-metal-oxide-gas-sensor
-  - signal-conditioning-amplifier-filter
+- mox-metal-oxide-gas-sensor
+- signal-conditioning-amplifier-filter
 tags:
-  - 电化学传感器
-  - 恒电位仪
-  - TIA
-  - 气体检测
-  - 交叉敏感
-  - 寿命管理
-  - LMP91000
+- 传感器
 ---
 # 电化学气体传感器工作原理与寿命管理
 

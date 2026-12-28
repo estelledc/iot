@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - sigma-delta-modulator-sensor-readout
-  - capacitive-touch-sensor-design
+- sigma-delta-modulator-sensor-readout
+- capacitive-touch-sensor-design
 tags:
-  - 开关电容
-  - CDC
-  - 相关双采样
-  - MEMS读出
-  - 模拟IC
-  - 传感器接口
-  - 噪声
+- 传感器
+- 模拟前端
 ---
 # 开关电容电路在传感器接口中的应用
 

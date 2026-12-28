@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - iot-app-protocols
-  - ipv6-6lowpan-rpl
+- iot-app-protocols
+- ipv6-6lowpan-rpl
 tags:
-  - CoAP
-  - LwM2M
-  - 受限设备
-  - DTLS
-  - OSCORE
-  - IPSO
-  - Observe
-  - NB-IoT
+- NB-IoT与LTE-M
+- CoAP与LwM2M
+- QUIC与传输层
+- 轻量与后量子密码
 ---
 # CoAP 与 LwM2M：受限设备的轻量协议栈
 

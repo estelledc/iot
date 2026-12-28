@@ -7,14 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - hw-sw-codesign-iot-system
+- hw-sw-codesign-iot-system
 tags:
-  - iCE40
-  - FPGA
-  - 低功耗
-  - IceStorm
-  - 开源工具链
-  - Lattice
+- FPGA与ASIC
+- 低功耗
 ---
 # Lattice iCE40超低功耗FPGA在IoT中的应用
 

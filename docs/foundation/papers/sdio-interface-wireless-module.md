@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - sd-emmc-storage-embedded
-  - wifi-module-esp-at-firmware
+- sd-emmc-storage-embedded
+- wifi-module-esp-at-firmware
 tags:
-  - SDIO
-  - Wi-Fi模组
-  - CMD52
-  - 吞吐量
-  - STM32
-  - 总线
-  - 嵌入式
+- MCU
+- STM32
+- 接口与总线
+- Wi-Fi
 ---
 # SDIO接口在无线模组通信中的应用
 

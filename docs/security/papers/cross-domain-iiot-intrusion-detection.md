@@ -7,21 +7,19 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - intrusion-detection-edge
-  - ics-protocol-security
-  - federated-learning-iot
+- intrusion-detection-edge
+- ics-protocol-security
+- federated-learning-iot
 tags:
-  - IIoT
-  - Intrusion Detection
-  - Cross-Domain Generalization
-  - Lightweight ML
-  - 安全评估
+- 入侵检测与蜜罐
+- 工业物联网
 target_paper:
-  title: "Cross-Domain Generalization Failure in Lightweight Intrusion Detection Models for IIoT Networks"
+  title: Cross-Domain Generalization Failure in Lightweight Intrusion Detection Models
+    for IIoT Networks
   authors:
-    - MD Azizul Hakim
-    - Md Shihab Uddin
-    - Talha Ibne Anis
+  - MD Azizul Hakim
+  - Md Shihab Uddin
+  - Talha Ibne Anis
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.00553v1

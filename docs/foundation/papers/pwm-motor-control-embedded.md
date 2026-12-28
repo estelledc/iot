@@ -6,15 +6,13 @@ layer: 1
 content_type: tutorial
 difficulty: beginner
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- timer-counter-pwm-capture
+- mosfet-switching-circuit-iot
 tags:
-  - PWM
-  - 电机控制
-  - 占空比
-  - H桥
-  - 死区时间
-  - 嵌入式
-  - 执行器
+- MCU
+- 低功耗
+- 执行器与显示
 ---
 # PWM电机控制在嵌入式IoT执行器中的应用
 

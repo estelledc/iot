@@ -7,14 +7,11 @@ content_type: comparison
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - i2c-protocol-deep-dive
+- i2c-protocol-deep-dive
 tags:
-  - I2C
-  - SPI
-  - 总线选型
-  - 引脚预算
-  - 传感器接口
-  - IoT外设
+- 传感器
+- 接口与总线
+- 执行器与显示
 ---
 # I2C与SPI总线选型决策指南
 

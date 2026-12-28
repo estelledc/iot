@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - iot-app-protocols
-  - opc-ua-tsn-industrial
+- iot-app-protocols
+- opc-ua-tsn-industrial
 tags:
-  - 边缘网关
-  - 协议转换
-  - Modbus
-  - OPC UA
-  - MQTT
-  - 数据归一化
-  - Schema
+- 接口与总线
+- 工业总线
+- 网关与互操作
+- MQTT
 ---
 # 边缘网关协议转换架构
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - esim-iot-remote-provisioning
-  - iot-sim-management-platform
+- esim-iot-remote-provisioning
+- iot-sim-management-platform
 tags:
-  - iSIM
-  - eUICC
-  - TEE
-  - GSMA
-  - 蜂窝物联网
-  - Soft SIM
-  - Kigen
+- 能量收集
+- NB-IoT与LTE-M
+- TEE机密计算
 ---
 # iSIM集成SIM在IoT芯片中的嵌入方案
 

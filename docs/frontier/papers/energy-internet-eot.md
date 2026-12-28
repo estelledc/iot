@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - smart-grid-edge
+- smart-grid-edge
 tags:
-- 能量互联网
-- Energy Internet
-- EoT
-- 微网
-- V2G
-- P2P能源交易
-- DER
-- 智能电网
+- 智能电网与能源
 ---
 # 能量互联网（Energy Internet/EoT）：能源的 IoT 化转型
 

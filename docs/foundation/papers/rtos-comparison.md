@@ -7,16 +7,10 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - embedded-linux-vs-rtos-iot
+- bare-metal-vs-rtos-decision
+- embedded-linux-vs-rtos-iot
 tags:
-  - FreeRTOS
-  - Zephyr
-  - LiteOS
-  - TinyOS
-  - RTOS
-  - IoT
-  - 选型
+- RTOS
 ---
 # IoT 实时操作系统对比：FreeRTOS vs Zephyr vs LiteOS vs TinyOS
 

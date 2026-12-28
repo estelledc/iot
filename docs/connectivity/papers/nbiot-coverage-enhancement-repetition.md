@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - nb-iot-deployment
-  - lte-cat-m1-vs-nbiot
+- nb-iot-deployment
+- lte-cat-m1-vs-nbiot
 tags:
-  - NB-IoT
-  - 覆盖增强
-  - 重复传输
-  - MCL
-  - CE-Level
-  - Chase合并
-  - 链路预算
+- NB-IoT与LTE-M
+- 射频与天线
 ---
 # NB-IoT覆盖增强重复传输机制分析
 

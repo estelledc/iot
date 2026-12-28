@@ -7,17 +7,12 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - async-federated-learning
-  - privacy-computing-tee-fl
+- async-federated-learning
+- privacy-computing-tee-fl
 tags:
-  - 联邦学习
-  - FedAvg
-  - Non-IID
-  - 个性化FL
-  - FedGPA
-  - 隐私保护
-  - 边缘训练
-  - IoT
+- 射频与天线
+- 联邦与群体学习
+- 隐私计算
 ---
 # 联邦学习与物联网：隐私保护下的分布式智能
 

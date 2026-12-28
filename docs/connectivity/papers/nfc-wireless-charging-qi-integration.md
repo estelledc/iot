@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - nfc-ndef-data-exchange
+- nfc-ndef-data-exchange
 tags:
-  - NFC
-  - Qi
-  - WLC
-  - 无线充电
-  - 能量收集
-  - 电磁感应
-  - 天线共存
+- 电源管理
+- 能量收集
+- RFID与NFC
+- 射频与天线
 ---
 # NFC与Qi无线充电集成方案
 

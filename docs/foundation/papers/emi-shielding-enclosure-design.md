@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - emc-fundamentals-iot-device
-  - conducted-emi-filter-design
+- emc-fundamentals-iot-device
+- conducted-emi-filter-design
 tags:
-  - EMI屏蔽
-  - 法拉第笼
-  - 屏蔽效能
-  - 导电衬垫
-  - 机壳设计
-  - 板级屏蔽
-  - 波导截止
+- PCB与EMC
 ---
 
 # EMI屏蔽与机壳设计减少辐射发射

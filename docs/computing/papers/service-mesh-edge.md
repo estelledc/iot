@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - microservice-edge
-  - container-orchestration-edge
+- microservice-edge
+- container-orchestration-edge
 tags:
-- 服务网格
-- Istio
-- Linkerd
-- mTLS
-- Ambient Mesh
-- Envoy
+- Mesh组网
 - 边缘计算
+- 容器与云边编排
+- 轻量与后量子密码
 ---
 # 服务网格 Istio-lite 在边缘的应用
 

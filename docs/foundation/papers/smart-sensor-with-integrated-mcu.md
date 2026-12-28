@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - sensor-hub-concept-architecture
-  - i2c-protocol-deep-dive
+- sensor-hub-concept-architecture
+- i2c-protocol-deep-dive
 tags:
-  - 智能传感器
-  - 集成MCU
-  - 边缘预处理
-  - I3C
-  - 数字传感器
-  - 虚拟传感器
-  - IoT
+- 传感器
+- MCU
+- 接口与总线
+- 能量收集
 ---
 # 集成MCU的智能传感器架构与应用
 

@@ -7,17 +7,10 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - jupiter
-  - split-computing
+- jupiter
+- split-computing
 tags:
-  - 协作推理
-  - 流水线并行
-  - Jupiter
-  - EdgeShard
-  - Petals
-  - PowerInfer
-  - Prefill-Decode
-  - 边缘LLM
+- 协同与分割推理
 ---
 # 协作推理系统全景：多设备协同运行深度学习模型
 
@@ -88,7 +81,7 @@ $$F(i, j) = \min_{j' \in \mathcal{D}} \Big\{ F(i-1, j') + \mathbb{I}(j' \neq j)\
 
 | 现场硬件与网络条件 | 目标模型与并发特征 | 推荐架构路线 |
 | --- | --- | --- |
-| **单台 8 GB 边缘盒子** | $\le 7\text{B–}8\text{B}$ 稠密模型，单用户/低并发 | **不做跨机协作**（跨机必付网络税）：直接用 [AWQ / GGUF INT4](llm-quantization-gptq-awq.md) + [Medusa/EAGLE 投机解码](speculative-decoding-edge.md) |
+| **单台 8 GB 边缘盒子** | $\le 7\text{B–}8\text{B}$ 稠密模型，单用户/低并发 | **不做跨机协作**（跨机必付网络税）：直接用 [AWQ / GGUF INT4](llm-quantization-gptq-awq.md) + 多头投机解码（如 Medusa/EAGLE） |
 | **单台 12–16 GB 手机/平板（UFS 4.0）** | $13\text{B–}47\text{B}$ 具备激活稀疏性的模型（ReLU/MoE） | **PowerInfer-2** 单机内存-闪存冷热神经元异构调度[4] |
 | **2–4 台 4–8 GB 边缘盒子 + 百兆/千兆 LAN** | $13\text{B–}34\text{B}$ 单机必 OOM，低并发实时交互 | **Jupiter 式架构**：INT4 权重分片 + 序列内流水线 Prefill + 末级投机解码[1] |
 | **跨厂区/广域网松散节点（高丢包/随时掉线）** | 大参数模型离线批分析，容忍秒级步延迟 | **Petals 式架构**：块冗余托管 + 客户端隐状态备份与故障重路由[3] |

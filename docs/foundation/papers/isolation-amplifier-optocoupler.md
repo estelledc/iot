@@ -7,15 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - instrumentation-amplifier-ina
-  - current-sense-resistor-shunt
+- instrumentation-amplifier-ina
+- current-sense-resistor-shunt
 tags:
-  - 隔离放大器
-  - 光耦
-  - 电气隔离
-  - 高压测量
-  - 数字隔离器
-  - AMC1301
+- 模拟前端
+- MCU
+- 无线物理层
 ---
 # 隔离放大器与光耦隔离在高压测量中的对比
 

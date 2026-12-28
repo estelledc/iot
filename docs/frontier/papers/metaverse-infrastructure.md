@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - digital-twin-edge-offloading
-  - holographic-communication
-  - edge-computing-survey
+- digital-twin-edge-offloading
+- holographic-communication
+- edge-computing-survey
 tags:
-- 元宇宙
-- 边缘渲染
-- XR
+- 传感器融合与校准
 - 数字孪生
-- OpenXR
-- USD
-- 空间计算
-- IoT
+- 6G与ISAC
 ---
 # 元宇宙基础设施：支撑虚实融合的计算与网络底座
 

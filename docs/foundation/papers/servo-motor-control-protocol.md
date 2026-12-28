@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - pwm-motor-control-embedded
-  - uart-rs232-rs485-comparison
+- pwm-motor-control-embedded
+- uart-rs232-rs485-comparison
 tags:
-  - 舵机
-  - PWM
-  - 总线舵机
-  - Dynamixel
-  - 执行器
-  - 闭环控制
-  - IoT
+- MCU
+- 执行器与显示
 ---
 # 舵机控制协议PWM/总线式在IoT中的对比
 

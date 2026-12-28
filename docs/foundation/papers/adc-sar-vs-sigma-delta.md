@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - adc-resolution-snr-enob
-  - oversampling-noise-shaping-adc
+- adc-resolution-snr-enob
+- sigma-delta-modulator-sensor-readout
 tags:
-  - SAR
-  - Sigma-Delta
-  - ADC选型
-  - 过采样
-  - 多路复用
-  - ENOB
-  - 低功耗
+- ADC与DAC
+- 低功耗
 ---
 
 # SAR ADC与Sigma-Delta ADC架构对比与选型

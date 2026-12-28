@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - tinyml-anomaly-detection-vibration
-  - piezoelectric-vibration-sensor
+- tinyml-anomaly-detection-vibration
+- piezoelectric-vibration-sensor
 tags:
-  - 预测性维护
-  - IIoT
-  - 振动分析
-  - RUL
-  - 边缘AI
-  - PHM
-  - 故障诊断
+- 边缘AI
+- 异常检测与时序
+- 工业物联网
 ---
 # 工业 IoT 预测性维护
 

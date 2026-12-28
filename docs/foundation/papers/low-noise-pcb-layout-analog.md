@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - pcb-ground-plane-partitioning
-  - decoupling-capacitor-placement
+- pcb-ground-plane-partitioning
+- decoupling-capacitor-placement
 tags:
-  - 低噪声
-  - 模拟PCB
-  - 地平面
-  - 屏蔽
-  - ADC
-  - 串扰
-  - 布局
+- ADC与DAC
+- PCB与EMC
 ---
 # 低噪声模拟信号PCB布局设计规则
 

@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - cortex-m0-vs-m4-vs-m7
-  - soc-vs-mcu-vs-mpu-iot
+- cortex-m0-vs-m4-vs-m7
+- soc-vs-mcu-vs-mpu-iot
 tags:
-  - Cortex-M
-  - ARM
-  - MCU选型
-  - NVIC
-  - TrustZone
-  - DSP
-  - 低功耗
+- MCU
+- 低功耗
+- TEE机密计算
 ---
 # ARM Cortex-M系列架构总览与IoT选型
 

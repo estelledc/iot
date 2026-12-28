@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - bridge-circuit-sensor-excitation
-  - adc-sar-vs-sigma-delta
+- bridge-circuit-sensor-excitation
+- adc-sar-vs-sigma-delta
 tags:
-  - 称重传感器
-  - HX711
-  - 应变片
-  - 惠斯通电桥
-  - 24位ADC
-  - 校准
-  - PGA
+- 传感器
+- 模拟前端
+- ADC与DAC
+- 传感器融合与校准
 ---
 # 称重传感器与HX711 ADC接口设计
 

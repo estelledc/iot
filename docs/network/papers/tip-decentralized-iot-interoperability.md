@@ -7,20 +7,18 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 18
 prerequisites:
-  - iot-app-protocols
-  - mqtt5-deep-dive
-  - coap-lwm2m-constrained
+- iot-app-protocols
+- mqtt5-deep-dive
+- coap-lwm2m-constrained
 tags:
-  - IoT协议
-  - 互操作
-  - Intent-Based Networking
-  - Schema Adaptation
-  - MQTT
-  - CoAP
+- 网关与互操作
+- MQTT
+- CoAP与LwM2M
 target_paper:
-  title: "TIP: A Decentralized Intent-Based Protocol for Declarative IoT Interoperability and Sandboxed Schema Adaptation"
+  title: 'TIP: A Decentralized Intent-Based Protocol for Declarative IoT Interoperability
+    and Sandboxed Schema Adaptation'
   authors:
-    - Yeison David Mejia Mosquera
+  - Yeison David Mejia Mosquera
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2605.25332v1

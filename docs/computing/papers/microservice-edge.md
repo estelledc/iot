@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - container-orchestration-edge
-  - service-mesh-edge
-  - edge-message-queue-nats
+- container-orchestration-edge
+- service-mesh-edge
+- edge-message-queue-nats
 tags:
-- 微服务
-- 边缘计算
-- Sidecar
-- 服务网格
-- gRPC
 - MQTT
-- CRDT
-- 可观测性
+- 边缘计算
+- 容器与云边编排
 ---
 # 边缘微服务架构：设计模式与实践
 

@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - molecular-communication-bio-iot
-  - biosensor-electrochemical-iot
+- molecular-communication-bio-iot
+- biosensor-electrochemical-iot
 tags:
-- DNA存储
-- 生物计算
-- 分子传感
-- 纠错编码
-- 纳米孔测序
-- 合成生物学
-- 冷数据归档
-- DNA逻辑门
+- 传感器
+- MCU
+- 前沿计算介质
 ---
 # DNA 存储与生物计算：用生命的语言记录数据
 

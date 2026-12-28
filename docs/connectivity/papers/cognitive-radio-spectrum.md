@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
-prerequisites: UNKNOWN
+prerequisites:
+- frequency-band-regulation-iot
 tags:
-  - 认知无线电
-  - 动态频谱共享
-  - CBRS
-  - SAS
-  - TVWS
-  - 频谱感知
-  - DSA
+- NB-IoT与LTE-M
+- LPWAN
+- 频谱与共存
 ---
 # 认知无线电与动态频谱共享
 

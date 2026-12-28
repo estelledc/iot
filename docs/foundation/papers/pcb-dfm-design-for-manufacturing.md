@@ -7,17 +7,13 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - pcb-design-basics-iot
-  - bom-cost-optimization-iot
-  - testability-design-iot-hardware
+- pcb-design-basics-iot
+- bom-cost-optimization-iot
+- testability-design-iot-hardware
 tags:
-  - DFM
-  - 可制造性
-  - 线宽间距
-  - 钢网
-  - 拼板
-  - IPC
-  - 良率
+- RTOS
+- PCB与EMC
+- 工业物联网
 ---
 # PCB可制造性设计DFM检查清单
 

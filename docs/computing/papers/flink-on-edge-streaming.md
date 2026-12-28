@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - edge-message-queue-nats
-  - edge-computing-survey
+- edge-message-queue-nats
+- edge-computing-survey
 tags:
-- Apache Flink
-- 流处理
-- Watermark
-- Checkpoint
-- 边缘分析
-- Exactly-Once
-- PyFlink
+- 边缘存储与流处理
 ---
 # 流处理 Flink-on-Edge 实践
 

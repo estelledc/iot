@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - signal-conditioning-amplifier-filter
-  - adc-sar-vs-sigma-delta
+- signal-conditioning-amplifier-filter
+- adc-sar-vs-sigma-delta
 tags:
-  - 抗混叠
-  - 奈奎斯特
-  - ADC
-  - Sallen-Key
-  - 过采样
-  - 巴特沃斯
-  - 滤波器
+- ADC与DAC
 ---
 
 # 抗混叠滤波器设计与截止频率选择

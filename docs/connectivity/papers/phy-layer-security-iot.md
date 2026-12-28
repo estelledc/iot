@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - ble-security-pairing-bonding
-  - fading-multipath-iot-channel
+- ble-security-pairing-bonding
+- fading-multipath-iot-channel
 tags:
-  - 物理层安全
-  - 保密容量
-  - 人工噪声
-  - 信道密钥
-  - RF指纹
-  - 窃听信道
-  - IoT安全
+- 无线物理层
 ---
 # 物理层安全在IoT无线通信中的应用
 

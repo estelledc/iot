@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - flexible-pcb-rigid-flex-iot
-  - tactile-sensing-iot
+- flexible-pcb-rigid-flex-iot
+- tactile-sensing-iot
 tags:
-  - 柔性电子
-  - 印刷电子
-  - 可穿戴
-  - OTFT
-  - 可拉伸互连
-  - IoT传感
-  - 基底材料
+- 传感器
+- 传感器融合与校准
+- PCB与EMC
+- 工业物联网
 ---
 # 柔性电子与 IoT 融合：从可弯曲基底到可穿戴传感贴片
 

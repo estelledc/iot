@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - container-orchestration-edge
-  - wasm-edge-sandbox
-  - mec-5g-integration
+- container-orchestration-edge
+- wasm-edge-sandbox
+- mec-5g-integration
 tags:
-- 多租户
-- 隔离
-- Kata
-- TrustZone
-- SGX
-- Cilium
-- MIG
-- MEC
+- 雾计算与MEC
+- WebAssembly
+- TEE机密计算
 ---
 # 多租户边缘隔离技术
 

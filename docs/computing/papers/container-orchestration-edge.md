@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - kubeedge-openyurt-comparison
-  - wasm-edge-sandbox
+- kubeedge-openyurt-comparison
+- wasm-edge-sandbox
 tags:
-  - 容器编排
-  - containerd
-  - WebAssembly
-  - Kata Containers
-  - Firecracker
-  - 镜像优化
-  - 边缘运行时
+- WebAssembly
+- 容器与云边编排
+- 任务卸载与调度
 ---
 # 边缘容器编排技术：从 Docker 到轻量级运行时
 

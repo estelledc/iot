@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - self-supervised-pretraining-device
+- self-supervised-pretraining-device
 tags:
-- 对比学习
-- SimCLR
-- BYOL
 - 传感器
-- HAR
-- InfoNCE
-- 数据增强
+- 端侧与持续学习
 ---
 # 对比学习在传感器数据中的应用
 

@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 26
 prerequisites:
-  - esp32-s3-vs-c3-vs-h2
-  - risc-v-iot
+- esp32-s3-vs-c3-vs-h2
+- risc-v-iot
 tags:
-  - ESP32
-  - ESP-IDF
-  - Matter
-  - Wi-Fi
-  - BLE
-  - 原型开发
-  - FreeRTOS
+- MCU
+- ESP32
+- RTOS
+- BLE
 ---
 # ESP32 物联网开发平台深度分析
 

@@ -6,16 +6,10 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites:
-  - strain-gauge-wheatstone-bridge
+prerequisites: []
 tags:
-  - 惠斯通电桥
-  - 激励
-  - 零点调整
-  - 比例测量
-  - 应变片
-  - 温度补偿
-  - INA
+- 传感器
+- 模拟前端
 ---
 
 # 电桥电路传感器激励与零点调整
@@ -144,6 +138,79 @@ $$
 电桥上高达 $V_{\text{EXC}}/2 = 1.65\text{ V}$ 的共模电压及其纹波会大量漏进差模输出！**硬性设计铁律**：任何仪表放大器的 `REF` 引脚必须由**低输出阻抗（$< 1\text{ }\Omega$）的运放电压跟随器或低阻基准源直驱**（若想保持 $100\text{ dB}$ 系统 CMRR 且前级增益 $G=10$、`REF` 内阻 $50\text{ k}\Omega$，外部 `REF` 源阻抗必须严格 $< 5\text{ }\Omega$）。
 
 ---
+
+## 4. 固件实现：HX711 时序临界保护与脉冲休眠控制
+
+HX711 采用非标准双线同步串口（`DOUT` + `PD_SCK`），**最隐蔽的现场 Bug 来自 RTOS/无线中断抢占**：HX711 规定当 `PD_SCK` 高电平持续超过 **$60\text{ }\mu\text{s}$** 时，芯片立即复位并进入掉电模式（Power-Down）！若 MCU 在移位循环中拉高 `PD_SCK` 后恰好被 BLE/Wi-Fi 协议栈中断抢占 $100\text{ }\mu\text{s}$，当次读数不仅被截断为 `0x7FFFFF` 或乱码，还会打乱后续通道/增益脉冲计数。因此在拉高至拉低 `PD_SCK` 的 $1\text{ }\mu\text{s}$ 窗口内必须包裹关中断临界区：
+
+```c
+#include <stdbool.h>
+#include <stdint.h>
+
+/* 平台抽象接口: GPIO 读写、微秒延时与中断临界区 */
+extern int  gpio_read_dout(void);
+extern void gpio_write_sck(int level);
+extern void delay_us(uint32_t us);
+extern uint32_t enter_critical_section(void);
+extern void exit_critical_section(uint32_t primask);
+
+typedef enum {
+    HX711_CHA_GAIN_128 = 1, /* 共 25 个脉冲 */
+    HX711_CHB_GAIN_32  = 2, /* 共 26 个脉冲 */
+    HX711_CHA_GAIN_64  = 3  /* 共 27 个脉冲 */
+} hx711_mode_t;
+
+/**
+ * @brief 读取一次 24-bit 有符号补码称重采样 (防中断拉长 SCK 误进掉电)
+ */
+bool hx711_read_raw(hx711_mode_t next_mode, int32_t *out_code) {
+    /* DOUT 为高表示 ADC 仍在转换中 */
+    if (gpio_read_dout() != 0) {
+        return false;
+    }
+
+    uint32_t raw = 0;
+    for (int i = 0; i < 24; i++) {
+        uint32_t mask = enter_critical_section();
+        gpio_write_sck(1);
+        delay_us(1); /* 手册要求 T3: 0.2 us ~ 50 us (典型 1 us, 严禁 > 60 us!) */
+        uint32_t bit = (gpio_read_dout() != 0) ? 1u : 0u;
+        gpio_write_sck(0);
+        exit_critical_section(mask);
+
+        raw = (raw << 1) | bit;
+        delay_us(1); /* 手册要求 T4 >= 0.2 us */
+    }
+
+    /* 发送第 25~27 个脉冲锁存下次转换的通道与增益 */
+    for (int p = 0; p < (int)next_mode; p++) {
+        uint32_t mask = enter_critical_section();
+        gpio_write_sck(1);
+        delay_us(1);
+        gpio_write_sck(0);
+        exit_critical_section(mask);
+        delay_us(1);
+    }
+
+    /* 24-bit 二进制补码符号扩展至 int32_t */
+    if ((raw & 0x00800000u) != 0u) {
+        raw |= 0xFF000000u;
+    }
+    *out_code = (int32_t)raw;
+    return true;
+}
+
+/**
+ * @brief 电池供电节点采样完毕后主动关断电桥激励与 ADC (< 1.5 uA)
+ *        注意: 唤醒拉低 PD_SCK 后必须丢弃前 4 个建立周期 (10 SPS 下约 400 ms)!
+ */
+void hx711_enter_power_down(void) {
+    gpio_write_sck(0);
+    delay_us(1);
+    gpio_write_sck(1);
+    delay_us(80); /* 保持高电平 > 60 us 进入掉电并关断片外 PNP 桥压稳压管 */
+}
+```
 
 ## 参考文献
 

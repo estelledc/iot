@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - radar-level-sensor-fmcw
+- radar-level-sensor-fmcw
 tags:
-  - 毫米波雷达
-  - 手势识别
-  - FMCW
-  - 60GHz
-  - 多普勒
-  - 边缘AI
-  - 隐私感知
+- 传感器
+- 边缘AI
+- 多模态感知
 ---
 # 雷达手势识别传感器硬件与算法概述
 

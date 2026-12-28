@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - backscatter-communication
+- backscatter-communication
 tags:
-  - UHF RFID
-  - 无源标签
-  - 反向散射
-  - EPC
-  - 资产追踪
-  - 仓储
-  - 防碰撞
+- 能量收集
+- RFID与NFC
+- 反向散射
+- 工业物联网
 ---
 # UHF RFID无源标签在IoT资产追踪中的应用
 

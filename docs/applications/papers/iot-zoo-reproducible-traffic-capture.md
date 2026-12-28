@@ -7,21 +7,19 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - network-traffic-anomaly-ml
-  - devsecops-iot
-  - edge-gateway-protocol-conversion
+- network-traffic-anomaly-ml
+- devsecops-iot
+- edge-gateway-protocol-conversion
 tags:
-  - IoT Benchmark
-  - Traffic Capture
-  - Container
-  - Reproducibility
-  - Security Evaluation
+- 传感器
+- 调试与测试
 target_paper:
-  title: "IoT-Zoo: A Container-Based Framework for Heterogeneous IoT Device Profiles and Reproducible Traffic Capture"
+  title: 'IoT-Zoo: A Container-Based Framework for Heterogeneous IoT Device Profiles
+    and Reproducible Traffic Capture'
   authors:
-    - Vagner E. Quincozes
-    - Diego Kreutz
-    - Silvio E. Quincozes
+  - Vagner E. Quincozes
+  - Diego Kreutz
+  - Silvio E. Quincozes
   year: 2026
   doi: 10.5753/sbrc_estendido.2026.22847
   url: https://arxiv.org/abs/2606.15653v1

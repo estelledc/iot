@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - flooding-vs-routing-mesh-iot
-  - geographic-routing-gpsr-iot
+- flooding-vs-routing-mesh-iot
+- geographic-routing-gpsr-iot
 tags:
-  - 机会路由
-  - ExOR
-  - ORW
-  - ETX
-  - 链路多样性
-  - WSN
-  - 占空比
+- 低功耗
+- 可靠性与认证
+- Mesh组网
+- 供应链与合规
 ---
 # 机会路由在IoT不稳定链路中的应用
 

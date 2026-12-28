@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - testability-design-iot-hardware
-  - environmental-testing-iot-hardware
+- testability-design-iot-hardware
+- environmental-testing-iot-hardware
 tags:
-  - HIL
-  - 硬件在环
-  - 实时仿真
-  - 故障注入
-  - SIL
-  - PIL
-  - 测试自动化
+- 可靠性与认证
+- 调试与测试
 ---
 
 # 硬件在环HIL测试在IoT系统验证中的应用

@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 15
 prerequisites:
-  - electromagnetic-flowmeter-sensor
-  - signal-conditioning-amplifier-filter
+- electromagnetic-flowmeter-sensor
+- signal-conditioning-amplifier-filter
 tags:
-  - 科里奥利
-  - 质量流量
-  - 密度测量
-  - 过程仪表
-  - 零稳定性
-  - 工业IoT
+- 传感器
+- 工业物联网
 ---
 # 科里奥利质量流量计工作原理与精度分析
 

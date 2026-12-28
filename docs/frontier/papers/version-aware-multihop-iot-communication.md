@@ -7,20 +7,17 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - age-of-information-iot-freshness
-  - mesh-networking-topology
-  - low-latency-transport
+- age-of-information-iot-freshness
+- mesh-networking-topology
+- low-latency-transport
 tags:
-  - Version Age of Information
-  - Multi-Hop IoT
-  - Feedback
-  - 信息新鲜度
-  - 节能通信
+- 低功耗
+- SDN与新型网络
 target_paper:
-  title: "Version-Aware Communication in Multi-Hop IoT Networks with Feedback"
+  title: Version-Aware Communication in Multi-Hop IoT Networks with Feedback
   authors:
-    - Erfan Delfani
-    - Nikolaos Pappas
+  - Erfan Delfani
+  - Nikolaos Pappas
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.04996v1

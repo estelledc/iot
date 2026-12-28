@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - tsn-detnet-industrial
-  - time-sync-ptp
+- tsn-detnet-industrial
+- time-sync-ptp
 tags:
+- 传感器融合与校准
+- 工业总线
 - OPC UA
-- TSN
-- PubSub
-- gPTP
-- IEC 60802
-- IT/OT
-- 确定性网络
+- TSN与DetNet
 ---
 # OPC UA over TSN：工业互联网融合
 

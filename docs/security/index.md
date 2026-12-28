@@ -34,7 +34,7 @@
 
 ## 二、本层全部 36 篇专题与论文分类导览
 
-本层 36 篇内容按防御纵深与技术栈划分为四大核心板块（也可直接查阅自动生成的[全部目录 `catalog.md`](catalog.md)）：
+本层 36 篇内容按防御纵深与技术栈划分为四大核心板块：
 
 ### 板块一：硬件信任根、物理侧信道与固件供应链安全（9 篇）
 解决**“攻击者拿到设备实物或劫持上游构建/更新通道时，如何守住从硅片上电到全生命周期补丁的完整信任链”**：
@@ -65,7 +65,7 @@
 | [身份联邦 FIDO2/WebAuthn 在 IoT 中的应用](papers/fido2-webauthn-iot.md) | W3C WebAuthn 与 CTAP2.1 CBOR 断言签名结构、源绑定（`rpIdHash`）彻底免疫钓鱼原理，以及无屏设备 FIDO Device Onboard (FDO) 零接触入网 | 🟡 进阶 |
 | [工控 ICS 协议安全：从 Modbus 到 OPC UA 的攻防实战](papers/ics-protocol-security.md) | Modbus TCP 7B MBAP 明文指令注入风险、DNP3-SA 挑战响应 HMAC 与 OPC UA SecurityPolicy 签名加密在 $\le 10\text{ ms}$ PLC 扫描周期内的时延预算 | 🟡 进阶 |
 | [车联网 V2X 安全：高速移动场景下的信任挑战](papers/v2x-security.md) | IEEE 1609.2 ECDSA-P256 安全头字节开销、百车 $10\text{ Hz}$ BSM 并发每秒千次椭圆曲线验签算力墙、SCMS 蝴蝶密钥扩展假名防追踪与 CRL 分发瓶颈 | 🟡 进阶 |
-| [区块链赋能IoT安全：去中心化信任基础设施](papers/blockchain-iot-security.md) | PBFT $\mathcal{O}(N^2)$ 共识消息复杂度、全节点存储膨胀 vs 轻节点 SPV Merkle 证明 $\mathcal{O}(\log_2 M)$ 字节账本，以及中心化 PKI + 透明日志的理性对比边界 | 🟡 进阶 |
+| [区块链与IoT安全：去中心化信任基础设施](papers/blockchain-iot-security.md) | PBFT $\mathcal{O}(N^2)$ 共识消息复杂度、全节点存储膨胀 vs 轻节点 SPV Merkle 证明 $\mathcal{O}(\log_2 M)$ 字节账本，以及中心化 PKI + 透明日志的理性对比边界 | 🟡 进阶 |
 | [IoT 合规框架：NIST 与 ETSI EN 303 645 详解](papers/compliance-framework-nist-etsi.md) | ETSI EN 303 645 V2.1.1 核心强制条款、NIST IR 8259A 设备六项基线能力与欧盟《网络韧性法案》(EU 2024/2847) 工程落地清单 | 🟡 进阶 |
 
 ---
@@ -98,7 +98,7 @@
 | [同态加密实用化进展：从理论突破到 IoT 落地](papers/homomorphic-encryption-practical.md) | RLWE 多项式环 $\mathbb{Z}_q[X]/(X^N+1)$（BFV/CKKS）、$N=4096$ 下单条传感明文膨胀至百 KB 级密文的带宽算例与乘法深度噪声预算边界 | 🟠 深入 |
 | [安全多方计算 MPC 在 IoT 中的应用](papers/secure-multiparty-computation.md) | 有限域 $\mathbb{F}_p$ 上 Shamir $(t,n)$ 门限秘密共享拉格朗日插值手算、Beaver 乘法三元组在线 1 轮交互机制与广域网多轮 RTT 瓶颈 | 🟠 深入 |
 | [边缘AI对抗攻击与防御：当智能模型遭遇恶意对手](papers/adversarial-attacks-edge-ai.md) | PGD $\ell_\infty$ 对抗扰动、物理传感器信号注入（激光/超声/贴纸）、模型萃取与随机平滑 $\ell_2$ 认证鲁棒半径公式及边缘推理开销 | 🔴 前沿 |
-| [LLM 与 IoT 生态：安全挑战、应用与部署边界](papers/llm-iot-security-survey.md) | `arXiv:2505.17586`：LLM 赋能固件审计/威胁解析 vs 间接提示注入劫持物理执行器、幻觉越权风险及端-边-云分级部署算存边界 | 🔴 前沿 |
+| [LLM 与 IoT 生态：安全挑战、应用与部署边界](papers/llm-iot-security-survey.md) | `arXiv:2505.17586`：LLM 辅助固件审计/威胁解析 vs 间接提示注入劫持物理执行器、幻觉越权风险及端-边-云分级部署算存边界 | 🔴 前沿 |
 | [IoT 中 AI 驱动的安全服务供应方案](papers/secure-ai-service-provisioning-iot.md) | `arXiv:2606.30701`：多租户异构 IoT 服务动态编排中的不可信节点威胁、AI 驱动持续信任评估与最小权限服务供应协议及延迟开销 | 🔴 前沿 |
 | [语义 IoT 中的无线通信安全再思考](papers/semantic-iot-wireless-security.md) | `arXiv:2210.04474`：比特误码率高却仍泄露语义的“语义窃听”盲区、语义对抗投毒、隐蔽通信 KL 散度界 $D_{\text{KL}}(P_0 \;\Vert\; P_1)\le 2\epsilon^2$ 与功率分配算例 | 🔴 前沿 |
 

@@ -7,17 +7,14 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - zigbee-3-0-protocol-stack
-  - thread-protocol-openthread-overview
-  - ble-mesh-networking-architecture
+- zigbee-3-0-protocol-stack
+- thread-protocol-openthread-overview
+- ble-mesh-networking-architecture
 tags:
-  - Zigbee
-  - Thread
-  - BLE Mesh
-  - Mesh对比
-  - 选型
-  - 802.15.4
-  - 智能家居
+- BLE
+- Zigbee
+- Thread与Matter
+- Mesh组网
 ---
 # Zigbee/Thread/BLE Mesh组网技术对比
 

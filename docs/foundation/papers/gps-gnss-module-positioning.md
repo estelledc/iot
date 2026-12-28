@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - antenna-impedance-matching-network
-  - duty-cycling-sensor-node
+- antenna-impedance-matching-network
+- duty-cycling-sensor-node
 tags:
-  - GNSS
-  - GPS
-  - NMEA
-  - TTFF
-  - RTK
-  - 低功耗定位
-  - 天线
+- 低功耗
+- 卫星物联网
+- 射频与天线
+- 室内定位
 ---
 # GPS/GNSS定位模组硬件接口与精度分析
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - antenna-propagation-indoor-outdoor
-  - fading-multipath-iot-channel
+- antenna-propagation-indoor-outdoor
+- fading-multipath-iot-channel
 tags:
-  - 传播模型
-  - 路径损耗
-  - Okumura-Hata
-  - FSPL
-  - 覆盖规划
-  - LoRaWAN
-  - 链路预算
+- LoRaWAN
+- 射频与天线
 ---
 # 无线电传播模型在IoT覆盖规划中的应用
 

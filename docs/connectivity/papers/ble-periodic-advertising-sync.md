@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - ble-5-features-coded-phy
-  - ble-power-consumption-profiling
+- ble-5-features-coded-phy
+- ble-power-consumption-profiling
 tags:
-  - BLE
-  - 周期性广播
-  - PAST
-  - PAwR
-  - Auracast
-  - 同步
-  - ESL
+- BLE
 ---
 # BLE周期性广播与同步传输应用
 

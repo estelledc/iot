@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lpwan-comparison
-  - low-power-wide-area-network-survey
+- lpwan-comparison
+- low-power-wide-area-network-survey
 tags:
-  - LoRaWAN
-  - OTAA
-  - ABP
-  - AES-128
-  - AppKey
-  - Join Server
-  - 安全元件
+- LoRaWAN
+- 硬件信任根
+- 轻量与后量子密码
 ---
 # LoRaWAN安全密钥体系与入网流程
 

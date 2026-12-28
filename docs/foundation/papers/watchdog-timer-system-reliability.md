@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - bare-metal-state-machine-pattern
-  - mcu-boot-process-secure-boot
+- bare-metal-state-machine-pattern
+- secure-boot-root-of-trust
 tags:
-  - 看门狗
-  - WDT
-  - 可靠性
-  - 复位
-  - 窗口看门狗
-  - 嵌入式
-  - 故障恢复
+- MCU
+- 可靠性与认证
 ---
 
 # 看门狗定时器与系统可靠性设计

@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - matter-protocol-architecture
-  - thread-protocol-openthread-overview
+- matter-protocol-architecture
+- thread-protocol-openthread-overview
 tags:
-  - Matter
-  - Thread
-  - Wi-Fi
-  - Border Router
-  - 智能家居
-  - 低功耗
-  - Commissioning
+- 低功耗
+- Wi-Fi
+- Thread与Matter
+- 智慧建筑与城市
 ---
 # Matter over Thread与Matter over WiFi对比
 

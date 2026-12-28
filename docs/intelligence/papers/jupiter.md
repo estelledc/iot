@@ -8,28 +8,22 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - collaborative-inference-survey
-  - llm-quantization-gptq-awq
-  - split-computing
+- collaborative-inference-survey
+- llm-quantization-gptq-awq
+- split-computing
 tags:
-  - Jupiter
-  - 协作推理
-  - 流水线并行
-  - 投机解码
-  - 边缘LLM
-  - INFOCOM
-  - Prefill
-  - Decoding
+- 协同与分割推理
 target_paper:
-  title: 'Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative LLMs on Edge Devices'
+  title: 'Jupiter: Fast and Resource-Efficient Collaborative Inference of Generative
+    LLMs on Edge Devices'
   authors:
-    - Shengyuan Ye
-    - Bei Ouyang
-    - Liekang Zeng
-    - Tianyi Qian
-    - Xiaowen Chu
-    - Jian Tang
-    - Xu Chen
+  - Shengyuan Ye
+  - Bei Ouyang
+  - Liekang Zeng
+  - Tianyi Qian
+  - Xiaowen Chu
+  - Jian Tang
+  - Xu Chen
   year: 2025
   doi: 10.1109/INFOCOM55648.2025.11044734
   url: https://arxiv.org/abs/2504.08242
@@ -105,7 +99,7 @@ Stage 2 (层 l_1+1..l_2):          [算 s_1] ──► [算 s_2] ──► [算 
 
 到了自回归 Decoding 阶段，每次只有 1 个新 token，无法再切分输入序列。Jupiter 组合了两套正交机制把流水线重新喂饱[1]：
 
-1. **跨设备流水线投机解码（Pipeline Speculative Decoding）**：参考 [Medusa](speculative-decoding-edge.md)[2]，在最后一台设备（末级 Stage）的骨干输出后挂载多个轻量解码头，本地一次性起草候选 token 树并回传给 Stage 1 注入流水线做单趟批量树注意力验证，使一次完整跨设备流水线往返平均产出 $\alpha > 2$ 个 token，并统一维护验证拒绝后的跨机 KV Cache 截断指针。
+1. **跨设备流水线投机解码（Pipeline Speculative Decoding）**：参考 Medusa 多解码头机制[2]，在最后一台设备（末级 Stage）的骨干输出后挂载多个轻量解码头，本地一次性起草候选 token 树并回传给 Stage 1 注入流水线做单趟批量树注意力验证，使一次完整跨设备流水线往返平均产出 $\alpha > 2$ 个 token，并统一维护验证拒绝后的跨机 KV Cache 截断指针。
 2. **大纲式流水线并行解码（Outline-Based Parallel Decoding，可插拔）**：受 Skeleton-of-Thought[4] 启发，对结构化问答或报告任务先让模型快速生成包含 $P$ 个独立要点的简短大纲（如 `1. 传感器检查；2. 链路排查；3. 固件回滚`），随后把这 $P$ 个要点的展开生成转化为 **$P$ 条共享同一份初始 Prompt KV Cache 的并发微请求**，交错注入 $K$ 级设备流水线（Stage 1 算要点 2 的第 $t$ 步时，Stage 2 正算要点 1 的第 $t$ 步），彻底填平流水线在单请求 Decoding 时的串行等待气泡。
 
 ---

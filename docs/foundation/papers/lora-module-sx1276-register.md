@@ -7,15 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - lora-chip-architecture
+- lora-chip-architecture
 tags:
-  - SX1276
-  - SX1278
-  - LoRa
-  - SF
-  - 寄存器
-  - SPI
-  - FIFO
+- 接口与总线
+- LoRaWAN
+- 无线物理层
 ---
 # LoRa模组SX1276寄存器配置与扩频参数
 

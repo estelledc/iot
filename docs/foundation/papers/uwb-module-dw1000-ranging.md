@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - sensor-network-time-sync-hardware
-  - pcb-antenna-design-iot
+- sensor-network-time-sync-hardware
+- pcb-antenna-design-iot
 tags:
-  - UWB
-  - DW1000
-  - 测距
-  - TWR
-  - 室内定位
-  - 超宽带
-  - IoT
+- UWB
+- 室内定位
 ---
 # 超宽带UWB模组DW1000测距原理与硬件
 

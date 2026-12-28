@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - instrumentation-amplifier-ina
-  - anti-aliasing-filter-design
-  - op-amp-selection-iot-sensor
+- instrumentation-amplifier-ina
+- anti-aliasing-filter-design
+- op-amp-selection-iot-sensor
 tags:
-  - 信号调理
-  - 仪表放大器
-  - 抗混叠
-  - 滤波
-  - 传感器前端
-  - 增益
-  - ADC
+- 传感器
+- 模拟前端
+- ADC与DAC
+- MCU
 ---
 # 传感器信号调理放大与滤波电路设计
 

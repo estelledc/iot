@@ -7,21 +7,18 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - ambient-iot-standardization-6g
-  - backscatter-communication-ambient-iot
+- ambient-iot-standardization-6g
+- backscatter-communication
 tags:
-  - Ambient IoT
-  - 物理层
-  - 反向散射
-  - 链路预算
-  - 3GPP
-  - 无线接入
+- 反向散射
+- 射频与天线
+- Ambient IoT
 target_paper:
-  title: "Physical Layer Design for Ambient IoT"
+  title: Physical Layer Design for Ambient IoT
   authors:
-    - Rohit Singh
-    - Anil Kumar Yerrapragada
-    - Radha Krishna Ganti
+  - Rohit Singh
+  - Anil Kumar Yerrapragada
+  - Radha Krishna Ganti
   year: 2025
   doi: 10.48550/arXiv.2501.09416
   url: https://arxiv.org/abs/2501.09416

@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - edge-computing-survey
-  - edge-storage-minio-ceph
+- edge-computing-survey
+- edge-storage-minio-ceph
 tags:
-- SQLite
-- DuckDB
-- 嵌入式数据库
-- 列存
-- WAL
-- 边缘分析
-- 时序数据
+- 边缘计算
+- 边缘存储与流处理
+- 异常检测与时序
 ---
 # 边缘数据库：SQLite 与 DuckDB 实战
 

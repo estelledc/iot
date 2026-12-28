@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - radar-gesture-recognition-sensor
-  - radar-level-sensor-fmcw
+- radar-gesture-recognition-sensor
+- radar-level-sensor-fmcw
 tags:
-  - 毫米波雷达
-  - FMCW
-  - 点云
-  - 手势识别
-  - 生命体征
-  - 4D成像
-  - IoT感知
+- 传感器
+- 多模态感知
 ---
 # 毫米波雷达感知技术：从 FMCW 原理到 4D 成像雷达
 

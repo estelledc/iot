@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - z-wave-protocol-smart-home
-  - zigbee-3-0-protocol-stack
+- z-wave-protocol-smart-home
+- zigbee-3-0-protocol-stack
 tags:
-  - Z-Wave
-  - Zigbee
-  - 智能家居
-  - 协议对比
-  - Mesh
-  - 选型
-  - Sub-GHz
+- Zigbee
+- Z-Wave
+- LPWAN
+- Mesh组网
 ---
 # Z-Wave与Zigbee智能家居协议对比
 

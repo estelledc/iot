@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - infrared-communication-irda-iot
-  - visible-light-communication-lifi
+- infrared-communication-irda-iot
+- visible-light-communication-lifi
 tags:
-  - 光无线通信
-  - VLC
-  - LiFi
-  - 红外通信
-  - 可见光
-  - IEEE 802.11bb
-  - 混合RF
+- 传感器
+- Wi-Fi
+- 无线物理层
 ---
 # 光无线通信OWC在IoT中的应用场景
 

@@ -7,16 +7,10 @@ content_type: survey
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - rtos-comparison
-  - freertos-task-scheduling-deep-dive
+- rtos-comparison
+- freertos-task-scheduling-deep-dive
 tags:
-  - FreeRTOS
-  - IPC
-  - 队列
-  - 互斥锁
-  - 任务通知
-  - 信号量
-  - 事件组
+- RTOS
 ---
 # RTOS进程间通信机制综述
 

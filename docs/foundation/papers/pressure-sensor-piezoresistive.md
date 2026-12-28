@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - bridge-circuit-sensor-excitation
+- bridge-circuit-sensor-excitation
 tags:
-  - 压阻效应
-  - 压力传感器
-  - MEMS
-  - 惠斯通电桥
-  - 温度补偿
-  - 膜片
-  - 工业IoT
+- MEMS
+- 传感器
+- 模拟前端
+- 工业物联网
 ---
 # 压阻式压力传感器工作原理与MEMS制造
 

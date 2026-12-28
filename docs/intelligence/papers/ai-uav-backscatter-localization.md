@@ -7,19 +7,19 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 22
 prerequisites:
-  - backscatter-communication
-  - 6g-isac-iot
-  - reinforcement-learning-edge
+- backscatter-communication
+- 6g-isac-iot
+- reinforcement-learning-edge
 tags:
-  - Zero-Energy IoT
-  - UAV
-  - Backscatter
-  - ISAC
-  - AI优化
+- 反向散射
+- 无人机与机器人
+- 室内定位
+- 智能电网与能源
 target_paper:
-  title: "AI-Empowered UAV-Assisted Backscatter Localization and ISAC for Zero-Energy IoT: A Comprehensive Survey"
+  title: 'AI-Empowered UAV-Assisted Backscatter Localization and ISAC for Zero-Energy
+    IoT: A Comprehensive Survey'
   authors:
-    - Ruhul Amin Khalil
+  - Ruhul Amin Khalil
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2606.23125v1

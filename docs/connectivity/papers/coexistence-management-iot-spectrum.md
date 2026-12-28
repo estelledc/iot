@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- wifi-coexistence-ble-zigbee
+- frequency-band-regulation-iot
 tags:
-  - 频谱共存
-  - ISM
-  - WiFi-Zigbee
-  - AFH
-  - LBT
-  - 干扰协调
-  - 2.4GHz
+- Wi-Fi
+- Zigbee
+- 频谱与共存
 ---
 # IoT频谱共存管理与干扰协调
 

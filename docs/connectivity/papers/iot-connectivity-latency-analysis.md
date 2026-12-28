@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - iot-connectivity-energy-efficiency
-  - lorawan-class-a-b-c-comparison
+- iot-connectivity-energy-efficiency
+- lorawan-class-a-b-c-comparison
 tags:
-  - 时延
-  - BLE
-  - LoRaWAN
-  - NB-IoT
-  - URLLC
-  - 功耗权衡
-  - 端到端
+- BLE
+- LoRaWAN
+- NB-IoT与LTE-M
+- 5G物联网
 ---
 # IoT连接技术端到端时延分析
 

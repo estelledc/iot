@@ -7,14 +7,10 @@ content_type: comparison
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - buck-converter-design-iot
+- buck-converter-design-iot
 tags:
-  - LDO
-  - DC-DC
-  - 降压转换
-  - 电源效率
-  - 低功耗IoT
-  - 纹波噪声
+- 低功耗
+- 电源管理
 ---
 # LDO与DC-DC电源转换器效率对比与选型
 

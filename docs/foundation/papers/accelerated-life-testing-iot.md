@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - derating-component-reliability
-  - mtbf-reliability-prediction-iot
+- derating-component-reliability
+- mtbf-reliability-prediction-iot
 tags:
-  - ALT
-  - 加速寿命试验
-  - Arrhenius
-  - Weibull
-  - HALT
-  - 可靠性
-  - 失效机理
+- 可靠性与认证
 ---
 # IoT设备加速寿命试验设计与数据分析
 

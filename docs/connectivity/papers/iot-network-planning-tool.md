@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - link-budget-calculation-lpwan
-  - iot-connectivity-digital-twin-planning
+- link-budget-calculation-lpwan
+- iot-connectivity-digital-twin-planning
 tags:
-  - 网络规划
-  - 覆盖仿真
-  - 链路预算
-  - CloudRF
-  - 射线追踪
-  - LoRaWAN
-  - 容量规划
+- LoRaWAN
+- 射频与天线
 ---
 # IoT网络规划工具与覆盖仿真
 

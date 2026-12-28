@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - sub-ghz-band-comparison
+- sub-ghz-band-comparison
 tags:
-  - 私有协议
-  - Sub-GHz
-  - 频段规划
-  - FSK
-  - 低功耗
-  - 帧设计
-  - ISM
+- 低功耗
+- LPWAN
 ---
 # Sub-GHz私有协议设计与频段规划
 

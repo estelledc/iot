@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - edge-tpu-benchmark
-  - coral-edge-tpu-integration
+- edge-tpu-benchmark
+- coral-edge-tpu-integration
 tags:
-  - NPU
-  - K210
-  - V831
-  - BL808
-  - 边缘AI
-  - 模型量化
-  - AIoT
+- 边缘AI
+- 模型压缩与量化
 ---
 
 # 边缘AI加速器NPU芯片对比：K210/V831/BL808

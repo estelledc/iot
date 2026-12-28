@@ -7,16 +7,11 @@ content_type: survey
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - mems-accelerometer-adxl345
-  - mems-gyroscope-drift-compensation
+- mems-accelerometer-adxl345
+- mems-gyroscope-drift-compensation
 tags:
-  - MEMS
-  - IMU
-  - 加速度计
-  - 陀螺仪
-  - 气压计
-  - 麦克风
-  - 传感器选型
+- MEMS
+- 传感器
 ---
 # MEMS 传感器技术综述
 

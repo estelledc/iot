@@ -7,22 +7,20 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 18
 prerequisites:
-  - intrusion-detection-edge
-  - graph-neural-network-iot
-  - network-traffic-anomaly-ml
+- intrusion-detection-edge
+- graph-neural-network-iot
+- network-traffic-anomaly-ml
 tags:
-  - GNN
-  - KAN
-  - Intrusion Detection
-  - IoT网络安全
-  - 特征提取
+- 图神经网络与强化学习
+- 入侵检测与蜜罐
 target_paper:
-  title: "Enhanced Feature Extraction for IoT Network Intrusion Detection Using GNNs and KAN"
+  title: Enhanced Feature Extraction for IoT Network Intrusion Detection Using GNNs
+    and KAN
   authors:
-    - Long Zhao
-    - Shixun Ji
-    - Bin Cheng
-    - Bin He
+  - Long Zhao
+  - Shixun Ji
+  - Bin Cheng
+  - Bin He
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.02981v1

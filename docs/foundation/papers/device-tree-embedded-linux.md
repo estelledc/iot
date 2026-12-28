@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 14
 prerequisites:
-  - embedded-linux-vs-rtos-iot
-  - zephyr-rtos-device-driver-model
+- embedded-linux-vs-rtos-iot
+- zephyr-rtos-device-driver-model
 tags:
-  - Device-Tree
-  - DTS
-  - 嵌入式Linux
-  - Overlay
-  - pinctrl
-  - 硬件描述
-  - Bootloader
+- MCU
+- 嵌入式Linux
 ---
 
 # 设备树Device Tree在嵌入式Linux中的硬件描述

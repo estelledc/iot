@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - adc-dma-continuous-sampling
-  - mcu-memory-map-flash-ram
+- adc-dma-continuous-sampling
+- mcu-memory-map-flash-ram
 tags:
-  - DMA
-  - 零拷贝
-  - Circular
-  - Cache一致性
-  - ADC
-  - UART
-  - STM32
+- ADC与DAC
+- MCU
+- STM32
+- 接口与总线
 ---
 # DMA控制器在MCU数据搬运中的优化策略
 

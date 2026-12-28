@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - bare-metal-vs-rtos-decision
+- bare-metal-vs-rtos-decision
 tags:
-  - 状态机
-  - FSM
-  - HSM
-  - 事件驱动
-  - 裸机
-  - QP
-  - 嵌入式架构
+- RTOS
+- 硬件信任根
 ---
 # 裸机编程状态机模式与事件驱动架构
 

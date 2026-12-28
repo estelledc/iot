@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - mems-fabrication-process-survey
-  - mems-packaging-reliability
+- mems-fabrication-process-survey
+- mems-packaging-reliability
 tags:
-  - MEMS麦克风
-  - SNR
-  - AOP
-  - PDM
-  - I2S
-  - 振膜
-  - 声学封装
+- MEMS
+- 传感器
 ---
 # MEMS 麦克风芯片设计与声学性能指标
 

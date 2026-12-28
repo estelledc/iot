@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - esp32-iot-prototyping
-  - uart-rs232-rs485-comparison
+- esp32-iot-prototyping
+- uart-rs232-rs485-comparison
 tags:
-  - ESP-AT
-  - Wi-Fi模组
-  - AT命令
-  - UART
-  - 二次开发
-  - 乐鑫
-  - IoT
+- ESP32
+- 接口与总线
+- Wi-Fi
 ---
 
 # Wi-Fi模组AT固件接口与二次开发

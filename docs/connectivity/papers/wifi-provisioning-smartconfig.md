@@ -6,15 +6,11 @@ layer: 2
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 13
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - 配网
-  - SmartConfig
-  - SoftAP
-  - BLE配网
-  - ESP-Touch
-  - 无头设备
-  - 凭证传递
+- MCU
+- Wi-Fi
 ---
 # WiFi配网技术SmartConfig/SoftAP/BLE辅助对比
 

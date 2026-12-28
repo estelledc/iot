@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - battery-life-estimation-model
-  - rtos-power-management-framework
+- battery-life-estimation-model
+- rtos-power-management-framework
 tags:
-  - MSP430
-  - 超低功耗
-  - LPM
-  - FRAM
-  - EnergyTrace
-  - 唤醒
-  - 能量收集
+- MCU
+- 存储与文件系统
+- 低功耗
+- 能量收集
 ---
 # MSP430超低功耗MCU架构与唤醒机制
 

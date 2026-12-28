@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - hybrid-connectivity-multi-protocol
-  - cellular-iot-evolution-2g-5g
+- multi-protocol-gateway
+- cellular-iot-evolution-2g-5g
 tags:
-  - 异构网络
-  - HetNet
-  - 垂直切换
-  - MADM
-  - TOPSIS
-  - 网络选择
-  - ABC
+- 射频与天线
 ---
 # 异构网络IoT设备切换与连接选择
 

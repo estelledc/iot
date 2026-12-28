@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - risc-v-custom-instruction-iot
+- bare-metal-vs-rtos-decision
+- risc-v-custom-instruction-iot
 tags:
-  - RISC-V
-  - ISA
-  - MCU
-  - 开源硬件
-  - IoT
-  - 生态
-  - 低功耗
+- MCU
+- RISC-V
+- 低功耗
 ---
 # RISC-V 在物联网中的应用
 

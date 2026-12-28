@@ -6,14 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- edge-tpu-benchmark
 tags:
-  - Coral
-  - Edge-TPU
-  - TFLite
-  - INT8量化
-  - 边缘AI
-  - 模型部署
+- 能量收集
+- TinyML
+- 边缘AI
+- 模型压缩与量化
 ---
 
 # Google Coral Edge TPU硬件集成与模型部署

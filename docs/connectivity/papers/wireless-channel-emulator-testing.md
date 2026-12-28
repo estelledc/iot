@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - radio-propagation-model-iot
-  - fading-multipath-iot-channel
+- radio-propagation-model-iot
+- fading-multipath-iot-channel
 tags:
-  - 信道模拟
-  - HIL测试
-  - 衰落
-  - 多普勒
-  - LPWAN
-  - PER
-  - 射频测试
+- 调试与测试
+- LPWAN
+- 射频与天线
 ---
 # 无线信道模拟器在IoT通信测试中的应用
 

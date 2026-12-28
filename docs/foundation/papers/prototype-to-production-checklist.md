@@ -7,17 +7,12 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - bom-cost-optimization-iot
-  - testability-design-iot-hardware
-  - ce-fcc-certification-iot
+- bom-cost-optimization-iot
+- testability-design-iot-hardware
+- ce-fcc-certification-iot
 tags:
-  - 量产
-  - DFM
-  - DFT
-  - 认证
-  - BOM
-  - 检查清单
-  - NPI
+- PCB与EMC
+- 可靠性与认证
 ---
 # IoT硬件原型到量产的设计检查清单
 

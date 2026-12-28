@@ -6,15 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- electrochemical-gas-sensor-principle
+- transimpedance-amplifier-photodiode
 tags:
-  - 生物传感器
-  - 电化学
-  - AFE
-  - CGM
-  - 可穿戴
-  - SPE
-  - 恒电位仪
+- 传感器
+- 接口与总线
+- 医疗健康IoMT
 ---
 # 电化学生物传感器在IoT健康监测中的应用
 

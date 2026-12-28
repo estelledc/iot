@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from tools import migrate_frontmatter, validate_frontmatter
+from tools import validate_frontmatter
 from tools.iot_domain import (
     LAYERS,
     LAYER_ID_BY_SLUG,
@@ -18,7 +18,6 @@ from tools.iot_domain import (
     iter_content_documents,
     layer_by_id,
     layer_by_name,
-    layer_by_plan_file,
     layer_by_slug,
     parse_document,
 )
@@ -27,14 +26,14 @@ from tools.iot_domain.paths import REPO_ROOT
 
 
 EXPECTED_LAYERS = (
-    (1, "foundation", "感知与硬件", "layer1-foundation.json"),
-    (2, "connectivity", "无线接入", "layer2-connectivity.json"),
-    (3, "network", "网络协议", "layer3-network.json"),
-    (4, "computing", "计算平台", "layer4-computing.json"),
-    (5, "intelligence", "边缘智能", "layer5-intelligence.json"),
-    (6, "security", "安全与隐私", "layer6-security.json"),
-    (7, "applications", "综合应用", "layer7-applications.json"),
-    (8, "frontier", "前沿方向", "layer8-frontier.json"),
+    (1, "foundation", "感知与硬件"),
+    (2, "connectivity", "无线接入"),
+    (3, "network", "网络协议"),
+    (4, "computing", "计算平台"),
+    (5, "intelligence", "边缘智能"),
+    (6, "security", "安全与隐私"),
+    (7, "applications", "综合应用"),
+    (8, "frontier", "前沿方向"),
 )
 
 
@@ -47,9 +46,8 @@ class LayerRegistryTests(unittest.TestCase):
             self.assertIs(layer, layer_by_id(layer.id))
             self.assertIs(layer, layer_by_slug(layer.slug))
             self.assertIs(layer, layer_by_name(layer.name))
-            self.assertIs(layer, layer_by_plan_file(layer.plan_file))
-            layer_id, slug, name, plan_file = layer
-            self.assertEqual((layer.id, layer.slug, layer.name, layer.plan_file), (layer_id, slug, name, plan_file))
+            layer_id, slug, name = layer
+            self.assertEqual((layer.id, layer.slug, layer.name), (layer_id, slug, name))
         with self.assertRaises(TypeError):
             LAYERS[0] = LAYERS[1]  # type: ignore[index]
 
@@ -290,11 +288,6 @@ class ContentParserTests(unittest.TestCase):
             for module, argv in (
                 (validate_frontmatter, ["--path", "docs/network/papers/external-alias.md"]),
                 (validate_frontmatter, ["--path", outside.as_posix()]),
-                (
-                    migrate_frontmatter,
-                    ["--path", "docs/network/papers/external-alias.md", "--dry-run"],
-                ),
-                (migrate_frontmatter, ["--path", outside.as_posix(), "--dry-run"]),
             ):
                 stdout = io.StringIO()
                 stderr = io.StringIO()

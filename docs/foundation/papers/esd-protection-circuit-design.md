@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - emc-fundamentals-iot-device
-  - decoupling-capacitor-placement
+- emc-fundamentals-iot-device
+- decoupling-capacitor-placement
 tags:
-  - ESD
-  - TVS
-  - IEC61000-4-2
-  - HBM
-  - CDM
-  - 静电防护
-  - PCB布局
+- PCB与EMC
 ---
 
 # ESD静电防护电路设计与TVS选型

@@ -7,20 +7,18 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - drone-iot-inspection
-  - reinforcement-learning-edge
-  - green-edge-scheduling
+- drone-iot-inspection
+- reinforcement-learning-edge
+- green-edge-scheduling
 tags:
-  - Drone Networks
-  - MARL
-  - Energy-Aware
-  - Mission-Oriented
-  - IoT应用
+- 图神经网络与强化学习
+- 无人机与机器人
 target_paper:
-  title: "Scaling up Energy-Aware Multi-Agent Reinforcement Learning for Mission-Oriented Drone Networks with Individual Reward"
+  title: Scaling up Energy-Aware Multi-Agent Reinforcement Learning for Mission-Oriented
+    Drone Networks with Individual Reward
   authors:
-    - Changling Li
-    - Ying Li
+  - Changling Li
+  - Ying Li
   year: 2026
   doi: 10.1109/JIOT.2024.3511253
   url: https://arxiv.org/abs/2605.24992v1

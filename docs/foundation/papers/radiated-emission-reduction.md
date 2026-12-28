@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - emc-fundamentals-iot-device
-  - conducted-emi-filter-design
+- emc-fundamentals-iot-device
+- conducted-emi-filter-design
 tags:
-  - 辐射发射
-  - EMC
-  - 屏蔽
-  - 接地
-  - PCB布局
-  - 回流路径
-  - CISPR
+- PCB与EMC
 ---
 # 辐射发射降低：走线/接地/屏蔽综合策略
 

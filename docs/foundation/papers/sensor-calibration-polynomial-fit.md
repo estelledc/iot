@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - adc-calibration-offset-gain-error
-  - rtd-pt100-signal-conditioning
+- adc-calibration-offset-gain-error
+- rtd-pt100-signal-conditioning
 tags:
-  - 校准
-  - 多项式拟合
-  - 查找表
-  - NTC
-  - 非线性
-  - MCU
-  - 传感器
+- 传感器
+- 传感器融合与校准
+- MCU
 ---
 # 传感器校准：多项式拟合与查找表方法
 

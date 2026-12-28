@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - nor-flash-spi-qspi-xip
-  - mcu-memory-map-flash-ram
+- nor-flash-spi-qspi-xip
+- mcu-memory-map-flash-ram
 tags:
-  - EEPROM
-  - NOR-Flash
-  - 配置存储
-  - 磨损均衡
-  - I2C
-  - 非易失存储
-  - Flash模拟EEPROM
+- 存储与文件系统
+- 接口与总线
 ---
 
 # EEPROM与Flash在IoT配置存储中的对比

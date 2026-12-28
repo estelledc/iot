@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 21
 prerequisites:
-  - dtls-tls13-comparison
-  - low-latency-transport
+- dtls-tls13-comparison
+- low-latency-transport
 tags:
-  - QUIC
-  - UDP
-  - 0-RTT
-  - 连接迁移
-  - TLS 1.3
-  - 嵌入式
-  - IoT传输
+- QUIC与传输层
+- 轻量与后量子密码
 ---
 # QUIC 协议在 IoT 中的适用性分析
 

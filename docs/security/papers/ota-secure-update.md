@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - firmware-security
-  - secure-boot-root-of-trust
+- firmware-security
+- secure-boot-root-of-trust
 tags:
-  - OTA
-  - MCUboot
-  - 固件更新
-  - 差分更新
-  - A/B分区
-  - Ed25519
-  - SUIT
+- 固件与OTA安全
 ---
 # OTA 安全更新机制
 

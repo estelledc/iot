@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-5-features-coded-phy
-  - wifi-coexistence-ble-zigbee
+- ble-5-features-coded-phy
+- wifi-coexistence-ble-zigbee
 tags:
-  - BLE
-  - AFH
-  - 跳频
-  - 2.4GHz
-  - WiFi共存
-  - CSA
-  - 干扰
+- BLE
+- Wi-Fi
+- 频谱与共存
 ---
 # BLE跳频机制与2.4GHz干扰规避
 

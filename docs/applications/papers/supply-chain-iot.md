@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 28
 prerequisites:
-  - cold-chain-traceability
-  - rfid-sensing-survey
-  - gps-gnss-module-positioning
+- cold-chain-traceability
+- rfid-sensing-survey
+- gps-gnss-module-positioning
 tags:
-- 供应链IoT
-- 冷链监控
-- 资产追踪
-- 区块链溯源
-- RFID
-- GPS
-- 控制塔
+- RFID与NFC
 - LoRaWAN
+- 卫星物联网
+- 供应链与合规
 ---
 # 智慧供应链 IoT
 

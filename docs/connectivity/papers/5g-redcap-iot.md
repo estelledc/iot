@@ -7,18 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - cellular-iot-evolution-2g-5g
-  - lte-cat-m1-vs-nbiot
-  - 5g-nr-redcap-iot-device
+- cellular-iot-evolution-2g-5g
+- lte-cat-m1-vs-nbiot
 tags:
-  - RedCap
-  - eRedCap
-  - NB-IoT
-  - LTE-M
-  - 5G-IoT
-  - 模组选型
-  - 网络切片
-  - 运营商部署
+- NB-IoT与LTE-M
+- 5G物联网
+- SDN与新型网络
 ---
 # 5G RedCap：为物联网量身定制的 5G 技术
 

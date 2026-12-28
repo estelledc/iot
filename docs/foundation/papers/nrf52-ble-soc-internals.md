@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - ble-module-hardware-design
-  - freertos-task-scheduling-deep-dive
+- ble-module-hardware-design
+- freertos-task-scheduling-deep-dive
 tags:
-  - nRF52
-  - SoftDevice
-  - BLE
-  - PPI
-  - Nordic
-  - 低功耗
-  - Zephyr
+- MCU
+- RTOS
+- 低功耗
+- BLE
 ---
 # nRF52系列BLE SoC内部架构与SoftDevice
 

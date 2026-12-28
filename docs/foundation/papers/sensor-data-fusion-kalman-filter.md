@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - sensor-calibration-polynomial-fit
-  - sensor-fault-detection-isolation
+- sensor-calibration-polynomial-fit
+- sensor-fault-detection-isolation
 tags:
-  - 卡尔曼滤波
-  - 数据融合
-  - EKF
-  - IMU
-  - GPS
-  - 互补滤波
-  - IoT
+- 传感器
+- ADC与DAC
+- 传感器融合与校准
+- 卫星物联网
 ---
 # 传感器数据融合卡尔曼滤波实现详解
 

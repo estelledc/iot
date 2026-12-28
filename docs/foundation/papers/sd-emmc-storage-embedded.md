@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - embedded-fat-filesystem
-  - sdio-interface-wireless-module
+- embedded-fat-filesystem
+- sdio-interface-wireless-module
 tags:
-  - SD卡
-  - eMMC
-  - FatFs
-  - LittleFS
-  - 磨损均衡
-  - 嵌入式存储
-  - IoT
+- 存储与文件系统
 ---
 # SD/eMMC嵌入式存储接口与文件系统选择
 

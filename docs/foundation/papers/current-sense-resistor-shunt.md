@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - signal-conditioning-amplifier-filter
-  - adc-reference-voltage-design
+- signal-conditioning-amplifier-filter
+- adc-reference-voltage-design
 tags:
-  - 电流采样
-  - 分流器
-  - 开尔文连接
-  - 高侧采样
-  - INA
-  - 功耗监测
-  - PCB布局
+- 模拟前端
 ---
 
 # 电流采样电阻与分流器精密电流测量

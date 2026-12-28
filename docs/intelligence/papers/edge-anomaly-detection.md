@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - model-compression-edge
+- model-compression-edge
 tags:
-  - 异常检测
-  - Autoencoder
-  - Isolation Forest
-  - TinyML
-  - 预测性维护
-  - 边缘推理
-  - 半监督
+- 无线物理层
+- TinyML
+- 异常检测与时序
+- 工业物联网
 ---
 # 边缘异常检测：Autoencoder 与 Isolation Forest
 

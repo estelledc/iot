@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - emc-fundamentals-iot-device
-  - radiated-emission-reduction
-  - pcb-antenna-design-iot
+- emc-fundamentals-iot-device
+- radiated-emission-reduction
+- pcb-antenna-design-iot
 tags:
-  - 频谱仪
-  - EMI
-  - 射频调试
-  - RBW
-  - 谐波
-  - 预合规
-  - IoT
+- PCB与EMC
+- 可靠性与认证
+- 调试与测试
+- 射频与天线
 ---
 # 频谱分析仪在射频调试与EMI预测试中的应用
 

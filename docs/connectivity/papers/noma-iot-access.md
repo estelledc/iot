@@ -7,22 +7,17 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - 5g-mmtc-massive-iot-connection
-  - grant-free-access-massive-iot
+- 5g-mmtc-massive-iot-connection
+- grant-free-access-massive-iot
 tags:
-  - NOMA
-  - SIC
-  - 功率域
-  - 免调度
-  - SCMA
-  - mMTC
-  - MUST
+- 5G物联网
+- 无线物理层
 ---
 # NOMA 非正交多址接入技术：让更多设备"同时说话"
 
 从 1G 的频分（FDMA）、2G 的时分（TDMA）、3G 的正交码分到 4G/5G 的正交频分（OFDMA），传统无线蜂窝网一直恪守一条铁律：**同一块最小正交时频资源粒子（RE/PRB）在同一空间波束内，同一时刻只准分配给唯一 1 台设备**，靠波形正交性保证用户间零互干扰。
 
-然而在物联网场景下，正交多址（OMA）撞上了两堵墙：第一，当一台距基站仅 $100\text{ m}$ 的高信噪比近端设备与一台距基站 $2\text{ km}$ 的低信噪比边缘水表按时分/频分平分带宽时，近端设备极高的信噪比只换来对数函数 $\log_2(1+\text{SNR})$ 极其缓慢的增长，而损失一半带宽因子 $\frac{1}{2}$ 却是线性腰斩；第二，一万台传感器争抢几十个正交资源块时，正交硬上限直接锁死了并发接入连接数。**非正交多址（Non-Orthogonal Multiple Access, NOMA）** 主动打破正交隔离，允许两台或多台设备在同一时间、同一频率上叠加传输，通过在**功率域**或**稀疏码域**拉开特征，并在接收端执行**串行干扰消除（Successive Interference Cancellation, SIC）** 剥洋葱式逐层解码。（注：上行海量过载与码域 SCMA/网关多包分离详见姊妹篇 [非正交多址NOMA在大规模IoT中的应用](non-orthogonal-multiple-access-noma.md)，本文聚焦功率域叠加编码、SIC 数学模型、残余误差崩溃阈值与 3GPP 标准化真实取舍。）
+然而在物联网场景下，正交多址（OMA）撞上了两堵墙：第一，当一台距基站仅 $100\text{ m}$ 的高信噪比近端设备与一台距基站 $2\text{ km}$ 的低信噪比边缘水表按时分/频分平分带宽时，近端设备极高的信噪比只换来对数函数 $\log_2(1+\text{SNR})$ 极其缓慢的增长，而损失一半带宽因子 $\frac{1}{2}$ 却是线性腰斩；第二，一万台传感器争抢几十个正交资源块时，正交硬上限直接锁死了并发接入连接数。**非正交多址（Non-Orthogonal Multiple Access, NOMA）** 主动打破正交隔离，允许两台或多台设备在同一时间、同一频率上叠加传输，通过在**功率域**或**稀疏码域**拉开特征，并在接收端执行**串行干扰消除（Successive Interference Cancellation, SIC）** 剥洋葱式逐层解码。本文聚焦功率域叠加编码、SIC 数学模型、残余误差崩溃阈值与 3GPP 标准化真实取舍。
 
 ---
 

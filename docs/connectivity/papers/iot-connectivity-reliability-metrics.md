@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - iot-connectivity-latency-analysis
-  - lpwan-comparison
+- iot-connectivity-latency-analysis
+- lpwan-comparison
 tags:
-  - 可靠性
-  - SLA
-  - PDR
-  - 可用性
-  - 监控
-  - LoRaWAN
-  - NB-IoT
+- 可靠性与认证
+- LoRaWAN
+- NB-IoT与LTE-M
+- 工业物联网
 ---
 # IoT连接可靠性指标与SLA定义
 

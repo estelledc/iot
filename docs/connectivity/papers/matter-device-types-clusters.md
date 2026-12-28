@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - matter-protocol-architecture
+- matter-protocol-architecture
 tags:
-  - Matter
-  - Cluster
-  - Device-Type
-  - Endpoint
-  - Descriptor
-  - Binding
-  - ZCL
+- Thread与Matter
 ---
 # Matter设备类型与Cluster数据模型
 

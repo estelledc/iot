@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - tinyml-mcu-deployment
-  - mems-microphone-design
-  - tflite-micro-model-optimization
+- tinyml-mcu-deployment
+- mems-microphone-design
 tags:
-  - 关键词唤醒
-  - TinyML
-  - KWS
-  - MEMS麦克风
-  - 低功耗音频
-  - MCU
-  - 边缘AI
+- 传感器
+- MCU
+- 低功耗
+- TinyML
 ---
 
 # TinyML关键词唤醒在MCU上的实现

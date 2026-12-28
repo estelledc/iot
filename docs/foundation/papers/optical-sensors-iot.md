@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - photodiode-phototransistor-comparison
-  - ambient-light-sensor-als
-  - lidar-sensor-tof-principles
+- photodiode-phototransistor-comparison
+- ambient-light-sensor-als
+- lidar-sensor-tof-principles
 tags:
-  - 光电传感器
-  - ToF
-  - LiDAR
-  - PPG
-  - ALS
-  - 光纤传感
-  - 光谱
+- 传感器
 ---
 # 光电传感器在 IoT 中的应用
 

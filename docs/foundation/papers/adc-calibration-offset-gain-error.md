@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - adc-resolution-snr-enob
-  - adc-reference-voltage-design
+- adc-resolution-snr-enob
+- adc-reference-voltage-design
 tags:
-  - ADC校准
-  - 失调误差
-  - 增益误差
-  - 两点校准
-  - 温漂补偿
-  - 端到端校准
-  - STM32
+- ADC与DAC
+- 传感器融合与校准
+- MCU
+- STM32
 ---
 # ADC校准：失调误差与增益误差补偿
 

@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 14
 prerequisites:
-  - wifi-6-ofdma-mu-mimo-iot
+- wifi-6-ofdma-mu-mimo-iot
 tags:
-  - WiFi6E
-  - 6GHz
-  - AFC
-  - RNR
-  - WPA3
-  - OFDMA
-  - 频谱监管
+- MCU
+- Wi-Fi
+- 频谱与共存
+- 轻量与后量子密码
 ---
 # WiFi 6E 6GHz频段对IoT应用的影响
 
@@ -86,7 +83,7 @@ $1200\ \text{MHz}$ 带宽包含高达 **$59$ 个 $20\ \text{MHz}$ 信道**！如
    强制 WPA3-SAE 椭圆曲线运算、更昂贵的 $6\ \text{GHz}$ 射频前端（PA/LNA/三工滤波器）以及极弱的穿墙能力，使得几美元的廉价传感器依然牢牢坚守在 $2.4\ \text{GHz}$ Wi-Fi 6（如 ESP32-C6）、BLE 或 Thread 上。
 2. **Wi-Fi 6E 对 IoT 的两大真正价值**：
    - **间接减负（Traffic Offloading）**：把厂区/楼宇里的手机、平板、笔记本和大流量视频摄像头全部赶去洁净的 $6\ \text{GHz}$ 频段，瞬间把拥挤的 $2.4\ \text{GHz}$ 腾空给低速 IoT 传感器；
-   - **直接赋能高带宽低抖动工业边缘终端**：无线 4K 质检相机、AR 远程维修头显、高实时性 AGV 激光点云实时回传直接独享无 DFS 中断、无老设备拖累的 $6\ \text{GHz}$ 绿地通道。
+   - **直接支撑高带宽低抖动工业边缘终端**：无线 4K 质检相机、AR 远程维修头显、高实时性 AGV 激光点云实时回传直接独享无 DFS 中断、无老设备拖累的 $6\ \text{GHz}$ 绿地通道。
 
 ---
 

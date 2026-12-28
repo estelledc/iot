@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - iot-connectivity-latency-analysis
-  - duty-cycle-mac-protocol-iot
-  - lorawan-scalability
+- iot-connectivity-latency-analysis
+- duty-cycle-mac-protocol-iot
+- lorawan-scalability
 tags:
-  - AoI
-  - 数据新鲜度
-  - 排队论
-  - 状态更新
-  - LPWAN
-  - 能量约束
-  - 调度
-  - 语义通信
+- LPWAN
+- SDN与新型网络
+- 语义通信
 ---
 # 信息年龄 AoI 在 IoT 数据新鲜度中的度量
 

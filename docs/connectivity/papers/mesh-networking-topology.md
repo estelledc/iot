@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - flooding-vs-routing-mesh-iot
+- flooding-vs-routing-mesh-iot
 tags:
-  - Mesh
-  - 拓扑
-  - Flooding
-  - RPL
-  - BLE-Mesh
-  - Thread
-  - Zigbee
-  - 中继放置
+- BLE
+- Zigbee
+- Thread与Matter
+- Mesh组网
 ---
 # Mesh 自组网拓扑设计与优化
 

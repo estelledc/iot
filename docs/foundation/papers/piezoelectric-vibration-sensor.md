@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - charge-amplifier-piezo-readout
-  - adc-dma-continuous-sampling
-  - tinyml-anomaly-detection-vibration
+- charge-amplifier-piezo-readout
+- adc-dma-continuous-sampling
+- tinyml-anomaly-detection-vibration
 tags:
-  - 压电
-  - 振动传感器
-  - IEPE
-  - FFT
-  - 预测性维护
-  - ISO 10816
+- 传感器
+- 异常检测与时序
+- 工业物联网
 ---
 # 压电振动传感器与预测性维护
 

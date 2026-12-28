@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - mcu-boot-process-secure-boot
-  - puf-physical-unclonable-function
+- secure-boot-root-of-trust
+- puf-device-authentication
 tags:
-  - Secure Element
-  - 设备身份
-  - 证书
-  - SE050
-  - 配给
-  - IoT安全
-  - 密钥存储
+- 可靠性与认证
+- 零信任与认证
 ---
 # 安全芯片SE在IoT身份认证中的应用
 

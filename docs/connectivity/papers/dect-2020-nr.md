@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - frequency-band-regulation-iot
-  - zigbee-vs-thread-vs-ble-mesh
+- frequency-band-regulation-iot
+- zigbee-vs-thread-vs-ble-mesh
 tags:
-- DECT-2020 NR
-- ETSI
-- Mesh
-- OFDM
-- IMT-2020
-- 工业物联网
-- nRF9161
+- 可靠性与认证
+- 5G物联网
+- Mesh组网
+- 供应链与合规
 ---
 
 # DECT-2020 NR：从无绳电话到工业物联网的蜕变

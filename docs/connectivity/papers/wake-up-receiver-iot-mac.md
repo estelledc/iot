@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- duty-cycle-mac-protocol-iot
+- low-power-design-patterns
 tags:
-  - WuRx
-  - 唤醒接收器
-  - 占空比
-  - MAC
-  - 超低功耗
-  - IEEE-802.11ba
-  - OOK
+- 低功耗
+- Wi-Fi
+- MAC与多址
 ---
 # 唤醒接收器在IoT MAC层中的超低功耗设计
 
@@ -106,6 +104,72 @@ tags:
     若主射频与 WuRx 共用一根天线，射频开关或功分器会引入 $0.5\text{–}1.5\ \text{dB}$ 插损；更危险的是，如果唤醒地址码明文固定不变，攻击者用廉价 SDR 每秒重放 $10$ 次你的唤醒帧，就能反复叫醒主芯片在几天内把电池彻底榨干！安全关键场景的 WuP 必须使用基于滚动计数器（Rolling Counter）的一次性动态唤醒令牌。
 
 ---
+
+## 6. LPWAN 无线唤醒（WoR / LoRa CAD）最优监听周期与 SX1262 配置
+
+在 LoRa 节点上实现 WoR，切忌用纯 RSSI 检测（LoRa 信号常藏在热噪声底之下，RSSI 根本看不见！），而应配置 SX1262 的硬件 `SetCadParams` + `SetCad` 自动状态机，在极低功耗下仅检测 LoRa 扩频啁啾前导：
+
+```c
+#include <stdint.h>
+#include <stdbool.h>
+
+/* Semtech SX1262 SPI 操作码 (依据 SX1261/2 Datasheet Rev 2.1) */
+#define SX1262_CMD_SET_CAD_PARAMS    0x88
+#define SX1262_CMD_SET_CAD           0xC5
+#define SX1262_CMD_SET_SLEEP         0x84
+#define SX1262_IRQ_CAD_DONE          (1U << 7)
+#define SX1262_IRQ_CAD_DETECTED      (1U << 8)
+
+extern void sx1262_spi_write_cmd(uint8_t opcode, const uint8_t *params, uint8_t len);
+extern void sx1262_enter_rx_single(uint32_t timeout_ms);
+extern void mcu_enter_stop2_ms(uint32_t sleep_ms);
+
+/* 配置 SF9 / BW 125 kHz 下的最优 CAD 检测参数 (Semtech AN1200.48 推荐值):
+ * cadSymbolNum = 0x02 (4 个符号), cadDetPeak = 24, cadDetMin = 10,
+ * cadExitMode  = 0x01 (CAD_RX: 若检出前导码, 芯片硬件自动无缝转入 RX 收包, 无需等 MCU 干预!)
+ */
+void lora_wor_init_cad_sf9(void) {
+    uint8_t params[7] = {
+        0x02,       /* 4 symbols CAD 窗口 (~16.4 ms @ SF9/125kHz, 极大降低虚警误唤醒!) */
+        24,         /* cadDetPeak: 依据 SF9 推荐峰值相关性门限 */
+        10,         /* cadDetMin */
+        0x01,       /* cadExitMode: 检出有效 LoRa 活动后硬件直接进 RX, 未检出退回 STDBY_RC */
+        0x00, 0x10, 0x00 /* rxTimeout (步长 15.625 us -> 约 64 ms 覆盖前导尾部至包头) */
+    };
+    sx1262_spi_write_cmd(SX1262_CMD_SET_CAD_PARAMS, params, sizeof(params));
+}
+
+/* 周期唤醒执行单次 CAD 探测; 仅当 DIO1 触发 CAD_DETECTED 才唤醒主协议栈收包 */
+void lora_wor_duty_cycle_step(uint32_t check_interval_ms) {
+    sx1262_spi_write_cmd(SX1262_CMD_SET_CAD, NULL, 0);
+    /* 等待 DIO1 硬件中断唤醒 MCU (期间 MCU 进 Sleep); 若无 CAD_DETECTED: */
+    uint8_t sleep_cfg = 0x04; /* Warm Start (保留寄存器配置, 电流 ~0.6 uA) */
+    sx1262_spi_write_cmd(SX1262_CMD_SET_SLEEP, &sleep_cfg, 1);
+    mcu_enter_stop2_ms(check_interval_ms);
+}
+```
+
+### 6.1 当收发双方均为电池供电节点时，如何求系统总能耗最小的最优周期 $T_{\text{check}}^*$？
+
+若两台电池供电节点点对点通信（每秒发包频率为 $f_{\text{pkt}}$，例如平均每小时发 $1$ 包即 $f_{\text{pkt}} = \frac{1}{3600}\text{ Hz}$），监听间隔 $T_{\text{check}}$ 设得太短会导致接收方频繁醒来耗电，设得太长又会迫使发送方每次发射超长前导码耗电！列写收发双方总平均电流目标函数：
+
+$$
+I_{\text{sys}}(T_{\text{check}}) = I_{\text{sleep}} + \underbrace{\frac{T_{\text{rx}} \, I_{\text{rx}}}{T_{\text{check}}}}_{\text{接收方周期监听}} + \underbrace{f_{\text{pkt}} \cdot T_{\text{check}} \cdot I_{\text{tx}}}_{\text{发送方长前导发射}}
+$$
+
+对 $T_{\text{check}}$ 求一阶导数并令其为零 $\frac{d I_{\text{sys}}}{d T_{\text{check}}} = -\frac{T_{\text{rx}} I_{\text{rx}}}{T_{\text{check}}^2} + f_{\text{pkt}} I_{\text{tx}} = 0$，立即得到**系统全局最优监听周期闭式解**：
+
+$$
+T_{\text{check}}^* = \sqrt{\frac{T_{\text{rx}} \, I_{\text{rx}}}{f_{\text{pkt}} \, I_{\text{tx}}}}
+$$
+
+代入参数：$T_{\text{rx}} = 1.4\text{ ms}$，$I_{\text{rx}} = 5.4\text{ mA}$，$I_{\text{tx}} = 13.4\text{ mA}$（$+14\text{ dBm}$），$f_{\text{pkt}} = \frac{1}{3600}\text{ Hz}$：
+
+$$
+T_{\text{check}}^* = \sqrt{\frac{0.0014 \times 5.4}{(1/3600) \times 13.4}} = \sqrt{\frac{0.00756}{0.003722}} = \sqrt{2.031} = \mathbf{1.425\text{ 秒}}
+$$
+
+此时接收方监听平均电流（$5.30\,\mu\text{A}$）与发送方长前导平均电流（$5.30\,\mu\text{A}$）精确相等，系统总平均无线开销被压至全局最低点 **$10.6\,\mu\text{A}$**！
 
 ## 参考文献
 

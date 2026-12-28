@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 26
 prerequisites:
-  - model-compression-edge
-  - one-shot-nas-edge
-  - knowledge-distillation-edge
+- model-compression-edge
+- one-shot-nas-edge
+- knowledge-distillation-edge
 tags:
-- NAS
-- 硬件感知
-- Once-for-All
-- MCUNet
-- MobileNet
-- EfficientNet
-- DARTS
+- 架构搜索NAS
 ---
 # NAS 自动化边缘模型设计：让机器设计机器
 

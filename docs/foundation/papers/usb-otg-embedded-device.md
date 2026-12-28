@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - power-sequencing-multi-rail
-  - esd-protection-circuit-design
+- power-sequencing-multi-rail
+- esd-protection-circuit-design
 tags:
-  - USB
-  - OTG
-  - 嵌入式
-  - 设备固件
-  - ID脚
-  - 供电
-  - IoT
+- 接口与总线
 ---
 # 嵌入式USB OTG设备设计与角色切换
 

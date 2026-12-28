@@ -6,15 +6,10 @@ layer: 1
 content_type: comparison
 difficulty: advanced
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- hall-effect-current-sensing
 tags:
-  - TMR
-  - GMR
-  - AMR
-  - 磁阻
-  - 自旋电子学
-  - 电流传感
-  - 角度传感
+- 传感器
 ---
 # TMR与GMR磁阻传感器技术对比
 

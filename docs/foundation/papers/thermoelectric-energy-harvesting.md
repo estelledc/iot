@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - energy-harvesting-iot
-  - boost-converter-energy-harvesting
-  - solar-energy-harvesting-mppt
+- energy-harvesting-iot
+- boost-converter-energy-harvesting
+- solar-energy-harvesting-mppt
 tags:
-  - 温差发电
-  - TEG
-  - 塞贝克
-  - 能量采集
-  - 冷启动
-  - IoT供电
-  - 热管理
+- 能量收集
 ---
 # 温差发电能量采集与IoT节点供电
 

@@ -7,14 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - arm-cortex-m-architecture-overview
+- arm-cortex-m-architecture-overview
 tags:
-  - JTAG
-  - SWD
-  - OpenOCD
-  - 调试探针
-  - Cortex-M
-  - 边界扫描
+- MCU
+- 调试与测试
 ---
 # JTAG与SWD调试接口原理与工具链
 

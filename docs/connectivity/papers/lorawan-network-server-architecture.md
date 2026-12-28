@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lorawan-gateway-design-deployment
+- lorawan-gateway-design-deployment
 tags:
-  - LoRaWAN
-  - 网络服务器
-  - 去重
-  - OTAA
-  - Join Server
-  - ChirpStack
-  - 下行调度
+- LoRaWAN
 ---
 # LoRaWAN网络服务器架构与数据流
 

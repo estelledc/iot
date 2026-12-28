@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - eeprom-vs-flash-data-storage
-  - nor-flash-spi-qspi-xip
+- eeprom-vs-flash-data-storage
+- nor-flash-spi-qspi-xip
 tags:
-  - NAND Flash
-  - 磨损均衡
-  - FTL
-  - 垃圾回收
-  - ECC
-  - 写入放大
-  - 嵌入式存储
+- 存储与文件系统
 ---
 # NAND Flash磨损均衡与FTL闪存转换层
 

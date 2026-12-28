@@ -7,15 +7,10 @@ content_type: survey
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - cellular-iot-evolution-2g-5g
+- cellular-iot-evolution-2g-5g
 tags:
-  - 卫星物联网
-  - NTN
-  - LEO
-  - D2S
-  - NB-IoT
-  - 天地一体
-  - 混合连接
+- NB-IoT与LTE-M
+- 卫星物联网
 ---
 # 卫星物联网：天地一体的连接覆盖
 

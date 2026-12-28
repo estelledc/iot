@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - matter-protocol-architecture
-  - matter-device-types-clusters
-  - matter-commissioning-flow
+- matter-protocol-architecture
+- matter-device-types-clusters
+- matter-commissioning-flow
 tags:
-  - Matter
-  - Bridge
-  - Zigbee
-  - Z-Wave
-  - Endpoint
-  - Aggregator
-  - 智能家居
+- Zigbee
+- Thread与Matter
+- Z-Wave
+- 网关与互操作
 ---
 # Matter桥接器连接传统非Matter设备
 

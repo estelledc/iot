@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - contention-based-mac-csma-aloha
-  - iot-connectivity-energy-efficiency
+- contention-based-mac-csma-aloha
+- iot-connectivity-energy-efficiency
 tags:
-- 占空比
-- MAC
-- ContikiMAC
-- B-MAC
-- S-MAC
-- LPL
 - 低功耗
+- MAC与多址
 ---
 
 # 占空比MAC协议在IoT低功耗通信中的设计

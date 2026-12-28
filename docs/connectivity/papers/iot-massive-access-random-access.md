@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - grant-free-access-massive-iot
-  - lpwan-capacity-planning-dense
+- grant-free-access-massive-iot
+- lpwan-capacity-planning-dense
 tags:
-  - 随机接入
-  - RACH
-  - ACB
-  - EAB
-  - 拥塞控制
-  - mMTC
-  - NB-IoT
+- NB-IoT与LTE-M
+- 5G物联网
+- MAC与多址
+- QUIC与传输层
 ---
 # 大规模IoT随机接入与拥塞控制
 

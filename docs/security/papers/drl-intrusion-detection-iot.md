@@ -7,22 +7,19 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 21
 prerequisites:
-  - intrusion-detection-edge
-  - reinforcement-learning-edge
-  - network-traffic-anomaly-ml
+- intrusion-detection-edge
+- reinforcement-learning-edge
+- network-traffic-anomaly-ml
 tags:
-  - 入侵检测
-  - 深度强化学习
-  - IoT安全
-  - DQN
-  - WSN
-  - 安全指标
+- Mesh组网
+- 图神经网络与强化学习
+- 入侵检测与蜜罐
 target_paper:
-  title: "Deep Reinforcement Learning for Intrusion Detection in IoT: A Survey"
+  title: 'Deep Reinforcement Learning for Intrusion Detection in IoT: A Survey'
   authors:
-    - Afrah Gueriani
-    - Hamza Kheddar
-    - Ahmed Cherif Mazari
+  - Afrah Gueriani
+  - Hamza Kheddar
+  - Ahmed Cherif Mazari
   year: 2024
   doi: 10.1109/IC2EM59347.2023.10419560
   url: https://arxiv.org/abs/2405.20038

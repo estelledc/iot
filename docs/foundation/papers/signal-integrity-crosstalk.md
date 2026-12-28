@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - pcb-high-speed-signal-routing
-  - pcb-stackup-layer-design
+- pcb-high-speed-signal-routing
+- pcb-stackup-layer-design
 tags:
-  - 信号完整性
-  - 串扰
-  - 阻抗控制
-  - 高速PCB
-  - 反射
-  - SI
-  - EMC
+- 能量收集
+- PCB与EMC
 ---
 # 高速信号完整性与串扰分析
 

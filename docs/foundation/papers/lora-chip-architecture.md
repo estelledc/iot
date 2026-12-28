@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lora-module-sx1276-register
+- lora-module-sx1276-register
 tags:
-  - LoRa
-  - CSS
-  - SX1262
-  - SX1276
-  - LPWAN
-  - 链路预算
-  - Semtech
+- LoRaWAN
+- LPWAN
+- 射频与天线
 ---
 # LoRa 芯片架构深度解析
 

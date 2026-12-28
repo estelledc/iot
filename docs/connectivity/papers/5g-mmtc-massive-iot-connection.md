@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - cellular-iot-evolution-2g-5g
-  - lte-cat-m1-vs-nbiot
-  - nbiot-power-saving-psm-edrx
+- cellular-iot-evolution-2g-5g
+- lte-cat-m1-vs-nbiot
+- nbiot-power-saving-psm-edrx
 tags:
-  - mMTC
-  - NB-IoT
-  - LTE-M
-  - 大规模接入
-  - 连接密度
-  - PSM
-  - eDRX
-  - Ambient-IoT
+- 低功耗
+- 能量收集
+- NB-IoT与LTE-M
+- 5G物联网
 ---
 # 5G mMTC 大规模 IoT 连接场景分析
 

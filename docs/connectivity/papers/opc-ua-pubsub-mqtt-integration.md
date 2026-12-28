@@ -7,21 +7,18 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - opc-ua-information-model-iot
+- opc-ua-information-model-iot
 tags:
-  - OPC UA
-  - PubSub
-  - MQTT
-  - DataSet
-  - UADP
-  - 工业物联网
-  - Sparkplug
+- 能量收集
+- 工业总线
+- MQTT
+- OPC UA
 ---
 # OPC UA PubSub与MQTT集成方案
 
 [OPC UA 信息模型](opc-ua-information-model-iot.md)虽然完美解决了工业设备跨厂商语义互操作问题，但其传统的**客户端–服务器（Client/Server，`opc.tcp`）**通信模式在两类现代工业场景下会撞上硬天花板：
 1. **一对多横向扇出（Fan-out）时的 PLC 资源耗尽与防火墙入站风险**：当车间一台主控 PLC 的数据同时被本地 HMI、SCADA、MES、历史数据库、预测性维护引擎与云端数字孪生等 $M = 12$ 个消费者订阅时，`opc.tcp` 必须在 PLC 有限的内存中同时维护 12 条独立的有状态会话、12 套采样通知队列并重复做 12 次对称加密，直接榨干 PLC 通信核；更棘手的是，`opc.tcp` 服务器要求外部或云端向车间内网发起**入站 TCP 连接（开放 `4840` 端口）**，这直接触犯了工业网络安全（IEC 62443）“OT 控制网严禁接受外网主动入站连接”的铁律。
-2. **车间控制环的亚毫秒确定性多播**：在 [TSN 时间敏感网络](ethernet-industrial-iot-tsn.md) 上做控制器到控制器的周期同步，TCP 三次握手与超时重传根本无法满足微秒级门控节拍。
+2. **车间控制环的亚毫秒确定性多播**：在 [TSN 时间敏感网络](../../network/papers/tsn-detnet-industrial.md) 上做控制器到控制器的周期同步，TCP 三次握手与超时重传根本无法满足微秒级门控节拍。
 
 2018 年正式引入并在 **IEC 62541-14:2020（OPC UA Part 14: PubSub）** [1] 标准化的 **OPC UA 发布–订阅（PubSub）架构**，将上层丰富的 OPC UA 地址空间信息模型与底层无连接/中间件传输彻底解耦：源端（Publisher）只需从地址空间抽取一组节点打成标准 **`PublishedDataSet`** 向外单向发送 **1 次**，既能在车间底层直接映射到 **无代理二层以太网 / UDP 多播（`opc.eth` / `opc.udp` over TSN）** 实现亚毫秒控制，又能通过出站连接推送至 **MQTT Broker** 实现一对百云端扇出——在享受 MQTT 穿透防火墙与云原生解耦便利的同时，100% 保留 OPC UA 的强类型、工程单位、`StatusCode` 与端到端消息级加密！
 

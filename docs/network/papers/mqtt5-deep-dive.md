@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - iot-app-protocols
-  - coap-lwm2m-constrained
+- iot-app-protocols
+- coap-lwm2m-constrained
 tags:
-  - MQTT
-  - MQTT 5.0
-  - Pub/Sub
-  - QoS
-  - EMQX
-  - Mosquitto
-  - QUIC
-  - Broker
+- MQTT
+- QUIC与传输层
 ---
 # MQTT 5.0 深度解析：IoT 消息传输的事实标准
 

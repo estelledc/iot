@@ -7,17 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - model-compression-edge
-  - neural-network-quantization-int8
+- model-compression-edge
 tags:
-  - GPTQ
-  - AWQ
-  - LLM量化
-  - PTQ
-  - INT4
-  - GGUF
-  - QLoRA
-  - 边缘推理
+- 模型压缩与量化
+- 端侧LLM与Transformer
 ---
 # 大模型推理量化：GPTQ 与 AWQ
 

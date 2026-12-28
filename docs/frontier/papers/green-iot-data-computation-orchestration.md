@@ -7,23 +7,20 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - green-edge-computing
-  - energy-harvesting-iot
-  - task-offloading-drl
+- green-edge-scheduling
+- energy-harvesting-iot
+- task-offloading-drl
 tags:
-  - Green IoT
-  - Energy Harvesting
-  - Data Collection
-  - Computation Orchestration
-  - MILP
+- MCU
+- 任务卸载与调度
 target_paper:
-  title: "Orchestrating Data Collection and Computation in Green IoT Networks"
+  title: Orchestrating Data Collection and Computation in Green IoT Networks
   authors:
-    - Junfei Zhan
-    - Tengjiao He
-    - Kwan-Wu Chin
-    - Benyu Chen
-    - Fei Song
+  - Junfei Zhan
+  - Tengjiao He
+  - Kwan-Wu Chin
+  - Benyu Chen
+  - Fei Song
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2605.23152v1

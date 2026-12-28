@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - battery-management-bms
-  - battery-life-estimation-model
+- battery-management-bms
+- battery-life-estimation-model
 tags:
-  - SOC
-  - 库仑计
-  - 电压法
-  - Fuel Gauge
-  - 电池
-  - 卡尔曼滤波
-  - IoT功耗
+- ADC与DAC
+- 传感器融合与校准
+- MCU
+- 电池与BMS
 ---
 # 电池电量计库仑计法与电压法对比
 

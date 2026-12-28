@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - sensor-hub-concept-architecture
-  - optical-sensors-iot
-  - low-power-design-patterns
+- sensor-hub-concept-architecture
+- optical-sensors-iot
+- low-power-design-patterns
 tags:
-  - 可穿戴
-  - PPG
-  - IMU
-  - 生物传感
-  - 低功耗
-  - 健康监测
-  - 传感器融合
+- 传感器
+- 传感器融合与校准
+- 低功耗
+- 医疗健康IoMT
 ---
 # 可穿戴传感器系统
 

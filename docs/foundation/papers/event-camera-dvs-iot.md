@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - image-sensor-cmos-iot-vision
-  - edge-ai-npu-comparison
+- image-sensor-cmos-iot-vision
+- edge-ai-npu-comparison
 tags:
-  - 事件相机
-  - DVS
-  - 神经形态
-  - 低功耗视觉
-  - SNN
-  - 常开感知
-  - Prophesee
+- 传感器
+- 低功耗
+- 边缘AI
+- 多模态感知
 ---
 # 事件相机DVS在IoT低功耗视觉中的应用
 

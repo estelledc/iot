@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - network-traffic-anomaly-ml
-  - federated-learning-privacy
+- network-traffic-anomaly-ml
+- federated-learning-privacy
 tags:
-  - 边缘IDS
-  - 入侵检测
-  - 联邦学习
-  - TinyML
-  - CIC-IoT
-  - 深度学习
-  - IoT安全
+- TinyML
+- 联邦与群体学习
+- 入侵检测与蜜罐
+- 农牧与环境监测
 ---
 # 边缘入侵检测系统：在资源受限环境中守护网络安全
 

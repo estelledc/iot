@@ -7,26 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 24
 prerequisites:
-  - federated-learning-iot
-  - multimodal-edge-perception
-  - edge-rag-retrieval
+- federated-learning-iot
+- multimodal-edge-perception
 tags:
-  - Foundation Model
-  - IoT
-  - 边缘智能
-  - 多模态感知
-  - 安全与隐私
-  - 评估指标
+- 边缘AI
+- 端侧LLM与Transformer
+- 多模态感知
 target_paper:
-  title: "A Survey of Foundation Models for IoT: Taxonomy and Criteria-Based Analysis"
+  title: 'A Survey of Foundation Models for IoT: Taxonomy and Criteria-Based Analysis'
   authors:
-    - Hui Wei
-    - Dong Yoon Lee
-    - Shubham Rohal
-    - Zhizhang Hu
-    - Ryan Rossi
-    - Shiwei Fang
-    - Shijia Pan
+  - Hui Wei
+  - Dong Yoon Lee
+  - Shubham Rohal
+  - Zhizhang Hu
+  - Ryan Rossi
+  - Shiwei Fang
+  - Shijia Pan
   year: 2025
   doi: 10.48550/arXiv.2506.12263
   url: https://arxiv.org/abs/2506.12263
@@ -63,7 +59,7 @@ Wei et al.（arXiv:2506.12263 [1]）跳出了按垂直应用（智慧城市/医�
 1. **提示驱动型（Prompt-Based FMs）**：
    **不修改任何基座权重**，直接将物理传感器读数下采样、提取统计量或转为数字字符串/时频图，嵌入现成大语言/视觉语言模型（LLM/VLM）的上下文窗口完成零样本推断。典型代表如 **Penetrative AI**（Xu et al., HotMobile 2024 [6]），把手机加速度计与心电（ECG）R 波峰序列编码成结构化文本提示交给 GPT-4 判断用户运动状态与心率。优点是零训练冷启动；死穴是数值分词极度膨胀且端侧无法离线承受。
 2. **智能体编排型（Agent-Based FMs）**：
-   基座模型退居边缘网关或云端的**控制平面（Control Plane）**，不直接吞吐高频原始波形，而是通过函数/工具调用（Tool Calling）编排本地轻量专职感知小模型（如端侧 $100\text{ KB}$ 异常检测器）、时序数据库（InfluxDB/SQLite）、检索增强知识库（见 [edge-rag-retrieval](edge-rag-retrieval.md)）与 MQTT/Matter 物理执行器。
+   基座模型退居边缘网关或云端的**控制平面（Control Plane）**，不直接吞吐高频原始波形，而是通过函数/工具调用（Tool Calling）编排本地轻量专职感知小模型（如端侧 $100\text{ KB}$ 异常检测器）、时序数据库（InfluxDB/SQLite）、本地检索增强知识库与 MQTT/Matter 物理执行器。
 3. **训练/微调驱动型（Training-Based FMs）**：
    直接面向物理传感器模态收集大规模多源语料（如百万条多域时间序列、穿戴无标签 IMU、多模态音视惯性流），从头自监督预训练**原生感知基座模型**（掩码块重构 Masked Patch Modeling、跨模态 InfoNCE 对比学习或数值分箱自回归），或通过 LoRA / Adapter / 知识蒸馏下沉到边缘设备微调。这是端侧与近传感器侧实现毫秒级离线智能的主力路线。
 

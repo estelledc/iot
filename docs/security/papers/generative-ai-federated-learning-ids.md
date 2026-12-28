@@ -7,24 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 21
 prerequisites:
-  - intrusion-detection-edge
-  - federated-learning-privacy
-  - adversarial-attacks-edge-ai
+- intrusion-detection-edge
+- federated-learning-privacy
+- adversarial-attacks-edge-ai
 tags:
-  - Generative AI
-  - Federated Learning
-  - IDS
-  - Cyber-Physical Systems
-  - IoT安全
+- 联邦与群体学习
+- 入侵检测与蜜罐
 target_paper:
-  title: "Generative AI and Federated Learning for Intrusion Detection Systems: A Survey"
+  title: 'Generative AI and Federated Learning for Intrusion Detection Systems: A
+    Survey'
   authors:
-    - Jiefei Liu
-    - Abu Saleh Md Tayeen
-    - Pratyay Kumar
-    - Qixu Gong
-    - Wenbin Jiang
-    - Huiping Cao
+  - Jiefei Liu
+  - Abu Saleh Md Tayeen
+  - Pratyay Kumar
+  - Qixu Gong
+  - Wenbin Jiang
+  - Huiping Cao
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.01305v1

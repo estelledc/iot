@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - edge-computing-survey
-  - kubeedge-openyurt-comparison
-  - container-orchestration-edge
+- edge-computing-survey
+- kubeedge-openyurt-comparison
+- container-orchestration-edge
 tags:
-- 边缘原生
-- 离线优先
-- CRDT
-- 渐进一致性
-- 自愈
-- K3s
-- KubeEdge
-- 数据局部性
+- Mesh组网
+- 边缘计算
+- 容器与云边编排
 ---
 # 边缘原生架构
 

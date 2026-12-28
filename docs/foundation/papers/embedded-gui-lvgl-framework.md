@@ -7,15 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - freertos-task-scheduling-deep-dive
+- freertos-task-scheduling-deep-dive
 tags:
-  - LVGL
-  - 嵌入式GUI
-  - 显示驱动
-  - 帧缓冲
-  - DMA2D
-  - 人机界面
-  - IoT面板
+- MCU
+- 存储与文件系统
+- 执行器与显示
 ---
 
 # 嵌入式GUI框架LVGL在IoT设备上的移植

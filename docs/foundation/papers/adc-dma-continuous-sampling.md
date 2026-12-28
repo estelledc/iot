@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - dma-controller-mcu-optimization
-  - adc-sar-vs-sigma-delta
+- dma-controller-mcu-optimization
+- adc-sar-vs-sigma-delta
 tags:
-  - ADC
-  - DMA
-  - 连续采样
-  - 双缓冲
-  - 定时器触发
-  - 过采样
-  - STM32
+- ADC与DAC
+- MCU
+- STM32
 ---
 # ADC+DMA连续采样实时数据采集系统设计
 

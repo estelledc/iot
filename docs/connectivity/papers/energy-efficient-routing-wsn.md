@@ -7,17 +7,14 @@ content_type: survey
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - data-aggregation-wsn-energy
-  - geographic-routing-gpsr-iot
-  - mesh-network-self-healing-routing
+- data-aggregation-wsn-energy
+- geographic-routing-gpsr-iot
+- mesh-network-self-healing-routing
 tags:
-  - WSN
-  - LEACH
-  - GPSR
-  - 能量路由
-  - 网络生命周期
-  - 数据聚合
-  - 多路径
+- 传感器
+- 卫星物联网
+- Mesh组网
+- 室内定位
 ---
 
 # 无线传感器网络能量高效路由协议

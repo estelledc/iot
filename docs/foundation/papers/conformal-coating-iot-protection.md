@@ -6,14 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- ip-rating-enclosure-design-iot
 tags:
-  - 三防漆
-  - 共形涂层
-  - PCB防护
-  - 派瑞林
-  - IPC-CC-830
-  - 户外IoT
+- RTOS
+- 可靠性与认证
 ---
 
 # 三防漆在IoT户外设备中的防护应用

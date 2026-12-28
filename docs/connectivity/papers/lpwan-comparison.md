@@ -7,15 +7,11 @@ content_type: comparison
 difficulty: beginner
 reading_time: 20
 prerequisites:
-  - low-power-wide-area-network-survey
+- low-power-wide-area-network-survey
 tags:
-  - LPWAN
-  - LoRaWAN
-  - NB-IoT
-  - LTE-M
-  - Sigfox
-  - 技术选型
-  - TCO
+- LoRaWAN
+- NB-IoT与LTE-M
+- LPWAN
 ---
 # LPWAN 技术全面对比：LoRaWAN vs NB-IoT vs LTE-M vs Sigfox
 

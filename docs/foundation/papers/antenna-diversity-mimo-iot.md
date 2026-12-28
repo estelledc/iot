@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - antenna-impedance-matching-network
-  - chip-antenna-vs-pcb-antenna
+- antenna-impedance-matching-network
+- chip-antenna-vs-pcb-antenna
 tags:
-  - MIMO
-  - 天线分集
-  - 多径衰落
-  - 隔离度
-  - Wi-Fi
-  - LTE
-  - ECC
+- Wi-Fi
+- 射频与天线
 ---
 # 天线分集与MIMO在IoT设备中的应用
 

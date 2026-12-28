@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - zigbee-coordinator-router-enddevice
-  - mesh-network-self-healing-routing
+- zigbee-coordinator-router-enddevice
+- mesh-network-self-healing-routing
 tags:
-  - Zigbee
-  - AODV
-  - Mesh路由
-  - RREQ
-  - 网络层
-  - 自愈
-  - 树路由
+- Zigbee
+- Mesh组网
+- 室内定位
 ---
 # Zigbee Mesh路由AODV算法分析
 

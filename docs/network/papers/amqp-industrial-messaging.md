@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - mqtt5-deep-dive
-  - iot-app-protocols
+- mqtt5-deep-dive
+- iot-app-protocols
 tags:
-  - AMQP
-  - RabbitMQ
-  - 工业消息
-  - 流控
-  - MQTT
-  - Azure IoT Hub
-  - Exchange
+- MQTT
+- DDS与AMQP
+- 工业物联网
 ---
 # AMQP 与工业消息传递
 

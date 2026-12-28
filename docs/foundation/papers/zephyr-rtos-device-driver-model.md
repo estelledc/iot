@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - device-tree-embedded-linux
-  - freertos-task-scheduling-deep-dive
-  - rtos-comparison
+- device-tree-embedded-linux
+- freertos-task-scheduling-deep-dive
+- rtos-comparison
 tags:
-  - Zephyr
-  - 设备树
-  - 驱动模型
-  - RTOS
-  - West
-  - 嵌入式
-  - IoT
+- RTOS
+- 嵌入式Linux
 ---
 
 # Zephyr RTOS设备驱动模型与设备树

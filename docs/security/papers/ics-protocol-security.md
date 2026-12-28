@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - compliance-framework-nist-etsi
-  - intrusion-detection-edge
+- compliance-framework-nist-etsi
+- intrusion-detection-edge
 tags:
-  - ICS
-  - Modbus
-  - OPC UA
-  - IEC 62443
-  - SCADA
-  - 工控安全
-  - DNP3
+- 接口与总线
+- 工业总线
+- OPC UA
+- 工业物联网
 ---
 # 工控 ICS 协议安全：从 Modbus 到 OPC UA 的攻防实战
 

@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 17
 prerequisites:
-  - zigbee-3-0-protocol-stack
+- zigbee-3-0-protocol-stack
 tags:
-  - Zigbee
-  - Green Power
-  - 能量采集
-  - GPD
-  - 无电池
-  - 压电
-  - ZGP
+- 传感器
+- 电池与BMS
+- 能量收集
+- Zigbee
 ---
 # Zigbee Green Power能量采集设备协议
 

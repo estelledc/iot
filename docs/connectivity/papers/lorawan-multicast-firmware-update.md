@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - lorawan-class-a-b-c-comparison
+- lorawan-class-a-b-c-comparison
 tags:
-  - LoRaWAN
-  - FUOTA
-  - 组播
-  - FEC
-  - 固件更新
-  - 时钟同步
-  - Class C
+- LoRaWAN
+- 无线物理层
+- 固件与OTA安全
 ---
 # LoRaWAN组播固件更新FUOTA机制
 

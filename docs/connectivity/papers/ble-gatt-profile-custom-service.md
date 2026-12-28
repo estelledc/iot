@@ -7,15 +7,10 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - ble-security-pairing-bonding
+- ble-security-pairing-bonding
 tags:
-  - BLE
-  - GATT
-  - 特征值
-  - UUID
-  - CCCD
-  - Zephyr
-  - 自定义服务
+- RTOS
+- BLE
 ---
 # BLE GATT自定义服务与特征值设计
 

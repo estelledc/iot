@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 14
 prerequisites:
-  - wifi-security-wpa3-iot-device
+- wifi-security-wpa3-iot-device
 tags:
-  - 802.11r
-  - FastBSSTransition
-  - 漫游
-  - 802.11k
-  - 802.11v
-  - AGV
-  - 移动物联网
+- Wi-Fi
+- NB-IoT与LTE-M
 ---
 # WiFi快速漫游802.11r在移动IoT中的应用
 

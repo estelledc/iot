@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - edge-computing-survey
-  - model-compression-edge
+- edge-computing-survey
+- model-compression-edge
 tags:
-  - 推理服务
-  - ONNX Runtime
-  - Triton
-  - 动态Batching
-  - KServe
-  - 边缘NPU
-  - 延迟SLA
+- 边缘AI
+- 协同与分割推理
 ---
 # 边缘 AI 推理服务化
 

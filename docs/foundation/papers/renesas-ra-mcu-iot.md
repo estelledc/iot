@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - arm-cortex-m-architecture-overview
+- arm-cortex-m-architecture-overview
 tags:
-  - 瑞萨
-  - RA系列
-  - Cortex-M
-  - FSP
-  - IoT网关
-  - SCE
-  - TrustZone
+- MCU
+- 网关与互操作
+- TEE机密计算
 ---
 # 瑞萨RA系列MCU在IoT网关中的应用
 

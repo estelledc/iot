@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - underwater-communication
+- underwater-communication
 tags:
-- 海洋观测
-- Argo
-- CTD
-- 浮标
-- 卫星通信
-- 海啸预警
-- 水声通信
-- 生物附着
+- 传感器
+- 卫星物联网
+- 海洋与水下系统
 ---
 # 海洋浮标传感网络
 

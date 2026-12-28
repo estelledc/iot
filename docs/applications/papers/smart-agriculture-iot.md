@@ -6,16 +6,14 @@ layer: 7
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 25
-prerequisites: UNKNOWN
+prerequisites:
+- soil-moisture-sensor-comparison
+- lpwan-comparison
 tags:
-- 智慧农业
-- 精准农业
+- 传感器
 - LoRaWAN
-- 土壤监测
-- 水肥一体化
-- 无人机
 - 边缘AI
-- 灌溉决策
+- 无人机与机器人
 ---
 # 智慧农业物联网
 

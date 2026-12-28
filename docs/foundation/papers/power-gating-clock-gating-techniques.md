@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - dynamic-voltage-frequency-scaling
-  - duty-cycling-sensor-node
+- dynamic-voltage-frequency-scaling
+- duty-cycling-sensor-node
 tags:
-  - 电源门控
-  - 时钟门控
-  - 低功耗
-  - UPF
-  - Retention
-  - 功耗域
-  - 漏电流
+- 低功耗
+- 电源管理
 ---
 # 电源门控与时钟门控低功耗技术详解
 
@@ -146,6 +141,62 @@ end
 3. **忘记关闭片上高速外设时钟就进浅睡眠**：在 Cortex-M 执行 `__WFI()` 进入 `Sleep` 模式时，硬件默认只门控 CPU 核心时钟，DMA、Timer、ADC 与调试器 SWD 接口时钟仍在全速翻转，整机电流仍高达数毫安；必须按需逐一关闭空闲外设时钟门控位，或在无外设需求时直接切入切断主电源域的 `Stop / Deep Sleep` 模式。
 
 ---
+
+## 6. 严格硬件时序：PMU 断电/唤醒握手、DVFS 顺序与 IEEE 1801 UPF 描述
+
+电源管理单元（PMU）由常开域纯硬件有限状态机实现，任何一步顺序颠倒都会引发闩锁、毛刺或时序崩溃：
+
+### 6.1 电源门控断电与唤醒的黄金六步序列
+
+```
+【进入断电睡眠 Power-Down 序列】               【退出睡眠唤醒 Power-Up 序列】
+ 1. 停时钟 (Clock Gate Enable, 停止翻转)        1. 分段打开电源开关 (Trickle -> Main PS, 收到 PWR_ACK)
+ 2. 锁状态 (发出 SAVE 脉冲存入影子锁存器/RAM)    2. 断言域内硬件复位 (Assert Domain Reset)
+ 3. 开隔离 (Assert ISO_EN = 1, 钳死跨域输出!)   3. 恢复保存状态 (发出 RESTORE 脉冲写回主触发器)
+ 4. 断电源 (关断 Power Switch, VVDD 归零)       4. 撤除边界隔离 (Deassert ISO_EN = 0, 此时输出已确定!)
+                                                5. 释放复位并恢复时钟 (Deassert Reset -> Clock Enable)
+```
+
+> **时序铁律**：断电时**必须先开启隔离、后切断电源**；唤醒时**必须等电源稳定且复位/状态恢复完成后，最后才撤除隔离**。
+
+### 6.2 DVFS 动态调压调频顺序与 IEEE 1801 (UPF) 描述
+
+在支持多工作点（OPP）动态电压频率调节（DVFS）的核心域中：
+- **升频时（如 $16\text{ MHz}@0.75\text{ V} \to 80\text{ MHz}@1.10\text{ V}$）**：必须**先将 DCDC/LDO 电压升至 $1.10\text{ V}$ 并等待稳压建立（Settling Time）后，再切换 PLL 高频时钟**；若先切高频，低压下晶体管传输延迟过大将立即触发全芯片建立时间崩溃死机。
+- **降频时**：必须**先将时钟切至低频，再下调核心电压**。
+
+在 RTL 综合与物理实现流程中，使用 **IEEE 1801 统一功耗格式（UPF）** 独立于 Verilog 代码声明电源域意图，确保仿真、综合与布局布线（P&R）一致：
+
+```tcl
+# IEEE 1801 (UPF 2.1) 无线 SoC 核心域与常开域电源意图示例
+create_power_domain PD_AON  -include_scope
+create_power_domain PD_CORE -elements {u_cpu u_dma u_crypto}
+
+create_supply_net VDD_AON  -domain PD_AON
+create_supply_net VSS      -domain PD_AON
+create_supply_net VVDD_CPU -domain PD_CORE
+
+set_domain_supply_net PD_AON  -primary_power_net VDD_AON  -primary_ground_net VSS
+set_domain_supply_net PD_CORE -primary_power_net VVDD_CPU -primary_ground_net VSS
+
+# 定义头部电源门控开关与导通握手确认信号
+create_power_switch PS_CORE_HDR \
+    -domain PD_CORE \
+    -input_supply_port  {vin  VDD_AON} \
+    -output_supply_port {vout VVDD_CPU} \
+    -control_port       {ctrl_en pmu_pwr_down_core} \
+    -ack_port           {pwr_ack core_vvdd_stable {!pmu_pwr_down_core}}
+
+# 跨域输出隔离策略：由常开轨供电，断电前钳位为逻辑 0
+set_isolation ISO_CORE_TO_AON \
+    -domain PD_CORE \
+    -isolation_power_net VDD_AON -isolation_ground_net VSS \
+    -clamp_value 0 \
+    -applies_to outputs
+set_isolation_control ISO_CORE_TO_AON \
+    -domain PD_CORE \
+    -isolation_signal pmu_iso_en_core -isolation_sense high -location parent
+```
 
 ## 参考文献
 

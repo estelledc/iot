@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - mems-energy-harvester-piezo
-  - energy-harvesting-iot
-  - boost-converter-energy-harvesting
+- energy-harvesting-iot
+- boost-converter-energy-harvesting
 tags:
-  - 压电
-  - 振动能量采集
-  - 谐振
-  - IoT供电
-  - 能量管理
-  - 宽频
-  - 结构健康
+- 传感器
+- 能量收集
 ---
 # 压电振动能量采集原理与IoT供电
 

@@ -7,16 +7,11 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
-  - i2c-protocol-deep-dive
+- arm-cortex-m-architecture-overview
+- i2c-protocol-deep-dive
 tags:
-  - GPIO
-  - 推挽
-  - 开漏
-  - 复用功能
-  - EXTI
-  - STM32
-  - 上拉下拉
+- MCU
+- STM32
 ---
 # GPIO配置模式：推挽/开漏/复用功能详解
 

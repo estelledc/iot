@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - optical-sensors-iot
-  - corrosion-sensor-structural-health
+- optical-sensors-iot
+- corrosion-sensor-structural-health
 tags:
-  - 光纤传感
-  - FBG
-  - DTS
-  - 布里渊
-  - 结构健康监测
-  - 工业IoT
-  - OTDR
+- 传感器
+- 工业物联网
+- 医疗健康IoMT
 ---
 # 光纤传感器在工业IoT温度/应变测量中的应用
 

@@ -340,14 +340,8 @@ def parse_document(
     path: Path,
     *,
     repo_root: Path | None = None,
-    validate_identity: bool = True,
 ) -> ContentDocument:
-    """Parse a canonical document without rewriting any source bytes.
-
-    ``validate_identity=False`` exists only for legacy title-projection adapters
-    whose historical test fixtures predate the required ``id``/``layer`` keys.
-    Canonical enumeration always uses the strict default.
-    """
+    """Parse a canonical document without rewriting any source bytes."""
 
     relative = display_path(path, repo_root=repo_root)
     candidate = Path(path)
@@ -362,23 +356,22 @@ def parse_document(
         raise _error(exc.code, relative, exc.location, exc.message) from None
     parts = parse_frontmatter_bytes(candidate.read_bytes(), path=relative)
 
-    if validate_identity:
-        declared_id = parts.frontmatter.get("id")
-        if declared_id != content_id:
-            raise _error(
-                "CONTENT_ID_MISMATCH",
-                relative,
-                "id",
-                f"expected id {content_id!r} from filename",
-            )
-        declared_layer = parts.frontmatter.get("layer")
-        if declared_layer != layer.id:
-            raise _error(
-                "CONTENT_LAYER_MISMATCH",
-                relative,
-                "layer",
-                f"expected layer {layer.id} from path, got {declared_layer}",
-            )
+    declared_id = parts.frontmatter.get("id")
+    if declared_id != content_id:
+        raise _error(
+            "CONTENT_ID_MISMATCH",
+            relative,
+            "id",
+            f"expected id {content_id!r} from filename",
+        )
+    declared_layer = parts.frontmatter.get("layer")
+    if declared_layer != layer.id:
+        raise _error(
+            "CONTENT_LAYER_MISMATCH",
+            relative,
+            "layer",
+            f"expected layer {layer.id} from path, got {declared_layer}",
+        )
 
     title = parts.frontmatter.get("title")
     document = ContentDocument(

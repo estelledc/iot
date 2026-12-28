@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - bacnet-building-automation-iot
-  - reinforcement-learning-edge
-  - mmwave-radar-sensing
+- bacnet-building-automation-iot
+- reinforcement-learning-edge
+- mmwave-radar-sensing
 tags:
-  - HVAC
-  - 占位感知
-  - 强化学习
-  - BMS
-  - 能耗优化
-  - BACnet
-  - 智慧建筑
+- 接口与总线
+- 电池与BMS
+- 工业总线
+- 图神经网络与强化学习
 ---
 # 智慧建筑能耗优化
 

@@ -7,18 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - optical-sensors-iot
-  - optical-wireless-communication-iot
-  - neuromorphic-sensing
+- optical-sensors-iot
+- optical-wireless-communication-iot
+- neuromorphic-sensing
 tags:
-- 光计算
-- 硅光子学
-- 光互连
-- CPO
-- 光神经网络
-- MZI
-- WDM
-- IoT边缘
+- MCU
+- 前沿计算介质
 ---
 # 光计算与光互连：用光速重塑计算架构
 

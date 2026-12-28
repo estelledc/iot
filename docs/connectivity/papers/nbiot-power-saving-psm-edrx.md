@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lte-cat-m1-vs-nbiot
-  - nb-iot-deployment
+- lte-cat-m1-vs-nbiot
+- nb-iot-deployment
 tags:
-  - NB-IoT
-  - PSM
-  - eDRX
-  - 低功耗
-  - TAU
-  - 电池寿命
-  - 寻呼
+- 低功耗
+- 电池与BMS
+- NB-IoT与LTE-M
 ---
 # NB-IoT省电模式PSM与eDRX配置优化
 

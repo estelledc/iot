@@ -7,16 +7,12 @@ content_type: survey
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - iot-connectivity-selection-framework
-  - lpwan-comparison
+- iot-connectivity-selection-framework
+- lpwan-comparison
 tags:
-  - 标准化
-  - IEEE
-  - 3GPP
-  - IETF
-  - Matter
-  - LoRaWAN
-  - Bluetooth
+- BLE
+- Thread与Matter
+- LoRaWAN
 ---
 # IoT连接标准化组织与标准演进
 

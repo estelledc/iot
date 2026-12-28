@@ -7,17 +7,13 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - boost-converter-energy-harvesting
-  - supercapacitor-iot-energy-buffer
-  - duty-cycling-sensor-node
+- boost-converter-energy-harvesting
+- supercapacitor-iot-energy-buffer
+- duty-cycling-sensor-node
 tags:
-  - 能量收集
-  - 光伏
-  - 热电
-  - 压电
-  - RF收集
-  - PMIC
-  - 间歇计算
+- 传感器
+- 电源管理
+- 能量收集
 ---
 # IoT 能量收集技术
 

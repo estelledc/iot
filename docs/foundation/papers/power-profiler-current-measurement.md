@@ -7,16 +7,12 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - duty-cycling-sensor-node
-  - battery-life-estimation-model
+- duty-cycling-sensor-node
+- battery-life-estimation-model
 tags:
-  - 功耗分析
-  - 电流测量
-  - PPK
-  - Joulescope
-  - 动态范围
-  - 电池寿命
-  - 分流器
+- 模拟前端
+- 电池与BMS
+- 调试与测试
 ---
 # 功耗分析仪在IoT设备电流测量中的应用
 

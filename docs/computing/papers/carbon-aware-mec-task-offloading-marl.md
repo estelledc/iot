@@ -7,21 +7,21 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - task-offloading-drl
-  - mec-5g-integration
-  - green-edge-scheduling
+- task-offloading-drl
+- mec-5g-integration
+- green-edge-scheduling
 tags:
-  - MEC
-  - Task Offloading
-  - Multi-Agent RL
-  - MIMO
-  - Carbon-Aware
+- 射频与天线
+- 雾计算与MEC
+- 任务卸载与调度
+- 图神经网络与强化学习
 target_paper:
-  title: "Carbon-aware decentralized dynamic task offloading in MIMO-MEC networks via multi-agent reinforcement learning"
+  title: Carbon-aware decentralized dynamic task offloading in MIMO-MEC networks via
+    multi-agent reinforcement learning
   authors:
-    - Mubshra Zulfiqar
-    - Muhammad Ayzed Mirza
-    - Basit Qureshi
+  - Mubshra Zulfiqar
+  - Muhammad Ayzed Mirza
+  - Basit Qureshi
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2602.18797v1

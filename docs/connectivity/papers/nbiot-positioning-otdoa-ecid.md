@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - nbiot-release-14-features
-  - nb-iot-deployment
+- nbiot-release-14-features
+- nb-iot-deployment
 tags:
-  - NB-IoT
-  - OTDOA
-  - E-CID
-  - UTDOA
-  - 定位
-  - NPRS
-  - 资产追踪
+- NB-IoT与LTE-M
+- 室内定位
+- 供应链与冷链
 ---
 # NB-IoT定位技术OTDOA/E-CID精度分析
 

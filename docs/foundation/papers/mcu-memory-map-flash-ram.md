@@ -7,15 +7,10 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - arm-cortex-m-architecture-overview
+- arm-cortex-m-architecture-overview
 tags:
-  - 存储器映射
-  - Flash
-  - SRAM
-  - 外设寄存器
-  - Cortex-M
-  - 链接脚本
-  - 位带
+- MCU
+- 存储与文件系统
 ---
 # MCU存储器映射：Flash/SRAM/外设地址空间
 

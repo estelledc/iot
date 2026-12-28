@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - secure-boot-root-of-trust
-  - puf-device-authentication
+- secure-boot-root-of-trust
+- puf-device-authentication
 tags:
-- 侧信道
-- DPA
-- CPA
-- 掩码
-- ChipWhisperer
-- 硬件安全
-- 常量时间
+- 射频与天线
 ---
 # 侧信道攻击与防护
 

@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - fpga-hdl-verilog-basics-iot
-  - fpga-iot-acceleration
+- fpga-hdl-verilog-basics-iot
+- fpga-iot-acceleration
 tags:
-  - 软核
-  - Nios
-  - MicroBlaze
-  - RISC-V
-  - FPGA-SoC
-  - AXI
-  - Avalon
+- MCU
+- RISC-V
+- FPGA与ASIC
 ---
 
 # FPGA软核处理器Nios II/MicroBlaze对比

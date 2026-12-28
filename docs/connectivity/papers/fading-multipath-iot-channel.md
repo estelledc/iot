@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - link-budget-calculation-lpwan
-  - diversity-techniques-iot-reliability
-  - lorawan-adr-algorithm-analysis
+- link-budget-calculation-lpwan
+- diversity-techniques-iot-reliability
+- lorawan-adr-algorithm-analysis
 tags:
-  - 衰落
-  - 多径
-  - 瑞利
-  - 莱斯
-  - 相干带宽
-  - 多普勒
-  - 链路预算
+- 射频与天线
+- 网关与互操作
 ---
 
 # 衰落与多径效应对 IoT 无线信道的影响

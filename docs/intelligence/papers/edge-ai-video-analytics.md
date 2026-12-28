@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - model-compression-edge
-  - knowledge-distillation-edge
+- model-compression-edge
+- knowledge-distillation-edge
 tags:
-- 边缘视频分析
-- 模型级联
-- ROI
-- FilterForward
-- Ekya
-- VideoStorm
-- YOLO
+- 边缘AI
+- 多模态感知
+- 工业物联网
 ---
 # 边缘视频分析系统：从原始视频流到实时智能决策
 

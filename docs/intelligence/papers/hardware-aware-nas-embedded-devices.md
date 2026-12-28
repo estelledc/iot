@@ -7,22 +7,21 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - nas-edge-models
-  - model-compression-edge
-  - on-device-training
+- nas-edge-models
+- model-compression-edge
+- on-device-training
 tags:
-  - NAS
-  - Embedded AI
-  - TinyML
-  - MCU
-  - 硬件感知
+- MCU
+- TinyML
+- 架构搜索NAS
 target_paper:
-  title: "Running hardware-aware neural architecture search on embedded devices under 512MB of RAM"
+  title: Running hardware-aware neural architecture search on embedded devices under
+    512MB of RAM
   authors:
-    - Andrea Mattia Garavagno
-    - Edoardo Ragusa
-    - Paolo Gastaldo
-    - Antonio Frisoli
+  - Andrea Mattia Garavagno
+  - Edoardo Ragusa
+  - Paolo Gastaldo
+  - Antonio Frisoli
   year: 2026
   doi: 10.1109/ICCE59016.2024.10444268
   url: https://arxiv.org/abs/2606.14824v1

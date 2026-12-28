@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - duty-cycling-sensor-node
-  - battery-life-estimation-model
+- duty-cycling-sensor-node
+- battery-life-estimation-model
 tags:
-  - 低功耗
-  - 休眠
-  - 占空比
-  - DVFS
-  - 电源门控
-  - IoT
-  - 电池寿命
+- 低功耗
+- 电源管理
+- 电池与BMS
 ---
 # IoT 低功耗设计模式
 

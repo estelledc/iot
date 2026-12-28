@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 32
 prerequisites:
-  - v2x-security
-  - smart-traffic-signal
+- v2x-security
+- smart-traffic-signal
 tags:
-- V2X
-- C-V2X
-- MEC
-- 自动驾驶
-- 协同感知
-- 任务卸载
-- ADAS
-- NR-V2X
+- 边缘计算
+- 雾计算与MEC
+- 任务卸载与调度
+- V2X车联网
 ---
 # V2X 与自动驾驶边缘计算
 

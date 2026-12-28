@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - traffic-engineering-congestion
-  - low-latency-transport
+- traffic-engineering-congestion
+- low-latency-transport
 tags:
-- 网络编码
-- RLNC
-- 有限域
-- 多播
-- 编码缓存
-- Kodo
-- OTA
+- QUIC与传输层
+- 固件与OTA安全
 ---
 # 网络编码在 IoT 中的应用
 

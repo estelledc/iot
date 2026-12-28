@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - ota-secure-update
-  - firmware-security
-  - secure-boot-root-of-trust
+- ota-secure-update
+- firmware-security
+- secure-boot-root-of-trust
 tags:
-  - ETSI EN 303 645
-  - NIST IR 8259
-  - CRA
-  - PSTI
-  - IoT合规
-  - 安全基线
-  - CSF 2.0
+- 存储与文件系统
+- 可靠性与认证
+- 供应链与合规
 ---
 # IoT 合规框架：NIST 与 ETSI EN 303 645 详解
 

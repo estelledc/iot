@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - buck-converter-design-iot
-  - decoupling-capacitor-placement
+- buck-converter-design-iot
+- decoupling-capacitor-placement
 tags:
-  - 上电时序
-  - 多电源轨
-  - 闩锁
-  - 电源监控
-  - 时序控制器
-  - 复位
-  - 欠压锁定
+- 电源管理
+- 异常检测与时序
 ---
 # 多路电源上电时序设计与保护
 

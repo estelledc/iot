@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - tsn-detnet-industrial
+- tsn-detnet-industrial
 tags:
-- PTP
-- IEEE 1588
-- gPTP
-- NTP
-- White Rabbit
-- 硬件时间戳
-- 时间同步
-- SyncE
+- 时间同步PTP
 ---
 # 精密时间同步协议：从 NTP 到 IEEE 1588 PTP
 

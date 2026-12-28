@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - digital-twin-edge-offloading
+- digital-twin-edge-offloading
 tags:
-- 认知数字孪生
-- 数字孪生
-- 知识图谱
-- 因果推理
-- What-If
-- 自主决策
+- 边缘AI
 - 工业物联网
-- CDT
+- 数字孪生
 ---
 # 认知数字孪生：从仿真镜像到自主推理决策
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - model-compression-edge
-  - edge-anomaly-detection
+- model-compression-edge
+- edge-anomaly-detection
 tags:
-  - GAN
-  - 数据增强
-  - 边缘生成
-  - WGAN
-  - 差分隐私
-  - 类别不平衡
-  - TinyML
+- TinyML
+- 端侧LLM与Transformer
+- 隐私计算
 ---
 # 边缘生成对抗网络
 

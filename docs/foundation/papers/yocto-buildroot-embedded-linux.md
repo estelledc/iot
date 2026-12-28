@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - embedded-linux-vs-rtos-iot
-  - device-tree-embedded-linux
-  - system-on-module-som-design
+- embedded-linux-vs-rtos-iot
+- device-tree-embedded-linux
+- system-on-module-som-design
 tags:
-  - Yocto
-  - Buildroot
-  - 嵌入式Linux
-  - 根文件系统
-  - BSP
-  - IoT网关
-  - 构建系统
+- 嵌入式Linux
+- 网关与互操作
 ---
 # Yocto与Buildroot嵌入式Linux构建系统对比
 

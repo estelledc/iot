@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - microservice-edge
-  - container-orchestration-edge
+- microservice-edge
+- container-orchestration-edge
 tags:
-- OpenTelemetry
-- 可观测性
-- Metrics
-- Traces
-- Collector
-- 采样
-- Prometheus
-- 边缘监控
+- 容器与云边编排
+- 工业物联网
 ---
 # 可观测性：OpenTelemetry 在边缘的实践
 

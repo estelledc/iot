@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - collaborative-inference-survey
-  - model-compression-edge
+- collaborative-inference-survey
+- model-compression-edge
 tags:
-  - 分割计算
-  - Neurosurgeon
-  - SPINN
-  - 早退
-  - 端边协同
-  - DNN切分
-  - 特征隐私
-  - 延迟优化
+- MCU
+- 协同与分割推理
 ---
 # 分割计算：DNN 端-边最优切分
 

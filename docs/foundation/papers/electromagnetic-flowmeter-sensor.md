@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - coriolis-mass-flowmeter
-  - 4-20ma-current-loop-industrial
+- coriolis-mass-flowmeter
+- 4-20ma-current-loop-industrial
 tags:
-  - 电磁流量计
-  - 法拉第定律
-  - 脉冲直流励磁
-  - Modbus
-  - 过程仪表
-  - 电导率
-  - 工业IoT
+- 传感器
+- 接口与总线
+- 工业总线
+- 工业物联网
 ---
 # 电磁流量计传感器原理与工业IoT集成
 

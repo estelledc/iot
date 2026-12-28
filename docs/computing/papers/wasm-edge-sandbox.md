@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - serverless-edge
-  - multi-tenant-edge-isolation
+- serverless-edge
+- multi-tenant-edge-isolation
 tags:
-- WebAssembly
-- Wasm
-- WASI
-- WasmEdge
-- 沙箱
-- Spin
 - 边缘计算
+- WebAssembly
 ---
 # WebAssembly 边缘沙箱技术
 
@@ -184,6 +179,14 @@ Wasm 绝非取代所有边缘容器的银弹，落地时必须直面以下四项
 4. **传统 Linux 运维与调试工具链失效**：200 个 Wasm 实例挤在同一个宿主 Linux 进程 PID 内，无法用 `top`、`cgroup memory.current`、`strace` 或常规 eBPF `uprobe` 按单个租户容器维度直接隔离统计 CPU/内存与系统调用轨迹，所有配额记账（Fuel / Epoch Interruption / `ResourceLimiter`）与 OpenTelemetry Span 追踪必须由宿主运行时框架（如 Spin [8]）显式埋点输出。
 
 ---
+
+## 5. WASI Preview 2、Component Model 与 Canonical ABI 跨边界开销
+
+裸 Wasm 核心规范连“读一个传感器串口文件”或“取当前系统时间”的指令都没有——默认是一座完全断网断磁盘的纯数学孤岛。**WASI（WebAssembly System Interface）** 采用严格的**能力安全模型（Capability-Based Security）**：取消了全局路径隐式访问权（模块里硬写 `open("/etc/shadow")` 会直接因找不到父目录能力句柄而被拒），宿主仅在实例化时把显式预打开的受限句柄（例如只读的 `/var/iot/tenant_a/` 目录描述符）塞进该实例的能力表。
+
+为了解决早期不同语言编译出的模块只能交换 `i32/i64/f32/f64` 四种裸数字（传一个字符串都要手工传裸指针+长度，各运行时 ABI 互不兼容）的碎片化痛点，**WASI 0.2（Preview 2）正式落地了组件模型（Component Model）与 WIT（Wasm Interface Types）**：
+- 用 `.wit` 接口定义语言声明高层强类型（`string`, `record`, `variant`, `list<u8>`, `result<T, E>`）；
+- **共享全无（Shared-Nothing）下的 Canonical ABI 拷贝税**：组件 A（例如 Rust 写的 Modbus 帧校验器）与组件 B（例如 TinyGo 写的异常规则引擎）各自拥有物理隔离的独立线性内存。当 A 把一段长度为 $D$ 字节的 `list<u8>` 报文传给 B 时，底层 Canonical ABI 必须调用 B 导出的分配器函数 `cabi_realloc` 在 B 的线性内存中开辟 $D$ 字节空间，再由宿主把这 $D$ 字节从 A 的线性内存显式 `memcpy` 到 B 的线性内存！这套机制换来了跨语言强隔离互操作，但也埋下了高带宽场景的内存拷贝成本。
 
 ## 参考文献
 

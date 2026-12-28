@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - pcb-design-basics-iot
-  - emc-fundamentals-iot-device
-  - adc-reference-voltage-design
+- pcb-design-basics-iot
+- emc-fundamentals-iot-device
+- adc-reference-voltage-design
 tags:
-  - 地平面
-  - 混合信号
-  - 回流路径
-  - ADC接地
-  - EMC
-  - 分区布局
+- PCB与EMC
 ---
 # PCB地平面分割与混合信号接地策略
 

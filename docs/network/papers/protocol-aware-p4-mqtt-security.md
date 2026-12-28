@@ -7,23 +7,22 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - mqtt5-deep-dive
-  - sdn-iot-networking
-  - edge-gateway-protocol-conversion
+- mqtt5-deep-dive
+- sdn-iot-networking
+- edge-gateway-protocol-conversion
 tags:
-  - MQTT
-  - P4
-  - 边缘安全
-  - 异常缓解
-  - 可编程网络
+- MQTT
+- SDN与新型网络
+- AI安全
 target_paper:
-  title: "A Protocol-Aware P4 Pipeline for MQTT Security and Anomaly Mitigation in Edge IoT Systems"
+  title: A Protocol-Aware P4 Pipeline for MQTT Security and Anomaly Mitigation in
+    Edge IoT Systems
   authors:
-    - Bui Ngoc Thanh Binh
-    - Pham Hoai Luan
-    - Le Vu Trung Duong
-    - Vu Tuan Hai
-    - Yasuhiko Nakashima
+  - Bui Ngoc Thanh Binh
+  - Pham Hoai Luan
+  - Le Vu Trung Duong
+  - Vu Tuan Hai
+  - Yasuhiko Nakashima
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2601.07536v1

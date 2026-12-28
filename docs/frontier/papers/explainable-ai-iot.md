@@ -6,16 +6,13 @@ layer: 8
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
-prerequisites: UNKNOWN
+prerequisites:
+- edge-anomaly-detection
 tags:
-- 可解释AI
-- XAI
-- SHAP
-- LIME
-- 边缘推理
-- 时序解释
-- IoT合规
-- 反事实解释
+- 可靠性与认证
+- 边缘AI
+- 异常检测与时序
+- 供应链与合规
 ---
 # 可解释 AI for IoT：让黑箱决策变得透明
 

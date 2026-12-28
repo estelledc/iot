@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - battery-management-bms
-  - battery-fuel-gauge-coulomb-counter
+- battery-management-bms
+- battery-fuel-gauge-coulomb-counter
 tags:
-  - 锂电池
-  - CC-CV
-  - 充电IC
-  - NTC
-  - 电源路径
-  - IoT电池
+- 电源管理
+- 电池与BMS
 ---
 # 锂电池CC-CV充电曲线与充电IC设计
 

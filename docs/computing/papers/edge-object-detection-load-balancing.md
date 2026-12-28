@@ -7,22 +7,20 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - edge-ai-inference-serving
-  - resource-management-heterogeneous
-  - multi-tenant-edge-isolation
+- edge-ai-inference-serving
+- resource-management-heterogeneous
+- multi-tenant-edge-isolation
 tags:
-  - Edge AI
-  - Object Detection
-  - Load Balancing
-  - 异构硬件
-  - SBC
+- 任务卸载与调度
+- 边缘AI
 target_paper:
-  title: "Multi-Objective Load Balancing for Heterogeneous Edge-Based Object Detection Systems"
+  title: Multi-Objective Load Balancing for Heterogeneous Edge-Based Object Detection
+    Systems
   authors:
-    - Daghash K. Alqahtani
-    - Maria A. Rodriguez
-    - Muhammad Aamir Cheema
-    - Adel N. Toosi
+  - Daghash K. Alqahtani
+  - Maria A. Rodriguez
+  - Muhammad Aamir Cheema
+  - Adel N. Toosi
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2603.15400v1

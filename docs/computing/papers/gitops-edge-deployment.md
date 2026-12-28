@@ -7,17 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - container-orchestration-edge
-  - kubeedge-openyurt-comparison
+- container-orchestration-edge
+- kubeedge-openyurt-comparison
 tags:
-- GitOps
-- Flux
-- ArgoCD
-- 边缘部署
-- Kustomize
-- OTA
-- Akri
-- K3s
+- 容器与云边编排
+- 固件与OTA安全
 ---
 # GitOps 边缘部署实践
 

@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - dlms-cosem-smart-meter-protocol
+- dlms-cosem-smart-meter-protocol
 tags:
-  - M-Bus
-  - EN-13757
-  - 智能计量
-  - wM-Bus
-  - 抄表
-  - 总线供电
-  - 物联网网关
+- 接口与总线
+- 工业总线
+- 网关与互操作
 ---
 # M-Bus抄表协议在IoT智能计量中的应用
 

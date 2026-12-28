@@ -7,21 +7,19 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - swipt-energy-harvesting
-  - ris-intelligent-surface
-  - ambient-iot-zero-energy
+- swipt-energy-harvesting
+- ris-intelligent-surface
+- ambient-iot-zero-energy
 tags:
-  - Wireless Powered Communication
-  - Energy Harvesting
-  - Reconfigurable Antenna
-  - Ambient IoT
-  - 可持续连接
+- 射频与天线
+- Ambient IoT
 target_paper:
-  title: "A Unified Fully Reconfigurable Architecture for Wireless Powered Communication Networks"
+  title: A Unified Fully Reconfigurable Architecture for Wireless Powered Communication
+    Networks
   authors:
-    - Bingxin Zhang
-    - Yizhe Zhao
-    - Kun Yang
+  - Bingxin Zhang
+  - Yizhe Zhao
+  - Kun Yang
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.07447v1

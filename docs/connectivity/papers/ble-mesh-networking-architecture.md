@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-gatt-profile-custom-service
-  - ble-security-pairing-bonding
+- ble-gatt-profile-custom-service
+- ble-security-pairing-bonding
 tags:
-  - BLE Mesh
-  - 受控洪泛
-  - Relay
-  - Friend
-  - Provisioning
-  - 发布订阅
-  - NetKey
+- BLE
+- Mesh组网
 ---
 # BLE Mesh组网架构与消息转发机制
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - transformer-edge-deployment
+- transformer-edge-deployment
 tags:
-- 时序预测
-- Transformer
-- Informer
-- PatchTST
-- Autoformer
-- iTransformer
-- DLinear
-- 边缘部署
+- 传感器
+- 端侧LLM与Transformer
+- 异常检测与时序
 ---
 # 时序预测 Transformer 模型
 

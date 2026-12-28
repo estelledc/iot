@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
-  - secure-element-se-iot
+- arm-cortex-m-architecture-overview
+- secure-element-se-iot
 tags:
-  - TrustZone
-  - TEE
-  - ARMv8-M
-  - SAU
-  - TF-M
-  - PSA
-  - IoT安全
+- TEE机密计算
 ---
 # ARM TrustZone在IoT安全隔离中的应用
 

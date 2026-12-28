@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - ethernet-industrial-iot-tsn
-  - ethercat-real-time-industrial
+- tsn-detnet-industrial
+- ethercat-real-time-industrial
 tags:
-  - PROFINET
-  - PROFIBUS
-  - 工业以太网
-  - IRT
-  - 现场总线
-  - PLC
-  - 工业物联网
+- 接口与总线
+- 工业总线
+- 工业物联网
 ---
 # PROFINET/PROFIBUS工业IoT通信协议
 

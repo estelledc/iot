@@ -34,11 +34,11 @@
 
 ---
 
-## 二、本层全部 42 篇专题与论文分类导览
+## 二、本层全部 38 篇专题与论文分类导览
 
-本层 42 篇内容按技术栈上下游划分为四大核心板块（也可直接查阅自动生成的[全部目录 `catalog.md`](catalog.md)）：
+本层 38 篇内容按技术栈上下游划分为四大核心板块：
 
-### 板块一：端侧模型压缩、量化、架构搜索与算子优化（13 篇）
+### 板块一：端侧模型压缩、量化、架构搜索与算子优化（12 篇）
 解决**“单台受限硬件怎么把模型装进去、算得快且不掉精度”**的问题，涵盖量化、剪枝、蒸馏、硬件感知 NAS、IO 感知注意力与轻量生成模型：
 
 | 专题 / 论文 | 核心机制与算账重点 | 难度 |
@@ -52,14 +52,13 @@
 | [DARTS 可微分架构搜索与边缘模型设计](papers/differentiable-nas-darts.md) | 候选算子 Softmax 连续松弛、双层优化梯度近似、搜索期显存倍增与跳跃连接坍缩（Skip-Collapse）机理 | 🔴 前沿 |
 | [512MB 内存以下嵌入式设备上的硬件感知 NAS](papers/hardware-aware-nas-embedded-devices.md) | 极小内存嵌入式板卡直接运行架构搜索的内存峰值分解、在板实测反馈与低开销评估策略 | 🔴 前沿 |
 | [Transformer 模型边缘部署技术](papers/transformer-edge-deployment.md) | $\mathcal{O}(N^2 d)$ 算存拐点、MobileBERT/TinyBERT 瓶颈蒸馏、SmoothQuant W8A8 激活尖峰迁移与 NPU 静态图调优 | 🟡 进阶 |
-| [FlashAttention 与边缘设备上的注意力内存瓶颈](papers/flash-attention-edge-adaptation.md) | SRAM 分块 Tiling、在线精确 Softmax 递推公式、$\Theta(N^2 d^2 / M)$ 主存 IO 复杂度及 Prefill vs Decoding 适用边界 | 🟠 深入 |
 | [MobileViT 在边缘端的视觉 Transformer 实践](papers/mobile-vit-edge-transformer.md) | 局部卷积 + Unfold/Fold 跨块全局注意力张量变换、注意力复杂度降阶手算与移动端访存重排延迟分析 | 🟡 进阶 |
 | [端侧 Diffusion Model 部署](papers/on-device-diffusion-model.md) | 少步数一致性/渐进蒸馏、UNet/DiT 激活时间步动态范围漂移量化与手机/边缘 NPU 显存算力预算 | 🟠 深入 |
 | [边缘生成对抗网络](papers/edge-gan-generation.md) | 生成器通道剪枝与蒸馏（GAN Compression）、传感器稀缺故障样本合成及边缘训练模式坍缩边界 | 🟡 进阶 |
 
 ---
 
-### 板块二：端边分割计算、多机协作推理与边缘 RAG（7 篇）
+### 板块二：端边分割计算、多机协作推理与边缘 RAG（5 篇）
 解决**“单设备装不下或算太慢时，如何跨端-边链路和局域网多机切分计算流与本地知识库”**的系统调度问题：
 
 | 专题 / 论文 | 核心机制与算账重点 | 难度 |
@@ -67,9 +66,7 @@
 | [分割计算：DNN 端-边最优切分](papers/split-computing.md) | Neurosurgeon 链式切点、DADS 有向无环图最小割、瓶颈编码器注入、SPINN 早退协同及中间特征反演隐私风险 | 🟠 深入 |
 | [协作推理系统全景：多设备协同运行深度学习模型](papers/collaborative-inference-survey.md) | 张量并行 vs 流水线并行在百兆/千兆网的通信字节与跳数算例，EdgeShard / Jupiter / Petals / HexGen / PowerInfer-2 横向选型 | 🟠 深入 |
 | [论文阅读报告：Jupiter 边缘设备协作 LLM 推理](papers/jupiter.md) | INFOCOM 2025：因果序列内流水线消除单请求 Prefill 气泡、异构层/序列双 DP 规划、跨机投机解码与大纲并行边界 | 🔴 前沿 |
-| [Medusa 与边缘端 LLM 投机解码加速](papers/speculative-decoding-edge.md) | ICML 2024：免独立草稿模型的多残差解码头、64 节点静态稀疏树状注意力单步验证、两阶段训练与典型接受熵门限 | 🟠 深入 |
 | [边缘大模型协作部署与 IoT 应用](papers/edge-large-ai-models-iot-applications.md) | 多源物理传感流统一 Token 化投影、异构节点低秩协同微调与推理微服务虚拟化共享显存账本 | 🔴 前沿 |
-| [边缘 RAG：检索增强生成在边缘的实现](papers/edge-rag-retrieval.md) | 单文件 `SQLite-vec` + `FTS5` 嵌入式知识库、RRF 倒数秩混合检索防故障码漏召回、4 GB 网关内存与延迟分解 | 🟡 进阶 |
 | [边缘视频分析系统：从原始视频流到实时智能决策](papers/edge-ai-video-analytics.md) | 帧差过滤、轻量级联早退检测器、ROI 区域裁剪上云与多路摄像头 GPU 带宽/吞吐动态配额调度 | 🟡 进阶 |
 
 ---
@@ -91,7 +88,7 @@
 
 ---
 
-### 板块四：时序/侧信道/声学传感智能、边缘强化学习与基座智能体（13 篇）
+### 板块四：时序/侧信道/声学传感智能、边缘强化学习与基座智能体（12 篇）
 紧扣物联网一线物理信号（多变量时序、电流侧信道、工业异响、多模态融合、传感网拓扑与闭环控制）：
 
 | 专题 / 论文 | 核心机制与算账重点 | 难度 |
@@ -108,14 +105,13 @@
 | [AIoT 强化学习 Sim-to-Real 差距的低成本真实基准平台](papers/sim-to-real-rl-aiot-benchmark.md) | 无线延迟抖动破坏马尔可夫性、传感器量化零偏与执行器死区引起的真机退化度量与硬件在环（HIL）评测 | 🔴 前沿 |
 | [零能耗 IoT 中 UAV 辅助反向散射定位与 ISAC 综述](papers/ai-uav-backscatter-localization.md) | 无源标签四次方双程级联路损、无人机抵近充能与通感一体（ISAC）测距/AoA 克拉美-罗下界及冷启动灵敏度死区 | 🔴 前沿 |
 | [IoT 基础模型综述：分类法与选型准则](papers/foundation-models-iot-survey.md) | 时序/IMU/无线 CSI/声学通用基座模型的模态编码分类法，按端侧效率、上下文与安全隐私准则做工程选型 | 🔴 前沿 |
-| [Agentic IoT：从 AIoT 到 Internet of Agents](papers/agentic-iot-internet-of-agents.md) | 端边大小模型协同感知-规划-工具调用协议流、Token 延迟能耗账本，以及严防大模型幻觉直驱物理执行器的硬联锁边界 | 🔴 前沿 |
 
 ---
 
 ## 三、推荐切入路线
 
 1. **想把模型塞进 MCU 或嵌入式单板**：`边缘 AI 模型压缩技术全景` → `NAS 自动化边缘模型设计` → `Transformer 模型边缘部署技术` → `大模型推理量化：GPTQ 与 AWQ` → `IoT 传感网络中的 TinyML 声学异常检测`。
-2. **想搭局域网边缘大模型或端边协同推理系统**：`分割计算：DNN 端-边最优切分` → `协作推理系统全景` → `FlashAttention 与边缘设备上的注意力内存瓶颈` → `Medusa 与边缘端 LLM 投机解码加速` → `Jupiter` → `边缘 RAG`。
+2. **想搭局域网边缘大模型或端边协同推理系统**：`分割计算：DNN 端-边最优切分` → `协作推理系统全景` → `Jupiter`。
 3. **想解决现场无标签、数据不出域与概念漂移**：`边缘异常检测` → `对比学习在传感器数据中的应用` → `FedAvg 算法深度剖析` → `联邦学习与物联网` → `设备端在线训练` → `边缘持续学习`。
 
 ---

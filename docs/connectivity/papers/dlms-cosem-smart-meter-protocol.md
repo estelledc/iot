@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - iot-connectivity-selection-framework
+- iot-connectivity-selection-framework
 tags:
-- DLMS
-- COSEM
-- OBIS
-- 智能电表
-- AMI
-- IEC 62056
-- PLC
+- 接口与总线
+- 工业总线
+- 智能电网与能源
 ---
 
 # DLMS/COSEM智能电表通信协议标准

@@ -7,22 +7,19 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - quic-iot-applicability
-  - firmware-security
-  - dtls-tls13-comparison
+- quic-iot-applicability
+- firmware-security
+- dtls-tls13-comparison
 tags:
-  - QUIC
-  - Binary Analysis
-  - IoT Security
-  - Protocol Implementation
-  - Firmware
+- QUIC与传输层
+- 入侵检测与蜜罐
 target_paper:
-  title: "A Binary and System Integrated Analysis Approach for Securing the QUIC Protocol"
+  title: A Binary and System Integrated Analysis Approach for Securing the QUIC Protocol
   authors:
-    - Maitha Alshaali
-    - Wanqing Tu
-    - Gaofei Huang
-    - Mthandazo Ndhlovu
+  - Maitha Alshaali
+  - Wanqing Tu
+  - Gaofei Huang
+  - Mthandazo Ndhlovu
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.03149v1

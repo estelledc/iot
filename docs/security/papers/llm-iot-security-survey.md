@@ -7,23 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 22
 prerequisites:
-  - edge-ai-security
-  - federated-learning-privacy
+- adversarial-attacks-edge-ai
+- federated-learning-privacy
 tags:
-  - LLM
-  - IoT安全
-  - 边缘计算
-  - 异常检测
-  - 智能家居
-  - 工业自动化
+- 边缘计算
+- 端侧LLM与Transformer
+- 异常检测与时序
+- AI安全
 target_paper:
-  title: "Large Language Models in the IoT Ecosystem -- A Survey on Security Challenges and Applications"
+  title: Large Language Models in the IoT Ecosystem -- A Survey on Security Challenges
+    and Applications
   authors:
-    - Kushal Khatiwada
-    - Jayden Hopper
-    - Joseph Cheatham
-    - Ayan Joshi
-    - Sabur Baidya
+  - Kushal Khatiwada
+  - Jayden Hopper
+  - Joseph Cheatham
+  - Ayan Joshi
+  - Sabur Baidya
   year: 2025
   doi: 10.48550/arXiv.2505.17586
   url: https://arxiv.org/abs/2505.17586

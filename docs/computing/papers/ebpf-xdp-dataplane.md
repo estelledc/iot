@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - realtime-linux-preempt-rt
-  - service-mesh-edge
+- realtime-linux-preempt-rt
+- service-mesh-edge
 tags:
-  - eBPF
-  - XDP
-  - Cilium
-  - DDoS防护
-  - IoT网关
-  - libbpf
-  - AF_XDP
+- 网关与互操作
 ---
 # eBPF/XDP 数据平面编程在 IoT 网关中的应用
 

@@ -6,15 +6,13 @@ layer: 1
 content_type: comparison
 difficulty: intermediate
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- uart-rs232-rs485-comparison
 tags:
-  - CAN
-  - LIN
-  - 工业总线
-  - CAN FD
-  - 车联网
-  - 差分信号
-  - 仲裁
+- 接口与总线
+- 工业总线
+- 工业物联网
+- V2X车联网
 ---
 # CAN/LIN 总线在 IoT 中的应用
 

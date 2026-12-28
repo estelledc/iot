@@ -7,18 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - edge-ai-inference-serving
-  - swarm-intelligence-iot
-  - space-air-ground-iot
+- edge-ai-inference-serving
+- swarm-intelligence-iot
+- space-air-ground-iot
 tags:
-- 无人机
-- UAV
 - 边缘AI
-- 电力巡检
-- 路径规划
-- YOLO
-- 风电
-- 光伏巡检
+- 无人机与机器人
 ---
 # 无人机 IoT 巡检系统
 

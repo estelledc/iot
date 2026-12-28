@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - capacitive-touch-sensor-design
-  - strain-gauge-wheatstone-bridge
-  - flexible-electronics-iot
+- capacitive-touch-sensor-design
+- bridge-circuit-sensor-excitation
+- flexible-electronics-iot
 tags:
-  - 触觉传感
-  - 电子皮肤
-  - 压阻
-  - 电容触觉
-  - 机器人
-  - 柔性传感
-  - IoT
+- 传感器
+- PCB与EMC
+- 无人机与机器人
 ---
 # 触觉传感技术与 IoT 应用
 

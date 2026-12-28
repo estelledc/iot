@@ -6,15 +6,10 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites:
+- energy-efficient-routing-wsn
 tags:
-  - LEACH
-  - 簇头选择
-  - WSN路由
-  - HEED
-  - DEEC
-  - 能量均衡
-  - 分层路由
+- Mesh组网
 ---
 # 簇头选择LEACH协议与改进算法
 

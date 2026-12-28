@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - energy-harvesting-iot
-  - boost-converter-energy-harvesting
-  - battery-management-bms
+- energy-harvesting-iot
+- boost-converter-energy-harvesting
+- battery-management-bms
 tags:
-  - MPPT
-  - 太阳能
-  - 能量采集
-  - 冷启动
-  - IoT节点
-  - 光伏
-  - 电源管理
+- 电源管理
+- 能量收集
 ---
 # 太阳能采集MPPT算法与IoT节点集成
 

@@ -6,15 +6,10 @@ layer: 2
 content_type: comparison
 difficulty: beginner
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- lpwan-comparison
 tags:
-  - LoRaWAN
-  - Class A
-  - Class B
-  - Class C
-  - 功耗
-  - 下行延迟
-  - Ping Slot
+- LoRaWAN
 ---
 # LoRaWAN Class A/B/C工作模式对比分析
 

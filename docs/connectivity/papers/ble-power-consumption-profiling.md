@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-connection-parameter-optimization
+- ble-connection-parameter-optimization
 tags:
-  - BLE
-  - 功耗
-  - 广播间隔
-  - 连接间隔
-  - Slave Latency
-  - PPK2
-  - DCDC
+- 低功耗
+- 电源管理
+- BLE
 ---
 # BLE功耗分析：广播/连接/休眠各阶段
 

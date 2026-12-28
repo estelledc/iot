@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - supply-chain-iot
-  - lpwan-comparison
-  - nbiot-power-saving-psm-edrx
+- supply-chain-iot
+- lpwan-comparison
+- nbiot-power-saving-psm-edrx
 tags:
-- 冷链
-- 溯源
-- HACCP
-- NB-IoT
-- 区块链
-- 温湿度监测
-- GPS
-- 食品安全
+- 传感器
+- NB-IoT与LTE-M
+- 卫星物联网
+- 供应链与合规
 ---
 # 食品冷链溯源物联网
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-gatt-profile-custom-service
-  - ble-connection-parameter-optimization
+- ble-gatt-profile-custom-service
+- ble-connection-parameter-optimization
 tags:
-  - BLE
-  - DLE
-  - MTU
-  - 吞吐量
-  - 2M PHY
-  - L2CAP
-  - OTA
+- BLE
+- 固件与OTA安全
 ---
 # BLE数据长度扩展DLE与吞吐量优化
 

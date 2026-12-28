@@ -7,20 +7,18 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - satellite-iot-leo-connectivity
-  - noma-iot-access
-  - grant-free-access-massive-iot
+- satellite-iot-leo-connectivity
+- noma-iot-access
+- grant-free-access-massive-iot
 tags:
-  - Satellite IoT
-  - NOMA
-  - IRSA
-  - Random Access
-  - NTN
+- 卫星物联网
+- 无线物理层
+- MAC与多址
 target_paper:
-  title: "Multi-Satellite NOMA-Irregular Repetition Slotted ALOHA for IoT Networks"
+  title: Multi-Satellite NOMA-Irregular Repetition Slotted ALOHA for IoT Networks
   authors:
-    - Estefanía Recayte
-    - Carla Amatetti
+  - Estefanía Recayte
+  - Carla Amatetti
   year: 2026
   doi: 10.1109/ICC52391.2025.11160766
   url: https://arxiv.org/abs/2601.00341v1

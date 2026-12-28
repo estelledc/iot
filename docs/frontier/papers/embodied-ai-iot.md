@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - warehouse-robot-coordination
-  - multimodal-edge-perception
-  - reinforcement-learning-edge
+- warehouse-robot-coordination
+- multimodal-edge-perception
+- reinforcement-learning-edge
 tags:
-- 具身智能
-- Embodied AI
-- Sim-to-Real
-- 视觉语言动作
-- 边缘推理
-- 扩散策略
-- 机器人
-- 感知行动闭环
+- 传感器
+- 图神经网络与强化学习
+- 多模态感知
+- 无人机与机器人
 ---
 # 具身智能（Embodied AI）与 IoT
 

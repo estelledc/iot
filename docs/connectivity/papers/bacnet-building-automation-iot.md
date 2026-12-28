@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - knx-smart-building-protocol
-  - dali-lighting-control-iot
+- knx-smart-building-protocol
+- dali-lighting-control-iot
 tags:
-  - BACnet
-  - 楼宇自动化
-  - HVAC
-  - BACnet/SC
-  - 对象模型
-  - 智慧楼宇
-  - IoT集成
+- 接口与总线
+- 工业总线
+- 智慧建筑与城市
 ---
 # BACnet楼宇自动化IoT通信协议
 

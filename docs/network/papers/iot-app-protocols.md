@@ -7,17 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - mqtt5-deep-dive
-  - coap-lwm2m-constrained
+- mqtt5-deep-dive
+- coap-lwm2m-constrained
 tags:
-  - MQTT
-  - CoAP
-  - LwM2M
-  - AMQP
-  - HTTP
-  - 应用层协议
-  - 协议选型
-  - QoS
+- MQTT
+- CoAP与LwM2M
+- DDS与AMQP
+- QUIC与传输层
 ---
 # IoT 应用层协议全面对比：MQTT vs CoAP vs LwM2M vs AMQP vs HTTP
 

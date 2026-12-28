@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - tof-depth-sensor-vl53l1x
-  - timer-counter-pwm-capture
+- tof-depth-sensor-vl53l1x
+- timer-counter-pwm-capture
 tags:
-  - 超声波
-  - 测距
-  - 液位
-  - 回波
-  - HC-SR04
-  - 传感器
-  - IoT
+- 传感器
+- 室内定位
 ---
 # 超声波测距原理与IoT应用设计
 

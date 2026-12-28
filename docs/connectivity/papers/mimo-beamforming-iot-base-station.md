@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - mimo-iot-applications
+- mimo-iot-applications
 tags:
-  - MIMO
-  - 波束赋形
-  - Massive-MIMO
-  - NB-IoT
-  - 阵列增益
-  - CSI
-  - 基站
+- NB-IoT与LTE-M
+- 射频与天线
 ---
 # MIMO波束赋形在IoT基站中的应用
 

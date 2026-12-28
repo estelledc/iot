@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rtos-power-management-framework
-  - rtc-real-time-clock-design
+- rtos-power-management-framework
+- rtc-real-time-clock-design
 tags:
-  - Tickless
-  - SysTick
-  - 低功耗
-  - FreeRTOS
-  - Zephyr
-  - 定时器
-  - IoT
+- MCU
+- RTOS
+- 低功耗
 ---
 # RTOS Tickless空闲模式实现与功耗收益
 

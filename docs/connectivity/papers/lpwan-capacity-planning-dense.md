@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - lpwan-comparison
-  - low-power-wide-area-network-survey
-  - lpwan-mac-layer-comparison
+- lpwan-comparison
+- low-power-wide-area-network-survey
+- lpwan-mac-layer-comparison
 tags:
-  - LPWAN
-  - 容量规划
-  - ALOHA
-  - ADR
-  - 占空比
-  - NB-IoT
-  - 网关密度
+- 低功耗
+- NB-IoT与LTE-M
+- LPWAN
+- MAC与多址
 ---
 # LPWAN密集部署容量规划与干扰分析
 

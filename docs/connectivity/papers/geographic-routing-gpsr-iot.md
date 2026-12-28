@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - energy-efficient-routing-wsn
-  - flooding-vs-routing-mesh-iot
+- energy-efficient-routing-wsn
+- flooding-vs-routing-mesh-iot
 tags:
-- GPSR
-- 地理路由
-- 贪心转发
-- 周边模式
-- WSN
-- 局部最小值
-- 平面化
+- 传感器
+- 卫星物联网
+- Mesh组网
+- 室内定位
 ---
 
 # 地理路由GPSR在IoT传感器网络中的应用

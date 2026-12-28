@@ -7,23 +7,21 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 18
 prerequisites:
-  - zero-trust-iot
-  - fido2-webauthn-iot
-  - devsecops-iot
+- zero-trust-iot
+- fido2-webauthn-iot
+- devsecops-iot
 tags:
-  - Service Provisioning
-  - IoT Security
-  - AI
-  - Authentication
-  - Lifecycle Management
+- 无线物理层
+- 边缘AI
+- 零信任与认证
 target_paper:
-  title: "An AI-Based Solution for Secure Service Provisioning in IoT"
+  title: An AI-Based Solution for Secure Service Provisioning in IoT
   authors:
-    - Marco Arazzi
-    - Mert Cihangiroglu
-    - Serena Nicolazzo
-    - Antonino Nocera
-    - Vinod P
+  - Marco Arazzi
+  - Mert Cihangiroglu
+  - Serena Nicolazzo
+  - Antonino Nocera
+  - Vinod P
   year: 2026
   doi: 10.48550/arXiv.2606.30701
   url: https://arxiv.org/abs/2606.30701v1

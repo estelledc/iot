@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - compliance-framework-nist-etsi
-  - intrusion-detection-edge
-  - sbom-software-supply-chain
+- compliance-framework-nist-etsi
+- intrusion-detection-edge
+- sbom-software-supply-chain
 tags:
-  - 零信任
-  - ZTA
-  - 微分段
-  - MUD
-  - NIST-800-207
-  - 持续认证
-  - PEP-PDP
+- 可靠性与认证
+- 供应链与合规
+- 零信任与认证
 ---
 # 零信任架构与IoT：从"城堡护城河"到"永不信任"
 

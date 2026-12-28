@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 25
 prerequisites:
-  - continual-learning-edge
-  - federated-learning-iot
-  - model-compression-edge
+- continual-learning-edge
+- federated-learning-iot
+- model-compression-edge
 tags:
-- 设备端训练
-- TinyTL
-- LoRA
-- QLoRA
-- PockEngine
-- 迁移学习
-- PEFT
+- LoRaWAN
+- 端侧与持续学习
 ---
 # 设备端在线训练：让边缘模型持续进化
 

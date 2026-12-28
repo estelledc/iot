@@ -7,16 +7,10 @@ content_type: comparison
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - fpga-iot-acceleration
-  - edge-ai-npu-comparison
+- fpga-iot-acceleration
+- edge-ai-npu-comparison
 tags:
-  - FPGA
-  - ASIC
-  - 成本模型
-  - NRE
-  - 边缘加速
-  - eFPGA
-  - 能效
+- FPGA与ASIC
 ---
 
 # FPGA与ASIC在IoT加速中的成本性能对比

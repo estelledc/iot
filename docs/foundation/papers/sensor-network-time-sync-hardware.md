@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - gps-gnss-module-positioning
-  - crystal-oscillator-selection-iot
+- gps-gnss-module-positioning
+- crystal-oscillator-selection-iot
 tags:
-  - 时间同步
-  - PPS
-  - PTP
-  - IEEE 1588
-  - TDOA
-  - 传感器网络
-  - GPS
+- 传感器
+- 卫星物联网
+- 时间同步PTP
+- 室内定位
 ---
 # 传感器网络硬件级时间同步PPS/PTP
 

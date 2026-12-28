@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - iot-gateway-multi-protocol-design
-  - multi-protocol-gateway
+- multi-protocol-gateway
 tags:
-  - 语义互操作
-  - 协议翻译
-  - WoT
-  - oneM2M
-  - 本体
-  - 网关
-  - SAREF
+- 网关与互操作
 ---
 # 协议翻译与语义互操作在IoT中的挑战
 

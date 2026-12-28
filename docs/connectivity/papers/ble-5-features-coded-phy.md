@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-connection-parameter-optimization
-  - link-budget-calculation-lpwan
+- ble-connection-parameter-optimization
+- link-budget-calculation-lpwan
 tags:
-  - BLE
-  - Coded PHY
-  - LE 2M
-  - 扩展广播
-  - FEC
-  - 远距离
-  - Bluetooth 5
+- BLE
+- 无线物理层
 ---
 # BLE 5.0新特性：Coded PHY与远距离通信
 

@@ -7,21 +7,21 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 17
 prerequisites:
-  - ipv6-6lowpan-rpl
-  - wsn-routing-drl
-  - network-traffic-anomaly-ml
+- ipv6-6lowpan-rpl
+- wsn-routing-drl
+- network-traffic-anomaly-ml
 tags:
-  - RPL
-  - 入侵检测
-  - 无线特征
-  - LLN
-  - IoT安全
+- 传感器融合与校准
+- Mesh组网
+- IPv6与6LoWPAN
+- 入侵检测与蜜罐
 target_paper:
-  title: "Rethinking IoT Intrusion Detection: Augmenting Routing Metrics with Radio Features"
+  title: 'Rethinking IoT Intrusion Detection: Augmenting Routing Metrics with Radio
+    Features'
   authors:
-    - Yichang Sun
-    - Andreas Johnsson
-    - Sourasekhar Banerjee
+  - Yichang Sun
+  - Andreas Johnsson
+  - Sourasekhar Banerjee
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2606.07282v1

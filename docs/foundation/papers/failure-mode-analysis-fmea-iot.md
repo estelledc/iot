@@ -7,16 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - accelerated-life-testing-iot
-  - derating-component-reliability
+- accelerated-life-testing-iot
+- derating-component-reliability
 tags:
-  - FMEA
-  - DFMEA
-  - RPN
-  - 可靠性
-  - 失效模式
-  - IoT硬件
-  - FTA
+- PCB与EMC
+- 可靠性与认证
 ---
 
 # IoT硬件失效模式分析FMEA方法

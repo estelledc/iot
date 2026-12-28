@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - derating-component-reliability
-  - accelerated-life-testing-iot
+- derating-component-reliability
+- accelerated-life-testing-iot
 tags:
-  - MTBF
-  - 可靠性
-  - 失效率
-  - Arrhenius
-  - 降额
-  - 寿命预测
-  - IoT硬件
+- 可靠性与认证
 ---
 # IoT设备MTBF可靠性预测方法
 

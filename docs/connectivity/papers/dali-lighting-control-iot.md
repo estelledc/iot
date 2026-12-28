@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - knx-smart-building-protocol
+- knx-smart-building-protocol
 tags:
-- DALI
-- DALI-2
-- 照明控制
-- IEC 62386
-- DiiA
-- 智能建筑
-- 人因照明
+- 接口与总线
+- 工业总线
 ---
 
 # DALI数字照明控制在IoT智能照明中的应用

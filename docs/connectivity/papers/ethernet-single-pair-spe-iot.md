@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - hart-protocol-4-20ma-digital
-  - ethernet-industrial-iot-tsn
+- hart-protocol-4-20ma-digital
+- tsn-detnet-industrial
 tags:
-  - SPE
-  - 10BASE-T1L
-  - PoDL
-  - Ethernet-APL
-  - 单对以太网
-  - 过程自动化
-  - 现场连接
+- 接口与总线
 ---
 # 单对以太网 SPE 在 IoT 边缘连接中的应用
 

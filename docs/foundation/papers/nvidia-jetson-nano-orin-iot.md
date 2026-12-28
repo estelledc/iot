@@ -7,17 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - edge-ai-npu-comparison
-  - coral-edge-tpu-integration
-  - embedded-linux-vs-rtos-iot
+- edge-ai-npu-comparison
+- coral-edge-tpu-integration
+- embedded-linux-vs-rtos-iot
 tags:
-  - Jetson
-  - 边缘AI
-  - TensorRT
-  - Orin
-  - CUDA
-  - DeepStream
-  - 边缘推理
+- 边缘AI
+- 室内定位
 ---
 # NVIDIA Jetson Nano/Orin在IoT边缘推理中的定位
 

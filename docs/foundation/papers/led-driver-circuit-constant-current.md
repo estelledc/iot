@@ -7,14 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - ldo-vs-dcdc-power-supply
+- ldo-vs-dcdc-power-supply
 tags:
-  - LED驱动
-  - 恒流源
-  - PWM调光
-  - 开关驱动
-  - 指示灯
-  - IoT人机界面
+- MCU
+- 电源管理
+- 执行器与显示
 ---
 # LED恒流驱动电路设计与调光方案
 

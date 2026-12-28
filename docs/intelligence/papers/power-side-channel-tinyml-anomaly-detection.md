@@ -7,20 +7,20 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - edge-anomaly-detection
-  - tinyml-mcu-deployment
-  - side-channel-attack-defense
+- edge-anomaly-detection
+- tinyml-mcu-deployment
+- side-channel-attack-defense
 tags:
-  - TinyML
-  - Power Side-Channel
-  - Anomaly Detection
-  - MCU
-  - On-Device Training
+- MCU
+- 无线物理层
+- TinyML
+- 异常检测与时序
 target_paper:
-  title: "Fully Autonomous Z-Score-Based TinyML Anomaly Detection on Resource-Constrained MCUs Using Power Side-Channel Data"
+  title: Fully Autonomous Z-Score-Based TinyML Anomaly Detection on Resource-Constrained
+    MCUs Using Power Side-Channel Data
   authors:
-    - Abdulrahman Albaiz
-    - Fathi Amsaad
+  - Abdulrahman Albaiz
+  - Fathi Amsaad
   year: 2026
   doi: 10.1109/SATC69565.2026.11542250
   url: https://arxiv.org/abs/2604.08581v1

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - uwb-ieee-802-15-4z-ranging
-  - uwb-secure-ranging-distance-bounding
+- uwb-ieee-802-15-4z-ranging
+- uwb-secure-ranging-distance-bounding
 tags:
-  - UWB
-  - FiRa
-  - CCC
-  - 数字车钥匙
-  - STS
-  - 中继攻击
-  - BLE
+- BLE
+- UWB
+- V2X车联网
 ---
 # UWB FiRa数字车钥匙技术方案
 

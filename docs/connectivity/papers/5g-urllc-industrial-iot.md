@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - 5g-private-network-industrial-iot
-  - ethernet-industrial-iot-tsn
-  - time-sensitive-networking-tsn-iot
+- private-5g-networks
+- tsn-detnet-industrial
 tags:
-  - URLLC
-  - 工业物联网
-  - Mini-Slot
-  - HARQ
-  - Configured-Grant
-  - TSN
-  - MEC
-  - 确定性
+- 5G物联网
+- TSN与DetNet
+- 雾计算与MEC
+- 工业物联网
 ---
 # 5G URLLC 超可靠低时延在工业 IoT 中的应用
 

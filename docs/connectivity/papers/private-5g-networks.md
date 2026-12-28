@@ -7,20 +7,16 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - 5g-private-network-industrial-iot
-  - cellular-iot-evolution-2g-5g
+- cellular-iot-evolution-2g-5g
 tags:
-  - 私有5G
-  - URLLC
-  - 网络切片
-  - CBRS
-  - SA组网
-  - 工业物联网
-  - 边缘核心网
+- NB-IoT与LTE-M
+- 5G物联网
+- 频谱与共存
+- SDN与新型网络
 ---
 # 私有 5G 网络在工业 IoT 中的部署
 
-如果说 [5G 专网在工业 IoT 中的部署模式](5g-private-network-industrial-iot.md) 解决了“核心网 `UPF` 与控制面摆在哪里”的架构划分问题，那么真正把一台台私有 5G 小基站（Pico-gNB / pRRU）吊装进充满大型龙门吊、钢卷货架和焊接电弧的重型制造车间时，射频与系统工程师立刻要回答三个实打实的落地硬问题：
+把一台台私有 5G 小基站（Pico-gNB / pRRU）吊装进充满大型龙门吊、钢卷货架和焊接电弧的重型制造车间时，除了确定核心网 `UPF` 本地下沉与控制面边界外，射频与系统工程师立刻要回答三个实打实的落地硬问题：
 1. **没有电信运营商天价拍卖的全国牌照，企业合法的专网无线频谱从哪来、怎么防干扰？**
 2. **车间上百台 AGV 与 4K 工业视觉相机同时往上传流，单站上行容量怎么算、小基站间距按什么传播模型布点？**
 3. **面对单价便宜十倍的企业级 Wi-Fi 6 AP，到底在什么定量边界下才值得掏钱上私有 5G SA？**

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - cooperative-vs-preemptive-scheduling
-  - bare-metal-vs-rtos-decision
+- cooperative-vs-preemptive-scheduling
+- bare-metal-vs-rtos-decision
 tags:
-  - FreeRTOS
-  - 调度器
-  - TCB
-  - PendSV
-  - 优先级继承
-  - 上下文切换
-  - Cortex-M
+- MCU
+- RTOS
 ---
 # FreeRTOS任务调度器源码深度分析
 

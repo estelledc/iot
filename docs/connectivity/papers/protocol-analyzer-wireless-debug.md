@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - ble-connection-parameter-optimization
-  - short-range-wireless-comparison
+- ble-connection-parameter-optimization
+- short-range-wireless-comparison
 tags:
-  - 协议分析仪
-  - 抓包
-  - Wireshark
-  - BLE调试
-  - 嗅探器
-  - 无线调试
-  - 重传分析
+- 调试与测试
 ---
 # 协议分析仪在无线IoT调试中的使用
 

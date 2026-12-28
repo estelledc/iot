@@ -7,16 +7,10 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - buck-converter-design-iot
-  - esd-protection-circuit-design
+- buck-converter-design-iot
+- esd-protection-circuit-design
 tags:
-  - MOSFET
-  - 低边开关
-  - 高边开关
-  - 栅极驱动
-  - 负载控制
-  - IoT电源
-  - 续流二极管
+- 电源管理
 ---
 # MOSFET开关电路在IoT负载控制中的设计
 

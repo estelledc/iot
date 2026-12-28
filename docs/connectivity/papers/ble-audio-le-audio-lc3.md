@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - ble-5-features-coded-phy
-  - ble-connection-parameter-optimization
+- ble-5-features-coded-phy
+- ble-connection-parameter-optimization
 tags:
-  - LE Audio
-  - LC3
-  - Auracast
-  - CIS
-  - BIS
-  - BLE音频
-  - 助听器
+- BLE
 ---
 # LE Audio与LC3编解码器在IoT音频中的应用
 

@@ -6,15 +6,11 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- modulation-schemes-iot-comparison
 tags:
-  - DSSS
-  - FHSS
-  - 扩频原理
-  - 处理增益
-  - PN码
-  - 抗干扰
-  - ISM
+- 无线物理层
+- 频谱与共存
 ---
 # 扩频技术DSSS与FHSS在IoT抗干扰中的原理
 

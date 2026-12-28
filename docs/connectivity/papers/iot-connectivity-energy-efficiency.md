@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lpwan-comparison
-  - ble-power-consumption-profiling
+- lpwan-comparison
+- ble-power-consumption-profiling
 tags:
-  - 能效
-  - 功耗
-  - BLE
-  - LoRaWAN
-  - NB-IoT
-  - ADR
-  - 电池寿命
+- 电池与BMS
+- BLE
+- LoRaWAN
+- NB-IoT与LTE-M
 ---
 # IoT连接技术能效对比与优化方向
 
@@ -73,7 +70,7 @@ $$E_{\text{cycle}} = \frac{P_{\text{TX}} T_{\text{TX}} + P_{\text{overhead}} T_{
    - **发射项 $P_{\text{TX}} T_{\text{TX}}$**：单包物理帧（前导 + 地址 + 广播头 + $50\text{ B}$ + CRC 共 $66\text{ B} = 0.528\text{ ms}$）在 3 个广播信道连发 1 轮，$T_{\text{TX}} = 3 \times 0.528 = \mathbf{1.58\text{ ms}}$；整机发射电流 $5.3\text{ mA}$（$P_{\text{TX}} = 15.9\text{ mW}$）$\implies E_{\text{TX}} = \mathbf{0.025\text{ mJ}}$。
    - **同步/切换开销 $P_{\text{overhead}} T_{\text{sync}}$**：MCU 从 System ON 唤醒、$32\text{ MHz}$ 晶振起振及 3 信道频点切换总耗时 $T_{\text{sync}} = 1.80\text{ ms}$，平均功率 $9.0\text{ mW} \implies E_{\text{overhead}} = \mathbf{0.016\text{ mJ}}$。
    - **休眠项 $P_{\text{sleep}} T_{\text{sleep}}$**：RTC + RAM 保持电流 $1.5\,\mu\text{A}$（$P_{\text{sleep}} = 4.5\,\mu\text{W}$），$3599.997\text{ s}$ 积分得 $E_{\text{sleep}} = \mathbf{16.200\text{ mJ}}$。
-   - *诊断*：单次主动射频动作总共只花 **$0.041\text{ mJ}$（$41\,\mu\text{J}$）**，而 1 小时静态休眠漏电花掉 $16.20\text{ mJ}$（占总能耗 **$99.75\%$**）！此时再优化空口速率毫无意义，选一颗亚微安休眠的 MCU 才是寿命唯一抓手。
+   - *诊断*：单次主动射频动作总共只花 **$0.041\text{ mJ}$（$41\,\mu\text{J}$）**，而 1 小时静态休眠漏电花掉 $16.20\text{ mJ}$（占总能耗 **$99.75\%$**）！此时再优化空口速率毫无意义，选一颗亚微安休眠的 MCU 才是延长续航的唯一关键。
 
 2. **LoRaWAN Class A — SF7（Semtech SX1262 DC-DC 模式 @ $868\text{ MHz}, 125\text{ kHz}, \text{CR}=4/5, +14\text{ dBm}, 3.3\text{ V}$）**
    - **发射项**：$50\text{ B}$ 净荷加 $13\text{ B}$ LoRaWAN 帧头共 $63\text{ B}$。按 LoRa 符号公式，SF7 单符号 $T_{\text{sym}} = \frac{2^7}{125\text{ kHz}} = 1.024\text{ ms}$，$8$ 符号前导码加载荷共 $115.25$ 个符号，精确空口时长 **$T_{\text{TX}} = 118.0\text{ ms}$**；$+14\text{ dBm}$ 整机电流 $45\text{ mA}$（$P_{\text{TX}} = 148.5\text{ mW}$）$\implies E_{\text{TX}} = 0.1485 \times 0.118 = \mathbf{17.52\text{ mJ}}$。

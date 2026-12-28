@@ -6,15 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- ambient-light-sensor-als
 tags:
-  - TCS34725
-  - 颜色传感
-  - RGBC
-  - 色温
-  - I2C
-  - 光谱响应
-  - 照度
+- 传感器
+- 接口与总线
 ---
 # 颜色传感器TCS34725原理与光谱响应分析
 

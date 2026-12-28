@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - ble-5-features-coded-phy
-  - ble-periodic-advertising-sync
+- ble-5-features-coded-phy
+- ble-periodic-advertising-sync
 tags:
-  - BLE
-  - AoA
-  - AoD
-  - 室内定位
-  - CTE
-  - 天线阵列
-  - 测向
+- BLE
+- 射频与天线
+- 室内定位
 ---
 # BLE测向技术AoA/AoD室内定位原理
 

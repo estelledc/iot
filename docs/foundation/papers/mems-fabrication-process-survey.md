@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - mems-packaging-reliability
+- mems-packaging-reliability
 tags:
-  - MEMS
-  - 体硅微加工
-  - 表面微加工
-  - DRIE
-  - SOI
-  - 牺牲层
-  - 晶圆键合
+- MEMS
+- 传感器
+- 工业物联网
 ---
 # MEMS传感器制造工艺：体硅与表面微加工
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - pcb-dfm-design-for-manufacturing
-  - prototype-to-production-checklist
+- pcb-dfm-design-for-manufacturing
+- prototype-to-production-checklist
 tags:
-  - SMT
-  - 通孔
-  - DFM
-  - 装配工艺
-  - 回流焊
-  - IoT硬件
-  - 可制造性
+- PCB与EMC
+- 工业物联网
 ---
 # SMT与通孔装配工艺在IoT硬件中的选择
 

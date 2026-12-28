@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - lpwan-comparison
-  - lpwan-capacity-planning-dense
+- lpwan-comparison
+- lpwan-capacity-planning-dense
 tags:
-  - LPWAN
-  - 共存
-  - 干扰
-  - LoRaWAN
-  - Sigfox
-  - ISM
-  - 占空比
+- 低功耗
+- LoRaWAN
+- LPWAN
+- 频谱与共存
 ---
 # LPWAN技术间干扰共存研究
 

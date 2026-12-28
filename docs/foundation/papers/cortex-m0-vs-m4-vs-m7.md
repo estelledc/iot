@@ -6,15 +6,10 @@ layer: 1
 content_type: comparison
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- arm-cortex-m-architecture-overview
 tags:
-  - Cortex-M
-  - M0
-  - M4
-  - M7
-  - 功耗
-  - DSP
-  - 嵌入式选型
+- MCU
 ---
 # Cortex-M0/M4/M7性能功耗对比分析
 

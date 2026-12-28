@@ -41,9 +41,9 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 
 ---
 
-## 本层全量 219 篇技术卡片分类导览
+## 本层全量 190 篇技术卡片分类导览
 
-本层共收录 **219 篇**技术解析与方案对比，按制式谱系与底层物理/工程问题划分为以下十个子技术栈：
+本层共收录 **190 篇**技术解析与方案对比，按制式谱系与底层物理/工程问题划分为以下十个子技术栈：
 
 
 ### 一、蓝牙（BLE / LE Audio / Mesh / 测向）与星闪（SparkLink）（14 篇）
@@ -105,14 +105,13 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [Zigbee OTA固件升级机制与实现](papers/zigbee-ota-upgrade-mechanism.md) | 🟡 进阶 | `zigbee-ota-upgrade-mechanism` |
 | [Zigbee/Thread/BLE Mesh组网技术对比](papers/zigbee-vs-thread-vs-ble-mesh.md) | 🟡 进阶 | `zigbee-vs-thread-vs-ble-mesh` |
 
-### 四、RFID / NFC 近场识别、无线充能与无源反向散射（Ambient IoT）（14 篇）
+### 四、RFID / NFC 近场识别、无线充能与无源反向散射（Ambient IoT）（11 篇）
 
 突破电池维护瓶颈的近零功耗与无源接入：包含 13.56 MHz 电感耦合 NFC（NDEF/卡模拟/WLC 充电协同）、UHF 无源 RAIN RFID（EPC Gen2 时隙 ALOHA 防碰撞与双程 $d^{-4}$ 雷达链路预算）、433 MHz 有源 DASH7、射频携能通信 SWIPT 及迈向 3GPP Rel-18/19/6G 的环境反向散射（Ambient IoT）。
 
 | 技术卡片 | 难度 | 标识 (`id`) |
 |----------|------|-------------|
 | [Ambient IoT 迈向 6G：标准化、潜力与挑战](papers/ambient-iot-standardization-6g.md) | 🔴 前沿 | `ambient-iot-standardization-6g` |
-| [反向散射通信在环境IoT中的应用](papers/backscatter-communication-ambient-iot.md) | 🟠 深入 | `backscatter-communication-ambient-iot` |
 | [反向散射通信：迈向零功耗物联网](papers/backscatter-communication.md) | 🟠 深入 | `backscatter-communication` |
 | [DASH7有源RFID协议在IoT中的应用](papers/dash7-active-rfid-protocol.md) | 🟡 进阶 | `dash7-active-rfid-protocol` |
 | [NFC NDEF数据交换格式与标签类型](papers/nfc-ndef-data-exchange.md) | 🟢 入门 | `nfc-ndef-data-exchange` |
@@ -122,11 +121,9 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [RAIN RFID EPC Gen2协议与读写器设计](papers/rfid-rain-protocol-epc-gen2.md) | 🟡 进阶 | `rfid-rain-protocol-epc-gen2` |
 | [UHF RFID无源标签在IoT资产追踪中的应用](papers/rfid-uhf-passive-tag-iot.md) | 🟢 入门 | `rfid-uhf-passive-tag-iot` |
 | [RFID/NFC/条码在IoT识别中的对比选型](papers/rfid-vs-nfc-vs-barcode.md) | 🟢 入门 | `rfid-vs-nfc-vs-barcode` |
-| [无线信息与能量同传SWIPT在IoT中的应用](papers/simultaneous-wireless-information-power.md) | 🟠 深入 | `simultaneous-wireless-information-power` |
 | [射频能量收集与通信一体化 SWIPT](papers/swipt-energy-harvesting.md) | 🟡 进阶 | `swipt-energy-harvesting` |
-| [无线电力传输在IoT设备充电中的应用](papers/wireless-power-transfer-iot-charging.md) | 🟡 进阶 | `wireless-power-transfer-iot-charging` |
 
-### 五、Wi-Fi（Wi-Fi 6 / 6E / 7 / HaLow）高吞吐接入与省电扩展（12 篇）
+### 五、Wi-Fi（Wi-Fi 6 / 6E / 7 / HaLow）高吞吐接入与省电扩展（11 篇）
 
 解析 IEEE 802.11 家族向密集与低功耗物联网的演进：Wi-Fi 6 OFDMA/TWT 定时唤醒省电、6 GHz 频谱扩展、Wi-Fi 7 MLO 多链路确定性潜力、Sub-1GHz 远距 Wi-Fi HaLow（802.11ah）、ESP-MESH 自组网、WPA3-SAE 安全、802.11r 快速漫游及 SmartConfig/BLE 配网机制。
 
@@ -136,7 +133,6 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [WiFi 6E 6GHz频段对IoT应用的影响](papers/wifi-6e-6ghz-band-iot.md) | 🟠 深入 | `wifi-6e-6ghz-band-iot` |
 | [WiFi与BLE/Zigbee 2.4GHz共存干扰管理](papers/wifi-coexistence-ble-zigbee.md) | 🟡 进阶 | `wifi-coexistence-ble-zigbee` |
 | [WiFi Direct P2P在IoT设备间直连通信中的应用](papers/wifi-direct-p2p-iot-communication.md) | 🟡 进阶 | `wifi-direct-p2p-iot-communication` |
-| [WiFi HaLow 802.11ah Sub-1GHz IoT长距离通信](papers/wifi-halow-802-11ah-iot.md) | 🟡 进阶 | `wifi-halow-802-11ah-iot` |
 | [WiFi HaLow (802.11ah)：专为物联网设计的长距离 WiFi](papers/wifi-halow-802-11ah.md) | 🟡 进阶 | `wifi-halow-802-11ah` |
 | [WiFi Mesh ESP-MESH自组网架构分析](papers/wifi-mesh-esp-mesh-architecture.md) | 🟡 进阶 | `wifi-mesh-esp-mesh-architecture` |
 | [WiFi省电机制DTIM/TWT在IoT中的配置](papers/wifi-power-save-dtim-twt.md) | 🟡 进阶 | `wifi-power-save-dtim-twt` |
@@ -145,7 +141,7 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [WPA3在IoT设备中的实现与安全增强](papers/wifi-security-wpa3-iot-device.md) | 🟡 进阶 | `wifi-security-wpa3-iot-device` |
 | [WiFi 7 (802.11be) 对物联网接入的适用性分析](papers/wifi7-iot.md) | 🟡 进阶 | `wifi7-iot` |
 
-### 六、低功耗广域网（LoRaWAN / Sub-GHz / Sigfox / MIOTY / W-MBus）（27 篇）
+### 六、低功耗广域网（LoRaWAN / Sub-GHz / Sigfox / MIOTY / W-MBus）（25 篇）
 
 聚焦非授权频段公里级低功耗广域覆盖：Chirp 扩频（CSS）正交扩频因子 SF7–SF12 链路预算、LoRaWAN Class A/B/C、ADR 速率自适应、FUOTA 组播升级与 TDOA 定位，以及超窄带 Sigfox、电报分割抗干扰 MIOTY、TVWS 白频谱与智能计量 Wireless M-Bus。
 
@@ -154,7 +150,6 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [Helium去中心化IoT网络经济模型分析](papers/helium-network-decentralized-iot.md) | 🟡 进阶 | `helium-network-decentralized-iot` |
 | [LPWAN链路预算计算与覆盖估算](papers/link-budget-calculation-lpwan.md) | 🟡 进阶 | `link-budget-calculation-lpwan` |
 | [LoRa扩频因子SF优化与链路预算计算](papers/lora-spread-factor-optimization.md) | 🟡 进阶 | `lora-spread-factor-optimization` |
-| [LoRa/Sigfox/NB-IoT LPWAN技术全面对比](papers/lora-vs-sigfox-vs-nbiot.md) | 🟢 入门 | `lora-vs-sigfox-vs-nbiot` |
 | [LoRaWAN ADR自适应速率算法深度分析](papers/lorawan-adr-algorithm-analysis.md) | 🟠 深入 | `lorawan-adr-algorithm-analysis` |
 | [LoRaWAN Class A/B/C工作模式对比分析](papers/lorawan-class-a-b-c-comparison.md) | 🟢 入门 | `lorawan-class-a-b-c-comparison` |
 | [LoRaWAN网关设计与部署规划](papers/lorawan-gateway-design-deployment.md) | 🟡 进阶 | `lorawan-gateway-design-deployment` |
@@ -174,29 +169,23 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [Sigfox 0G网络架构与超窄带技术](papers/sigfox-0g-network-architecture.md) | 🟡 进阶 | `sigfox-0g-network-architecture` |
 | [Sub-GHz 频段技术对比：穿墙利器的选择之道](papers/sub-ghz-band-comparison.md) | 🟡 进阶 | `sub-ghz-band-comparison` |
 | [Sub-GHz私有协议设计与频段规划](papers/sub-ghz-proprietary-protocol.md) | 🟡 进阶 | `sub-ghz-proprietary-protocol` |
-| [Sub-GHz频段穿透力与传输距离优势分析](papers/sub-ghz-range-penetration-advantage.md) | 🟢 入门 | `sub-ghz-range-penetration-advantage` |
 | [Weightless协议族在IoT LPWAN中的定位](papers/weightless-protocol-iot-lpwan.md) | 🟡 进阶 | `weightless-protocol-iot-lpwan` |
 | [电视白频谱TVWS在IoT中的大范围连接](papers/white-space-spectrum-iot.md) | 🟡 进阶 | `white-space-spectrum-iot` |
 | [Wireless M-Bus无线抄表在智能水表中的应用](papers/wireless-mbus-smart-metering.md) | 🟡 进阶 | `wireless-mbus-smart-metering` |
 
-### 七、蜂窝物联网（NB-IoT / LTE-M / 5G RedCap / mMTC / URLLC / eSIM）与卫星 NTN（29 篇）
+### 七、蜂窝物联网（NB-IoT / LTE-M / 5G RedCap / mMTC / URLLC / eSIM）与卫星 NTN（24 篇）
 
 依托运营商授权频谱与星地融合广域基础设施：从 2G/3G 退网演进、NB-IoT 164 dB MCL 重复传输覆盖增强与 PSM/eDRX 十年续航、LTE-M 移动语音支撑，到 5G mMTC 免授权随机接入、URLLC 工业高可靠、Rel-17/18 RedCap 裁剪降本、5G 工业专网、eSIM/iSIM 远程发卡与 3GPP NTN 低轨卫星直连。
 
 | 技术卡片 | 难度 | 标识 (`id`) |
 |----------|------|-------------|
 | [5G mMTC 大规模 IoT 连接场景分析](papers/5g-mmtc-massive-iot-connection.md) | 🟠 深入 | `5g-mmtc-massive-iot-connection` |
-| [5G 网络切片在 IoT 垂直行业中的应用](papers/5g-network-slicing-iot-vertical.md) | 🟠 深入 | `5g-network-slicing-iot-vertical` |
-| [5G NR RedCap 精简能力设备 IoT 应用](papers/5g-nr-redcap-iot-device.md) | 🟠 深入 | `5g-nr-redcap-iot-device` |
-| [5G 专网在工业 IoT 中的部署模式](papers/5g-private-network-industrial-iot.md) | 🟡 进阶 | `5g-private-network-industrial-iot` |
 | [5G RedCap：为物联网量身定制的 5G 技术](papers/5g-redcap-iot.md) | 🟡 进阶 | `5g-redcap-iot` |
 | [5G URLLC 超可靠低时延在工业 IoT 中的应用](papers/5g-urllc-industrial-iot.md) | 🟠 深入 | `5g-urllc-industrial-iot` |
 | [载波聚合在IoT高吞吐场景中的应用](papers/carrier-aggregation-iot-throughput.md) | 🟠 深入 | `carrier-aggregation-iot-throughput` |
 | [蜂窝IoT演进：从2G到5G的技术路线](papers/cellular-iot-evolution-2g-5g.md) | 🟢 入门 | `cellular-iot-evolution-2g-5g` |
 | [D2D 设备直连通信](papers/d2d-device-communication.md) | 🟡 进阶 | `d2d-device-communication` |
-| [DECT-2020 NR+非蜂窝5G IoT标准](papers/dect-2020-nr-plus-iot.md) | 🟠 深入 | `dect-2020-nr-plus-iot` |
 | [DECT-2020 NR：从无绳电话到工业物联网的蜕变](papers/dect-2020-nr.md) | 🟡 进阶 | `dect-2020-nr` |
-| [设备到设备D2D通信在IoT中的应用](papers/device-to-device-d2d-communication.md) | 🟠 深入 | `device-to-device-d2d-communication` |
 | [eSIM IoT 远程配置与运营商切换](papers/esim-iot-remote-provisioning.md) | 🟡 进阶 | `esim-iot-remote-provisioning` |
 | [免授权接入在大规模IoT连接中的方案](papers/grant-free-access-massive-iot.md) | 🟠 深入 | `grant-free-access-massive-iot` |
 | [大规模IoT随机接入与拥塞控制](papers/iot-massive-access-random-access.md) | 🟠 深入 | `iot-massive-access-random-access` |
@@ -215,7 +204,7 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [卫星IoT LEO低轨星座连接方案](papers/satellite-iot-leo-connectivity.md) | 🟠 深入 | `satellite-iot-leo-connectivity` |
 | [卫星物联网：天地一体的连接覆盖](papers/satellite-iot.md) | 🟡 进阶 | `satellite-iot` |
 
-### 八、工业现场总线、实时工业以太网与电力/楼宇专用通信（21 篇）
+### 八、工业现场总线、实时工业以太网与电力/楼宇专用通信（17 篇）
 
 连接工业传感器、执行器、车载 ECU 与楼宇机电设备的有线/无线确定性链路：CAN / CAN FD 双速率仲裁限制、EtherCAT 飞读飞写、PROFINET、单对以太网 SPE（10BASE-T1L）、链路级 TSN/PTP、IO-Link、4-20mA HART、WirelessHART / ISA100.11a TSCH 跳频，以及电力线载波 PLC、DLMS/COSEM、M-Bus、KNX、BACnet 与 DALI。
 
@@ -225,25 +214,21 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [CAN总线协议在车联网IoT中的应用](papers/can-bus-protocol-automotive-iot.md) | 🟡 进阶 | `can-bus-protocol-automotive-iot` |
 | [CAN FD灵活数据速率协议增强分析](papers/can-fd-flexible-data-rate.md) | 🟡 进阶 | `can-fd-flexible-data-rate` |
 | [DALI数字照明控制在IoT智能照明中的应用](papers/dali-lighting-control-iot.md) | 🟢 入门 | `dali-lighting-control-iot` |
-| [确定性网络DetNet在工业IoT中的应用](papers/deterministic-networking-detnet.md) | 🟠 深入 | `deterministic-networking-detnet` |
 | [DLMS/COSEM智能电表通信协议标准](papers/dlms-cosem-smart-meter-protocol.md) | 🟡 进阶 | `dlms-cosem-smart-meter-protocol` |
 | [EtherCAT 实时工业以太网在 IoT 中的应用](papers/ethercat-real-time-industrial.md) | 🟠 深入 | `ethercat-real-time-industrial` |
-| [工业以太网 TSN 时间敏感网络在 IoT 中的应用](papers/ethernet-industrial-iot-tsn.md) | 🟠 深入 | `ethernet-industrial-iot-tsn` |
 | [单对以太网 SPE 在 IoT 边缘连接中的应用](papers/ethernet-single-pair-spe-iot.md) | 🟡 进阶 | `ethernet-single-pair-spe-iot` |
 | [HART协议4-20mA叠加数字通信](papers/hart-protocol-4-20ma-digital.md) | 🟡 进阶 | `hart-protocol-4-20ma-digital` |
 | [IO-Link传感器执行器智能接口标准](papers/io-link-sensor-actuator-interface.md) | 🟡 进阶 | `io-link-sensor-actuator-interface` |
 | [ISA100.11a工业无线标准与应用](papers/isa100-11a-industrial-wireless.md) | 🟠 深入 | `isa100-11a-industrial-wireless` |
 | [KNX智能建筑协议在IoT中的定位](papers/knx-smart-building-protocol.md) | 🟢 入门 | `knx-smart-building-protocol` |
 | [M-Bus抄表协议在IoT智能计量中的应用](papers/mbus-metering-protocol-iot.md) | 🟡 进阶 | `mbus-metering-protocol-iot` |
-| [网络时间同步PTP IEEE 1588在IoT中的实现](papers/network-synchronization-ptp-ieee1588.md) | 🟠 深入 | `network-synchronization-ptp-ieee1588` |
 | [OPC UA信息模型在IoT数据互操作中的作用](papers/opc-ua-information-model-iot.md) | 🟡 进阶 | `opc-ua-information-model-iot` |
 | [OPC UA PubSub与MQTT集成方案](papers/opc-ua-pubsub-mqtt-integration.md) | 🟠 深入 | `opc-ua-pubsub-mqtt-integration` |
 | [电力线通信PLC在IoT智能电网中的应用](papers/power-line-communication-plc-iot.md) | 🟡 进阶 | `power-line-communication-plc-iot` |
 | [PROFINET/PROFIBUS工业IoT通信协议](papers/profinet-profibus-industrial-iot.md) | 🟡 进阶 | `profinet-profibus-industrial-iot` |
-| [时间敏感网络TSN在IoT确定性通信中的标准](papers/time-sensitive-networking-tsn-iot.md) | 🟠 深入 | `time-sensitive-networking-tsn-iot` |
 | [WirelessHART工业无线传感器网络](papers/wireless-hart-industrial-sensor.md) | 🟡 进阶 | `wireless-hart-industrial-sensor` |
 
-### 九、无线物理层（信道/调制编码/天线/MIMO/RIS/光与声）与 MAC 调度（40 篇）
+### 九、无线物理层（信道/调制编码/天线/MIMO/RIS/光与声）与 MAC 调度（30 篇）
 
 抽丝剥茧无线通信底层物理与介质访问控制机制：多径瑞利/莱斯衰落、FSK/OFDM/CSS 调制与 AMC、DSSS/FHSS 扩频与 FEC 编码增益、多频天线与 OTA 暗室测量、MIMO/NOMA/全双工自干扰对消、RIS 智能超表面乘性损耗边界、可见光 LiFi/水声/太赫兹/分子通信，以及 CSMA/ALOHA、占空比 MAC、TDMA 与微瓦级唤醒接收机（WuRx）。
 
@@ -252,7 +237,6 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [自适应调制编码 AMC 在 IoT 中的实现](papers/adaptive-modulation-coding-iot.md) | 🟠 深入 | `adaptive-modulation-coding-iot` |
 | [室内外天线传播特性与IoT部署考量](papers/antenna-propagation-indoor-outdoor.md) | 🟡 进阶 | `antenna-propagation-indoor-outdoor` |
 | [天线OTA测试与辐射性能评估](papers/antenna-testing-ota-measurement.md) | 🟠 深入 | `antenna-testing-ota-measurement` |
-| [认知无线电频谱感知在IoT中的应用前景](papers/cognitive-radio-spectrum-sensing-iot.md) | 🟠 深入 | `cognitive-radio-spectrum-sensing-iot` |
 | [认知无线电与动态频谱共享](papers/cognitive-radio-spectrum.md) | 🟡 进阶 | `cognitive-radio-spectrum` |
 | [压缩感知在IoT数据采集中的应用](papers/compressive-sensing-iot-data.md) | 🟠 深入 | `compressive-sensing-iot-data` |
 | [竞争式MAC协议CSMA/ALOHA在IoT中的应用](papers/contention-based-mac-csma-aloha.md) | 🟡 进阶 | `contention-based-mac-csma-aloha` |
@@ -263,34 +247,25 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [前向纠错 FEC 在 IoT 低功耗通信中的应用](papers/forward-error-correction-iot.md) | 🟠 深入 | `forward-error-correction-iot` |
 | [全双工无线电在IoT中的自干扰消除](papers/full-duplex-radio-iot.md) | 🟠 深入 | `full-duplex-radio-iot` |
 | [红外通信IrDA在IoT遥控中的应用与局限](papers/infrared-communication-irda-iot.md) | 🟢 入门 | `infrared-communication-irda-iot` |
-| [IoT动态频谱共享与频谱数据库](papers/iot-spectrum-sharing-dynamic.md) | 🟠 深入 | `iot-spectrum-sharing-dynamic` |
 | [可见光通信 LiFi 技术：用灯光传数据](papers/lifi-visible-light-communication.md) | 🟡 进阶 | `lifi-visible-light-communication` |
 | [MIMO波束赋形在IoT基站中的应用](papers/mimo-beamforming-iot-base-station.md) | 🟠 深入 | `mimo-beamforming-iot-base-station` |
 | [MIMO 技术在 IoT 中的应用](papers/mimo-iot-applications.md) | 🟡 进阶 | `mimo-iot-applications` |
 | [IoT调制方式对比：FSK/LoRa/OFDM/CSS](papers/modulation-schemes-iot-comparison.md) | 🟡 进阶 | `modulation-schemes-iot-comparison` |
 | [分子通信在生物IoT纳米网络中的前沿](papers/molecular-communication-bio-iot.md) | 🟠 深入 | `molecular-communication-bio-iot` |
 | [多频段天线在IoT多模设备中的设计](papers/multi-band-antenna-iot-device.md) | 🟠 深入 | `multi-band-antenna-iot-device` |
-| [网络编码在IoT吞吐量提升中的应用](papers/network-coding-iot-throughput.md) | 🟠 深入 | `network-coding-iot-throughput` |
 | [NOMA 非正交多址接入技术：让更多设备"同时说话"](papers/noma-iot-access.md) | 🟡 进阶 | `noma-iot-access` |
-| [非正交多址NOMA在大规模IoT中的应用](papers/non-orthogonal-multiple-access-noma.md) | 🟠 深入 | `non-orthogonal-multiple-access-noma` |
 | [光无线通信OWC在IoT中的应用场景](papers/optical-wireless-communication-iot.md) | 🟠 深入 | `optical-wireless-communication-iot` |
 | [物理层安全在IoT无线通信中的应用](papers/phy-layer-security-iot.md) | 🟠 深入 | `phy-layer-security-iot` |
 | [无线电传播模型在IoT覆盖规划中的应用](papers/radio-propagation-model-iot.md) | 🟡 进阶 | `radio-propagation-model-iot` |
-| [可重构智能表面RIS辅助IoT通信](papers/reconfigurable-intelligent-surface-iot.md) | 🟠 深入 | `reconfigurable-intelligent-surface-iot` |
-| [中继协作通信在IoT覆盖扩展中的应用](papers/relay-cooperative-communication-iot.md) | 🟠 深入 | `relay-cooperative-communication-iot` |
 | [中继协作通信：IoT 网络的"接力赛跑"](papers/relay-cooperative-communication.md) | 🟡 进阶 | `relay-cooperative-communication` |
-| [语义通信在未来IoT中的应用前景](papers/semantic-communication-iot-future.md) | 🟠 深入 | `semantic-communication-iot-future` |
-| [扩频技术DSSS/FHSS在IoT抗干扰中的应用](papers/spread-spectrum-dsss-fhss-iot.md) | 🟡 进阶 | `spread-spectrum-dsss-fhss-iot` |
 | [扩频技术DSSS与FHSS在IoT抗干扰中的原理](papers/spread-spectrum-dsss-fhss.md) | 🟡 进阶 | `spread-spectrum-dsss-fhss` |
 | [TDMA调度式MAC在工业IoT中的确定性通信](papers/tdma-scheduled-mac-iot.md) | 🟠 深入 | `tdma-scheduled-mac-iot` |
-| [太赫兹通信在未来IoT中的潜力与挑战](papers/terahertz-communication-future-iot.md) | 🟠 深入 | `terahertz-communication-future-iot` |
 | [太赫兹通信在 IoT 中的前景](papers/thz-communication-iot.md) | 🟡 进阶 | `thz-communication-iot` |
-| [水下声学通信在海洋IoT中的应用](papers/underwater-acoustic-communication-iot.md) | 🟠 深入 | `underwater-acoustic-communication-iot` |
 | [可见光通信LiFi在IoT室内定位中的应用](papers/visible-light-communication-lifi.md) | 🟠 深入 | `visible-light-communication-lifi` |
 | [唤醒接收器在IoT MAC层中的超低功耗设计](papers/wake-up-receiver-iot-mac.md) | 🟠 深入 | `wake-up-receiver-iot-mac` |
 | [无线安全干扰检测与抗干扰策略](papers/wireless-security-jamming-detection.md) | 🟠 深入 | `wireless-security-jamming-detection` |
 
-### 十、Mesh 自组网路由、多模射频网关、频谱共存测试与选型规划（38 篇）
+### 十、Mesh 自组网路由、多模射频网关、频谱共存测试与选型规划（34 篇）
 
 解决真实工程落地中的组网规模、多无线电干扰与全生命周期成本（TCO）问题：泛洪 vs 路由与 LEACH/GPSR/Wirepas 大规模自愈拓扑、Host+RCP 射频协处理器与多制式网关隔离度设计、2.4 GHz PTA 共存仲裁、SDR 原型与信道模拟器/协议分析仪排障、射频法规认证（FCC/CE/SRRC）、信息年龄（AoI）及网络覆盖规划。
 
@@ -309,17 +284,13 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 | [IoT无线频段法规：ISM/免许可/许可频段](papers/frequency-band-regulation-iot.md) | 🟢 入门 | `frequency-band-regulation-iot` |
 | [地理路由GPSR在IoT传感器网络中的应用](papers/geographic-routing-gpsr-iot.md) | 🟠 深入 | `geographic-routing-gpsr-iot` |
 | [异构网络IoT设备切换与连接选择](papers/heterogeneous-network-iot-handover.md) | 🟠 深入 | `heterogeneous-network-iot-handover` |
-| [混合连接多协议IoT网关设计](papers/hybrid-connectivity-multi-protocol.md) | 🟡 进阶 | `hybrid-connectivity-multi-protocol` |
 | [数字孪生在IoT连接规划中的应用](papers/iot-connectivity-digital-twin-planning.md) | 🟠 深入 | `iot-connectivity-digital-twin-planning` |
 | [IoT连接技术能效对比与优化方向](papers/iot-connectivity-energy-efficiency.md) | 🟡 进阶 | `iot-connectivity-energy-efficiency` |
 | [IoT连接技术端到端时延分析](papers/iot-connectivity-latency-analysis.md) | 🟡 进阶 | `iot-connectivity-latency-analysis` |
-| [2024年IoT连接技术市场趋势分析](papers/iot-connectivity-market-trends-2024.md) | 🟢 入门 | `iot-connectivity-market-trends-2024` |
 | [IoT连接可靠性指标与SLA定义](papers/iot-connectivity-reliability-metrics.md) | 🟡 进阶 | `iot-connectivity-reliability-metrics` |
 | [IoT连接技术选型决策框架](papers/iot-connectivity-selection-framework.md) | 🟢 入门 | `iot-connectivity-selection-framework` |
 | [IoT连接标准化组织与标准演进](papers/iot-connectivity-standardization-bodies.md) | 🟢 入门 | `iot-connectivity-standardization-bodies` |
-| [IoT网关多协议转换设计与实现](papers/iot-gateway-multi-protocol-design.md) | 🟡 进阶 | `iot-gateway-multi-protocol-design` |
 | [IoT网络规划工具与覆盖仿真](papers/iot-network-planning-tool.md) | 🟡 进阶 | `iot-network-planning-tool` |
-| [IoT协议互操作性与协议转换网关](papers/iot-protocol-interoperability-gateway.md) | 🟡 进阶 | `iot-protocol-interoperability-gateway` |
 | [IoT无线设备射频认证流程与测试](papers/iot-radio-certification-process.md) | 🟡 进阶 | `iot-radio-certification-process` |
 | [IoT射频协处理器架构与主控分工](papers/iot-radio-coprocessor-architecture.md) | 🟡 进阶 | `iot-radio-coprocessor-architecture` |
 | [Mesh网络可扩展性分析与节点容量](papers/mesh-network-scalability-analysis.md) | 🟠 深入 | `mesh-network-scalability-analysis` |
@@ -344,7 +315,7 @@ $$S_{\min} = -174\text{ dBm/Hz} + 10\log_{10}(B) + \text{NF} + \text{SNR}_{\min}
 - **智能家居与商业楼宇低功耗自组网（Mesh + Matter 生态）**：
   [ZigBee/Matter/Thread 演进](papers/zigbee-matter-thread.md) → [Thread协议与OpenThread概述](papers/thread-protocol-openthread-overview.md) → [Thread边界路由器设计](papers/thread-border-router-design.md) → [Matter协议架构](papers/matter-protocol-architecture.md) → [Matter设备入网调试流程](papers/matter-commissioning-flow.md) → [WiFi与BLE/Zigbee 2.4GHz共存](papers/wifi-coexistence-ble-zigbee.md)
 - **公里级低功耗广域传感、表计与资产追踪（LPWAN / 蜂窝 / 无源）**：
-  [LPWAN 技术全面对比](papers/lpwan-comparison.md) → [LPWAN链路预算计算](papers/link-budget-calculation-lpwan.md) → [LoRaWAN网络可扩展性](papers/lorawan-scalability.md) → [NB-IoT省电模式PSM与eDRX](papers/nbiot-power-saving-psm-edrx.md) → [5G NR RedCap IoT应用](papers/5g-nr-redcap-iot-device.md) → [RAIN RFID EPC Gen2协议](papers/rfid-rain-protocol-epc-gen2.md) → [反向散射与环境IoT](papers/backscatter-communication-ambient-iot.md)
+  [LPWAN 技术全面对比](papers/lpwan-comparison.md) → [LPWAN链路预算计算](papers/link-budget-calculation-lpwan.md) → [LoRaWAN网络可扩展性](papers/lorawan-scalability.md) → [NB-IoT省电模式PSM与eDRX](papers/nbiot-power-saving-psm-edrx.md) → [5G RedCap](papers/5g-redcap-iot.md) → [RAIN RFID EPC Gen2协议](papers/rfid-rain-protocol-epc-gen2.md) → [反向散射通信](papers/backscatter-communication.md)
 
 ---
 

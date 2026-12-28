@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - io-link-sensor-actuator-interface
+- io-link-sensor-actuator-interface
 tags:
-- HART
-- 4-20mA
-- FSK
-- WirelessHART
-- HART-IP
-- 过程自动化
-- 预测维护
+- 模拟前端
+- 接口与总线
+- 工业总线
 ---
 # HART协议4-20mA叠加数字通信
 

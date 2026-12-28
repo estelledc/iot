@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lpwan-comparison
-  - low-power-wide-area-network-survey
+- lpwan-comparison
+- low-power-wide-area-network-survey
 tags:
-  - MAC
-  - LoRaWAN
-  - Sigfox
-  - NB-IoT
-  - ALOHA
-  - 调度
-  - Class-A
+- LoRaWAN
+- NB-IoT与LTE-M
+- LPWAN
+- MAC与多址
 ---
 # LPWAN MAC层协议对比：LoRaWAN/Sigfox/NB-IoT
 

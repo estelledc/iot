@@ -6,14 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- op-amp-selection-iot-sensor
 tags:
-  - 热电堆
-  - 红外测温
-  - 非接触温度
-  - 发射率
-  - MEMS传感器
-  - MLX90614
+- 传感器
+- 无线物理层
 ---
 # 红外热电堆传感器非接触测温技术
 

@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - sensor-calibration-polynomial-fit
-  - sensor-fault-detection-isolation
+- sensor-calibration-polynomial-fit
+- sensor-fault-detection-isolation
 tags:
-  - 老化
-  - 漂移补偿
-  - 在线校准
-  - 电化学传感器
-  - MEMS
-  - 预测性维护
-  - IoT
+- MEMS
+- 传感器
+- 传感器融合与校准
+- 异常检测与时序
 ---
 # 传感器老化漂移补偿与在线校准策略
 

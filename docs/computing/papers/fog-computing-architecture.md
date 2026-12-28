@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - edge-computing-survey
-  - mec-5g-integration
+- edge-computing-survey
+- mec-5g-integration
 tags:
-- 雾计算
-- OpenFog
-- IEEE 1934
-- 多层架构
-- 云边端协同
+- MCU
 - 边缘计算
-- Cloud-to-Thing
+- 雾计算与MEC
 ---
 # 雾计算：云与端之间的多层计算架构
 

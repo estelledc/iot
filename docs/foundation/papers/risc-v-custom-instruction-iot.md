@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - risc-v-iot
-  - edge-ai-npu-comparison
+- risc-v-iot
+- edge-ai-npu-comparison
 tags:
-  - RISC-V
-  - 自定义指令
-  - ISA扩展
-  - 硬件加速
-  - IoT
-  - 工具链
-  - 低功耗
+- RISC-V
+- 低功耗
 ---
 # RISC-V自定义指令扩展加速IoT工作负载
 

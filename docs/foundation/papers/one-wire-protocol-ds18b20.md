@@ -7,15 +7,11 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - humidity-sensor-capacitive-resistive
-  - ntc-thermistor-linearization
+- humidity-sensor-capacitive-resistive
+- ntc-thermistor-linearization
 tags:
-  - 1-Wire
-  - DS18B20
-  - 温度传感器
-  - 单总线
-  - CRC
-  - 寄生供电
+- 传感器
+- 接口与总线
 ---
 # 1-Wire协议与DS18B20温度传感器实战
 

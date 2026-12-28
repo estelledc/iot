@@ -7,17 +7,10 @@ content_type: comparison
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - container-orchestration-edge
-  - edge-computing-survey
+- container-orchestration-edge
+- edge-computing-survey
 tags:
-- KubeEdge
-- OpenYurt
-- K3s
-- 边缘Kubernetes
-- 边缘自治
-- DeviceTwin
-- NodePool
-- CNCF
+- 容器与云边编排
 ---
 # KubeEdge vs OpenYurt vs K3s：边缘 Kubernetes 方案对比
 

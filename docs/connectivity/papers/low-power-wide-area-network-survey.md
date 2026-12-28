@@ -6,15 +6,12 @@ layer: 2
 content_type: survey
 difficulty: beginner
 reading_time: 22
-prerequisites: UNKNOWN
+prerequisites: []
 tags:
-  - LPWAN
-  - LoRaWAN
-  - NB-IoT
-  - LTE-M
-  - Sigfox
-  - 免许可频谱
-  - mMTC
+- 低功耗
+- LoRaWAN
+- NB-IoT与LTE-M
+- LPWAN
 ---
 # 低功耗广域网LPWAN技术综合综述
 

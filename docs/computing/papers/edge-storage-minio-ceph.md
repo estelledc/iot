@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - edge-computing-survey
-  - edge-database-sqlite-duckdb
+- edge-computing-survey
+- edge-database-sqlite-duckdb
 tags:
-- MinIO
-- Ceph
-- 对象存储
-- 纠删码
-- S3
-- 边缘存储
-- Rook
+- 边缘计算
+- 边缘存储与流处理
 ---
 # 边缘存储：MinIO 与 Ceph-lite 方案
 

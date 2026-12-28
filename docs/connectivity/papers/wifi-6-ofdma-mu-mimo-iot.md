@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - WiFi-6
-  - OFDMA
-  - MU-MIMO
-  - TWT
-  - BSS-Coloring
-  - 802.11ax
-  - 密集IoT
+- MCU
+- Wi-Fi
+- 射频与天线
 ---
 # WiFi 6 OFDMA与MU-MIMO在IoT密集部署中的优势
 

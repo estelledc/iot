@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-5-features-coded-phy
-  - ble-power-consumption-profiling
+- ble-5-features-coded-phy
+- ble-power-consumption-profiling
 tags:
-  - BLE
-  - 连接间隔
-  - Slave Latency
-  - 功耗
-  - iOS约束
-  - 参数协商
-  - 电池寿命
+- 电池与BMS
+- BLE
 ---
 # BLE连接参数优化与功耗平衡策略
 

@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - fading-multipath-iot-channel
-  - lorawan-adr-algorithm-analysis
-  - link-budget-calculation-lpwan
+- fading-multipath-iot-channel
+- lorawan-adr-algorithm-analysis
+- link-budget-calculation-lpwan
 tags:
-  - FEC
-  - 信道编码
-  - LoRaWAN
-  - LDPC
-  - Polar
-  - ARQ
-  - 编码率
+- 低功耗
+- LoRaWAN
+- 无线物理层
 ---
 # 前向纠错 FEC 在 IoT 低功耗通信中的应用
 

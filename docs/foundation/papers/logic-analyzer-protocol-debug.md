@@ -7,15 +7,10 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - mcu-peripheral-multiplexing
+- mcu-peripheral-multiplexing
 tags:
-  - 逻辑分析仪
-  - I2C
-  - SPI
-  - UART
-  - 协议解码
-  - 调试
-  - Saleae
+- 接口与总线
+- 调试与测试
 ---
 # 逻辑分析仪在嵌入式协议调试中的使用
 

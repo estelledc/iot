@@ -7,22 +7,20 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - tinyml-mcu-deployment
-  - edge-ai-inference-optimization
+- tinyml-mcu-deployment
+- on-device-training
 tags:
-  - 端侧学习
-  - 持续学习
-  - TinyML
-  - 数据流
-  - 概念漂移
-  - 边缘智能
+- 传感器融合与校准
+- TinyML
+- 边缘AI
+- 端侧与持续学习
 target_paper:
-  title: "On-device edge learning for IoT data streams: a survey"
+  title: 'On-device edge learning for IoT data streams: a survey'
   authors:
-    - Afonso Lourenco
-    - Joao Rodrigo
-    - Joao Gama
-    - Goreti Marreiros
+  - Afonso Lourenco
+  - Joao Rodrigo
+  - Joao Gama
+  - Goreti Marreiros
   year: 2025
   doi: 10.48550/arXiv.2502.17788
   url: https://arxiv.org/abs/2502.17788

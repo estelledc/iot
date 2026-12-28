@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - sleep-mode-hierarchy-mcu
-  - power-profiler-current-measurement
+- sleep-mode-hierarchy-mcu
+- power-profiler-current-measurement
 tags:
-  - 占空比
-  - 低功耗
-  - 电池寿命
-  - LoRa
-  - RTC唤醒
-  - 睡眠电流
-  - 能耗估算
+- 传感器
+- MCU
+- 低功耗
+- 电池与BMS
 ---
 # 传感器节点占空比策略与寿命估算
 

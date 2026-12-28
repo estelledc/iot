@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- zigbee-matter-thread
 tags:
-  - Matter
-  - CSA
-  - Cluster
-  - Fabric
-  - Commissioning
-  - Multi-Admin
-  - 智能家居
+- Thread与Matter
+- 网关与互操作
+- 智慧建筑与城市
 ---
 # Matter协议架构与设备互操作性
 

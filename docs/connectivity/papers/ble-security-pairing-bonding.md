@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-gatt-profile-custom-service
+- ble-gatt-profile-custom-service
 tags:
-  - BLE
-  - 配对
-  - 绑定
-  - LE Secure Connections
-  - SMP
-  - RPA
-  - AES-CCM
+- MCU
+- BLE
+- 射频与天线
+- 轻量与后量子密码
 ---
 # BLE安全机制：配对/绑定/加密详解
 

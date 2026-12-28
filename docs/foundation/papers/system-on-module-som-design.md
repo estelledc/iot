@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - soc-vs-mcu-vs-mpu-iot
-  - pcb-dfm-design-for-manufacturing
-  - ce-fcc-certification-iot
+- soc-vs-mcu-vs-mpu-iot
+- pcb-dfm-design-for-manufacturing
+- ce-fcc-certification-iot
 tags:
-  - SoM
-  - 载板
-  - 快速上市
-  - 认证
-  - 嵌入式模块
-  - IoT网关
-  - 供应链
+- 可靠性与认证
+- 网关与互操作
+- 供应链与冷链
 ---
 # 系统级模块SoM在IoT产品快速落地中的应用
 

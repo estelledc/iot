@@ -7,15 +7,12 @@ content_type: survey
 difficulty: advanced
 reading_time: 26
 prerequisites:
-  - ipv6-6lowpan-rpl
+- ipv6-6lowpan-rpl
 tags:
-  - WSN
-  - 深度强化学习
-  - DQN
-  - PPO
-  - 图神经网络
-  - 路由优化
-  - 网络寿命
+- 传感器
+- Mesh组网
+- 边缘AI
+- 图神经网络与强化学习
 ---
 # AI 驱动的无线传感网路由优化
 

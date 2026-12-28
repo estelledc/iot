@@ -7,16 +7,12 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - i2c-vs-spi-selection-guide
-  - i2c-protocol-deep-dive
+- i2c-vs-spi-selection-guide
+- i2c-protocol-deep-dive
 tags:
-  - OLED
-  - SSD1306
-  - I2C
-  - SPI
-  - 显示驱动
-  - 帧缓冲
-  - 低功耗
+- 接口与总线
+- 低功耗
+- 执行器与显示
 ---
 # OLED显示屏SSD1306驱动接口与图形库
 

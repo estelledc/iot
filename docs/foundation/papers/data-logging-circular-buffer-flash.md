@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - eeprom-vs-flash-data-storage
-  - nand-flash-wear-leveling-ftl
+- eeprom-vs-flash-data-storage
+- nand-flash-wear-leveling-ftl
 tags:
-  - 环形缓冲区
-  - Flash日志
-  - 磨损均衡
-  - 断电恢复
-  - LittleFS
-  - 数据存储
-  - IoT日志
+- 存储与文件系统
 ---
 # 嵌入式数据日志环形缓冲区与Flash写入
 

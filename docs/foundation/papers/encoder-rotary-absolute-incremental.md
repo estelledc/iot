@@ -7,15 +7,9 @@ content_type: comparison
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - spi-protocol-modes-timing
+- spi-protocol-modes-timing
 tags:
-  - 旋转编码器
-  - 增量式
-  - 绝对值
-  - 磁电编码器
-  - 格雷码
-  - 位置反馈
-  - SSI
+- 传感器
 ---
 # 绝对值与增量式旋转编码器在IoT中的对比
 

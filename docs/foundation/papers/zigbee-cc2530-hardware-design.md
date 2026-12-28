@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - ble-module-hardware-design
-  - pcb-antenna-design-iot
-  - crystal-oscillator-selection-iot
+- ble-module-hardware-design
+- pcb-antenna-design-iot
+- crystal-oscillator-selection-iot
 tags:
-  - Zigbee
-  - CC2530
-  - 802.15.4
-  - 射频匹配
-  - 智能家居
-  - TI
-  - IoT
+- Zigbee
+- 射频与天线
+- 智慧建筑与城市
 ---
 # Zigbee CC2530硬件设计与射频匹配
 

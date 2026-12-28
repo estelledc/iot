@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - buck-converter-design-iot
-  - battery-management-bms
-  - power-sequencing-multi-rail
+- buck-converter-design-iot
+- battery-management-bms
+- power-sequencing-multi-rail
 tags:
-  - PMIC
-  - 电源管理
-  - Buck
-  - LDO
-  - 电池充电
-  - 电量计
-  - I2C
+- 接口与总线
+- 电源管理
+- 电池与BMS
+- 能量收集
 ---
 # 集成PMIC电源管理芯片选型与设计
 

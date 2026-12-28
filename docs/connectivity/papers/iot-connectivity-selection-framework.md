@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - lpwan-comparison
-  - lora-vs-sigfox-vs-nbiot
+- lpwan-comparison
 tags:
-  - 技术选型
-  - 决策框架
-  - LPWAN
-  - TCO
-  - 私有网络
-  - 公共网络
-  - 场景推荐
+- 存储与文件系统
+- LPWAN
 ---
 # IoT连接技术选型决策框架
 

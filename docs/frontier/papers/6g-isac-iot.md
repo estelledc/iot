@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - ris-intelligent-surface
+- ris-intelligent-surface
 tags:
-- ISAC
-- 通感一体化
-- 6G
-- OFDM
-- RIS
-- 感知通信
-- IoT
-- 波形设计
+- 6G与ISAC
+- RIS超表面
 ---
 # 6G 通感一体化（ISAC）与 IoT
 

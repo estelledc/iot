@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - edge-ai-video-analytics
-  - multi-sensor-fusion
-  - model-compression-edge
+- edge-ai-video-analytics
+- multi-sensor-fusion
+- model-compression-edge
 tags:
-- 多模态
-- 传感器融合
-- CLIP
-- MobileCLIP
-- 音视频融合
-- 边缘感知
-- 晚期融合
-- 缺失模态
+- 传感器
+- 传感器融合与校准
+- 多模态感知
 ---
 # 多模态边缘感知
 

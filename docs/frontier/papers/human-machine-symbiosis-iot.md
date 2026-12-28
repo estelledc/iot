@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - wearable-sensors
-  - neuromorphic-sensing
-  - embodied-ai-iot
+- wearable-sensors
+- neuromorphic-sensing
+- embodied-ai-iot
 tags:
-- 人机共融
-- 脑机接口
-- BCI
-- EMG
-- 外骨骼
-- 神经工效学
-- 可穿戴
-- IoT
+- 传感器
+- 医疗健康IoMT
+- 前沿计算介质
 ---
 # 人机共融 IoT：脑机接口与增强人类
 

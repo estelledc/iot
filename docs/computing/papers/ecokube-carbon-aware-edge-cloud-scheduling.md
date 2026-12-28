@@ -7,20 +7,20 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - container-orchestration-edge
-  - green-edge-scheduling
-  - service-mesh-edge
+- container-orchestration-edge
+- green-edge-scheduling
+- service-mesh-edge
 tags:
-  - Edge-Cloud
-  - Carbon-Aware Scheduling
-  - Kubernetes
-  - 绿色计算
-  - 调度模拟
+- 低功耗
+- 容器与云边编排
+- 任务卸载与调度
+- 农牧与环境监测
 target_paper:
-  title: "EcoKube: Simulating Carbon-Aware Scheduling Policies in Heterogeneous Edge-Cloud Environments"
+  title: 'EcoKube: Simulating Carbon-Aware Scheduling Policies in Heterogeneous Edge-Cloud
+    Environments'
   authors:
-    - Gonçalo Ferreira
-    - Shashikant Ilager
+  - Gonçalo Ferreira
+  - Shashikant Ilager
   year: 2026
   doi: 10.1145/3802513.3803486
   url: https://arxiv.org/abs/2607.09318v1

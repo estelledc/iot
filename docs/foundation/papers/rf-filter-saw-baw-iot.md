@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rf-front-end-lna-pa-design
-  - antenna-impedance-matching-network
+- rf-front-end-lna-pa-design
+- antenna-impedance-matching-network
 tags:
-  - SAW
-  - BAW
-  - 射频滤波器
-  - 共存
-  - Wi-Fi
-  - LTE
-  - IoT前端
+- ADC与DAC
+- Wi-Fi
+- 射频与天线
+- 频谱与共存
 ---
 # SAW/BAW射频滤波器在IoT频段选择中的应用
 

@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - water-quality-sensor-array
-  - lorawan-scalability
+- water-quality-sensor-array
+- lorawan-scalability
 tags:
-- 水质监测
-- LoRa
-- NB-IoT
-- 溶解氧
-- 传感器校准
-- 异常检测
-- 太阳能供电
-- 环境监测
+- 传感器
+- 传感器融合与校准
+- 能量收集
+- LoRaWAN
 ---
 # 水质监测物联网系统
 

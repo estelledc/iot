@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - energy-efficient-routing-wsn
-  - iot-connectivity-energy-efficiency
+- energy-efficient-routing-wsn
+- iot-connectivity-energy-efficiency
 tags:
-- 数据聚合
-- WSN
-- LEACH
-- TAG
-- 网络内处理
-- 节能
-- 安全聚合
+- 传感器
+- 低功耗
+- Mesh组网
 ---
 
 # 无线传感器网络数据聚合节能策略

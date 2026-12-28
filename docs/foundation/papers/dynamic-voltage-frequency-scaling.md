@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 14
 prerequisites:
-  - sleep-mode-hierarchy-mcu
-  - clock-tree-design-soc-mcu
-  - power-gating-clock-gating-techniques
+- sleep-mode-hierarchy-mcu
+- clock-tree-design-soc-mcu
+- power-gating-clock-gating-techniques
 tags:
-  - DVFS
-  - 动态功耗
-  - 电压频率调节
-  - STM32
-  - 能耗最优
-  - OPP
-  - 低功耗
+- MCU
+- STM32
+- 低功耗
+- 智能电网与能源
 ---
 
 # DVFS动态电压频率调节在IoT节点中的实现

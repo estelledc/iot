@@ -7,15 +7,9 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - rfid-vs-nfc-vs-barcode
+- rfid-vs-nfc-vs-barcode
 tags:
-  - NFC
-  - NDEF
-  - 标签类型
-  - Type 2
-  - 配网
-  - URI
-  - NTAG
+- RFID与NFC
 ---
 # NFC NDEF数据交换格式与标签类型
 

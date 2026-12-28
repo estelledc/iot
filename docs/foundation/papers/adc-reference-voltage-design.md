@@ -7,16 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - voltage-reference-precision-design
-  - adc-resolution-snr-enob
+- adc-resolution-snr-enob
 tags:
-  - 基准电压
-  - 带隙基准
-  - 温漂
-  - 串联基准
-  - 并联基准
-  - ADC精度
-  - PSRR
+- ADC与DAC
 ---
 
 # ADC基准电压源设计与温漂控制

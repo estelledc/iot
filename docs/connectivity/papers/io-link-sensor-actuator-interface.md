@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - hart-protocol-4-20ma-digital
-  - ethercat-real-time-industrial
+- hart-protocol-4-20ma-digital
+- ethercat-real-time-industrial
 tags:
-- IO-Link
-- IEC 61131-9
-- 智能传感器
-- IODD
-- 离散制造
-- IO-Link Wireless
-- 预测维护
+- 传感器
+- 接口与总线
+- 工业总线
+- 工业物联网
 ---
 # IO-Link传感器执行器智能接口标准
 

@@ -7,17 +7,14 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - decoupling-capacitor-placement
-  - pcb-ground-plane-partitioning
-  - emc-fundamentals-iot-device
+- decoupling-capacitor-placement
+- pcb-ground-plane-partitioning
+- emc-fundamentals-iot-device
 tags:
-  - PCB布局
-  - 布线规则
-  - 地平面
-  - 去耦
-  - 天线净空
-  - DRC
-  - IoT硬件
+- 电源管理
+- PCB与EMC
+- 射频与天线
+- 工业物联网
 ---
 # IoT设备PCB设计基础：布局布线规则
 

@@ -7,24 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - smart-building-hvac
-  - time-series-transformer
-  - edge-causal-reasoning
+- smart-building-hvac
+- time-series-transformer
+- edge-causal-reasoning
 tags:
-  - Building IoT
-  - Forecasting
-  - Knowledge Graph
-  - Agentic Sampling
-  - Zero-Shot
+- MCU
+- 异常检测与时序
 target_paper:
-  title: "TopoBrick: Agentic Topology Sampling of Exogenous Variables for Zero-Shot Building IoT Forecasting"
+  title: 'TopoBrick: Agentic Topology Sampling of Exogenous Variables for Zero-Shot
+    Building IoT Forecasting'
   authors:
-    - Xiachong Lin
-    - Du Yin
-    - Arian Prabowo
-    - Hao Xue
-    - Wen Hu
-    - Imran Razzak
+  - Xiachong Lin
+  - Du Yin
+  - Arian Prabowo
+  - Hao Xue
+  - Wen Hu
+  - Imran Razzak
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.06349v1

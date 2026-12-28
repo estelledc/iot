@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - adc-sar-vs-sigma-delta
-  - adc-resolution-snr-enob
-  - oversampling-noise-shaping-adc
+- adc-sar-vs-sigma-delta
+- adc-resolution-snr-enob
 tags:
-  - Sigma-Delta
-  - ADC
-  - 过采样
-  - 噪声整形
-  - ENOB
-  - 传感器读出
-  - 精密测量
+- 传感器
+- ADC与DAC
+- 无线物理层
 ---
 # Sigma-Delta调制器在高精度传感器读出中的应用
 
@@ -197,6 +192,28 @@ $\text{Sinc}^3$ 滤波器的冲击响应横跨 **3 个完整输出周期**（$\t
 4. **快速闭环控制环路相位崩溃**：电机电流环（$10\sim 20\text{ kHz}$ PWM 周期）或压电冲击振动采集需要微秒级确定性低延迟（Zero-Cycle Latency）。若误把带 $\text{Sinc}^3$ 群时延的传感器型 $\Sigma\Delta$ ADC 塞进快速 PID 反馈环，$3$ 拍建立延迟引入的滞后相移会直接导致控制系统发散振荡——快速闭环场景应选 SAR ADC（或专用无流水线延迟的隔离 $\Sigma\Delta$ 调制器配 FPGA 快速抽取如 AMC1306）。
 
 ---
+
+## 5. STM32 片上硬件 SAR 过采样器（OVSE）零 CPU 开销配置
+
+在 STM32L4 / G0 / G4 / H7 系列上，ADC 外设原生自带硬件累加与移位单元，无需 CPU 进 256 次中断，配置 `CFGR2` 即可让 DMA 直接搬出 16-bit 伪高分辨率结果：
+
+```c
+#include "stm32g4xx_hal.h"
+
+/* 将 12-bit SAR ADC 通过硬件 OSR = 64 (4^3, k=3) 扩展为 15-bit (0..32760)，每输出 1 点耗时 64*T_conv */
+HAL_StatusTypeDef adc1_init_hw_oversampling_15bit(ADC_HandleTypeDef *hadc) {
+    hadc->Init.Resolution            = ADC_RESOLUTION_12B;
+    hadc->Init.DataAlign             = ADC_DATAALIGN_RIGHT;
+    hadc->Init.OversamplingMode      = ENABLE;
+    /* OSR = 64x (+3 bits ENOB, +18.06 dB SNR) */
+    hadc->Init.Oversampling.Ratio                 = ADC_OVERSAMPLING_RATIO_64;
+    /* 关键：OSR = 4^3 -> 只能右移 k = 3 位！若误设 SHIFT_6 就把新增的 3 位精度全砍掉了！ */
+    hadc->Init.Oversampling.RightBitShift         = ADC_RIGHTBITSHIFT_3;
+    hadc->Init.Oversampling.TriggeredMode         = ADC_TRIGGEREDMODE_SINGLE_TRIGGER;
+    hadc->Init.Oversampling.OversamplingStopReset = ADC_REGOVERSAMPLING_CONTINUED_MODE;
+    return HAL_ADC_Init(hadc);
+}
+```
 
 ## 参考文献
 

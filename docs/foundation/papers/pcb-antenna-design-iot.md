@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - chip-antenna-vs-pcb-antenna
-  - antenna-impedance-matching-network
-  - ble-module-hardware-design
+- chip-antenna-vs-pcb-antenna
+- antenna-impedance-matching-network
+- ble-module-hardware-design
 tags:
-  - PCB天线
-  - IFA
-  - PIFA
-  - 阻抗匹配
-  - 净空区
-  - 2.4GHz
-  - Sub-GHz
+- PCB与EMC
+- LPWAN
+- 射频与天线
 ---
 # IoT设备PCB板载天线设计
 

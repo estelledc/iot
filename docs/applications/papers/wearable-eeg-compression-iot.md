@@ -7,24 +7,24 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - wearable-sensors
-  - iomt-health-monitoring
-  - model-compression-edge
+- wearable-sensors
+- iomt-health-monitoring
+- model-compression-edge
 tags:
-  - Wearable IoT
-  - EEG
-  - Model Compression
-  - Healthcare
-  - Edge AI
+- 传感器
+- 边缘AI
+- 模型压缩与量化
+- 医疗健康IoMT
 target_paper:
-  title: "Reducing the Complexity of Deep Learning Models for EEG Analysis on Wearable Devices"
+  title: Reducing the Complexity of Deep Learning Models for EEG Analysis on Wearable
+    Devices
   authors:
-    - Farough Shayeste Roodi
-    - Parham Zilouchian Moghaddam
-    - Mahdi Mohammadi-nasab
-    - Mehdi Modarressi
-    - Mostafa Ersali Salehi Nasab
-    - Masoud Daneshtalab
+  - Farough Shayeste Roodi
+  - Parham Zilouchian Moghaddam
+  - Mahdi Mohammadi-nasab
+  - Mehdi Modarressi
+  - Mostafa Ersali Salehi Nasab
+  - Masoud Daneshtalab
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2606.12742v4

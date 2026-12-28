@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - conformal-coating-iot-protection
+- conformal-coating-iot-protection
 tags:
-  - 灌封
-  - 环氧树脂
-  - 硅胶
-  - 聚氨酯
-  - IP防护
-  - 传感器封装
-  - 热管理
+- 传感器
+- 可靠性与认证
 ---
 # 灌封材料在传感器防护中的选型与工艺
 

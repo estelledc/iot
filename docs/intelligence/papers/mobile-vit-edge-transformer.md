@@ -7,20 +7,17 @@ content_type: paper_reading
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - transformer-edge-deployment
-  - model-compression-edge
+- transformer-edge-deployment
+- model-compression-edge
 tags:
-  - MobileViT
-  - Vision Transformer
-  - 移动端视觉
-  - 轻量模型
-  - 边缘推理
-  - CNN
+- 传感器
+- 端侧LLM与Transformer
+- 多模态感知
 target_paper:
-  title: "MobileViT: Light-weight, General-purpose, and Mobile-friendly Vision Transformer"
+  title: 'MobileViT: Light-weight, General-purpose, and Mobile-friendly Vision Transformer'
   authors:
-    - Sachin Mehta
-    - Mohammad Rastegari
+  - Sachin Mehta
+  - Mohammad Rastegari
   year: 2022
   doi: 10.48550/arXiv.2110.02178
   url: https://arxiv.org/abs/2110.02178

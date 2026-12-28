@@ -1,26 +1,19 @@
 ---
 schema_version: '1.0'
 id: blockchain-iot-security
-title: 区块链赋能IoT安全：去中心化信任基础设施
+title: 区块链与IoT安全：去中心化信任基础设施
 layer: 6
 content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - puf-device-authentication
-  - secure-multiparty-computation
-  - tee-edge-computing
+- puf-device-authentication
+- secure-multiparty-computation
+- tee-edge-computing
 tags:
-  - 区块链
-  - IoT安全
-  - IOTA
-  - DAG
-  - 轻量共识
-  - 智能合约
-  - DePIN
-  - 可扩展性
+- 供应链与合规
 ---
-# 区块链赋能IoT安全：去中心化信任基础设施
+# 区块链与IoT安全：去中心化信任基础设施
 
 ## 1. 先做技术祛魅：物联网到底在什么条件下才真需要区块链
 

@@ -7,15 +7,12 @@ content_type: comparison
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - esp32-iot-prototyping
+- esp32-iot-prototyping
 tags:
-  - ESP32-S3
-  - ESP32-C3
-  - ESP32-H2
-  - RISC-V
-  - Thread
-  - Matter
-  - 选型对比
+- MCU
+- RISC-V
+- ESP32
+- Thread与Matter
 ---
 # ESP32-S3/C3/H2变体选型与功能对比
 

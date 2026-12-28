@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - neural-network-quantization-int8
-  - tflite-micro-model-optimization
-  - low-power-design-patterns
+- model-compression-edge
+- low-power-design-patterns
 tags:
-  - TinyML
-  - MCU部署
-  - 边缘推理
-  - 量化
-  - 内存
-  - 基准测试
-  - IoT
+- MCU
+- TinyML
+- 模型压缩与量化
 ---
 
 # TinyML在微控制器上的部署实践
@@ -208,6 +203,141 @@ int tinyml_infer_frame(const float *raw_features, size_t len) {
 4. **“只算推理毫秒功耗、漏算传感器常驻偏置”的续航幻觉**：即便 NPU 把推理一次的能耗压到了 $50\text{ }\mu\text{J}$，如果前端模拟加速度计抗混叠运放与高频 ADC 采样始终消耗 $3\text{ mA}$ 静态电流，电池依然撑不过一周。真正的端侧 AI 低功耗设计永远是**传感器硬件中断/FIFO 批采集唤醒 + 占空比特征提取 + 稀疏触发推理**的系统级协同。
 
 ---
+
+## 6. 参考实现：CMSIS-NN SIMD 加速与零堆分配 TFLite Micro 推理
+
+### 6.1 TensorFlow 模型转全整型 INT8 `.tflite`（强制校准）
+
+```python
+import numpy as np
+import tensorflow as tf
+
+def convert_to_int8_tflm(keras_model, calib_samples: np.ndarray, out_path: str):
+    """将训练好的 Keras 模型量化为输入输出全 INT8 的 TFLite FlatBuffer"""
+    def representative_dataset():
+        # 必须喂入 100~500 条覆盖真实工况分布的校准样本, 严禁用全零/纯随机噪声!
+        for i in range(min(300, len(calib_samples))):
+            yield [calib_samples[i:i+1].astype(np.float32)]
+
+    converter = tf.lite.TFLiteConverter.from_keras_model(keras_model)
+    converter.optimizations = [tf.lite.Optimize.DEFAULT]
+    converter.representative_dataset = representative_dataset
+    # 强制全部算子回退至纯 INT8, 禁止残留隐藏的浮点算子拖垮无 FPU 的 MCU!
+    converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+    converter.inference_input_type  = tf.int8
+    converter.inference_output_type = tf.int8
+
+    tflite_bytes = converter.convert()
+    with open(out_path, "wb") as f:
+        f.write(tflite_bytes)
+    print(f"Saved INT8 model: {len(tflite_bytes)/1024:.1f} KB")
+```
+
+### 6.2 MCU 端零动态内存 TFLite Micro 推理框架
+
+```cpp
+#include <cstdint>
+#include <cmath>
+#include "tensorflow/lite/micro/micro_interpreter.h"
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
+#include "tensorflow/lite/schema/schema_generated.h"
+#include "model_data.h" /* 包含 const unsigned char g_model_data[] */
+
+/* 按 16 字节对齐静态预分配 Tensor Arena, 严禁使用 new/malloc */
+alignas(16) static uint8_t g_tensor_arena[56 * 1024];
+
+static tflite::MicroInterpreter* g_interpreter = nullptr;
+static TfLiteTensor* g_input  = nullptr;
+static TfLiteTensor* g_output = nullptr;
+
+bool tflm_engine_init(size_t *out_used_arena_bytes) {
+    const tflite::Model* model = tflite::GetModel(g_model_data);
+    if (model->version() != TFLITE_SCHEMA_VERSION) return false;
+
+    /* 精准只注册实际用到的 5 个算子, 节省 >150 KB Flash */
+    static tflite::MicroMutableOpResolver<5> resolver;
+    resolver.AddConv2D();
+    resolver.AddDepthwiseConv2D();
+    resolver.AddAveragePool2D();
+    resolver.AddFullyConnected();
+    resolver.AddSoftmax();
+
+    static tflite::MicroInterpreter static_interp(
+        model, resolver, g_tensor_arena, sizeof(g_tensor_arena));
+    g_interpreter = &static_interp;
+
+    if (g_interpreter->AllocateTensors() != kTfLiteOk) {
+        return false; /* Arena 过小或包含未注册算子 */
+    }
+
+    g_input  = g_interpreter->input(0);
+    g_output = g_interpreter->output(0);
+    if (out_used_arena_bytes) {
+        /* 开发期打印真实消耗的最小字节数, 用于把 g_tensor_arena 裁紧到恰好够用! */
+        *out_used_arena_bytes = g_interpreter->arena_used_bytes();
+    }
+    return true;
+}
+
+int tflm_run_inference(const float *raw_features, size_t len, float *out_prob) {
+    /* 1. 按模型自带量化参数将浮点特征量化为 INT8 填入输入张量 */
+    float in_scale = g_input->params.scale;
+    int32_t in_zp  = g_input->params.zero_point;
+    for (size_t i = 0; i < len; i++) {
+        int32_t q = static_cast<int32_t>(lroundf(raw_features[i] / in_scale)) + in_zp;
+        if (q > 127)  q = 127;
+        if (q < -128) q = -128;
+        g_input->data.int8[i] = static_cast<int8_t>(q);
+    }
+
+    /* 2. 执行同步推理 (底层自动路由至 CMSIS-NN 汇编 SIMD 加速核) */
+    if (g_interpreter->Invoke() != kTfLiteOk) return -1;
+
+    /* 3. 反量化输出概率并返回 ArgMax 类别 */
+    float out_scale = g_output->params.scale;
+    int32_t out_zp  = g_output->params.zero_point;
+    int num_classes = g_output->dims->data[g_output->dims->size - 1];
+    int best_cls = 0;
+    float best_p = -1e9f;
+
+    for (int c = 0; c < num_classes; c++) {
+        float p = (static_cast<int32_t>(g_output->data.int8[c]) - out_zp) * out_scale;
+        if (out_prob) out_prob[c] = p;
+        if (p > best_p) { best_p = p; best_cls = c; }
+    }
+    return best_cls;
+}
+```
+
+### 6.3 Cortex-M4/M7 上的 `SMLAD` 指令级加速机制
+
+在没有专用 NPU 的 ARMv7E-M 处理器（如 STM32F4/F7/H7）上，为什么 INT8 比 FP32 快约 3.5×–4.6×？核心不在“8 位加法更快”，而在 **32 位寄存器一拍吞吐多路操作数**：
+
+```text
+1. 内存读取（1 次 LDR 读 4 个 INT8，带宽省 4×）：
+   r_act = [ x3 | x2 | x1 | x0 ]   (int8x4 Packed in 32-bit)
+   r_wt  = [ w3 | w2 | w1 | w0 ]   (int8x4 Packed in 32-bit)
+
+2. 符号扩展解包 + 预折叠输入零点 (-Z_x)：
+   __SXTB16 + __SADD16 ──► a_even = [ x2 - Z_x (int16) | x0 - Z_x (int16) ]
+                           a_odd  = [ x3 - Z_x (int16) | x1 - Z_x (int16) ]
+                           b_even = [    w2    (int16) |    w0    (int16) ]
+                           b_odd  = [    w3    (int16) |    w1    (int16) ]
+
+3. 单周期双路乘累加 SMLAD（Signed Multiply Accumulate Dual）：
+   acc = __SMLAD(a_even, b_even, acc)  // 1 周期完成: acc += (x0-Zx)*w0 + (x2-Zx)*w2
+   acc = __SMLAD(a_odd,  b_odd,  acc)  // 1 周期完成: acc += (x1-Zx)*w1 + (x3-Zx)*w3
+```
+
+**周期与带宽账本对比**（以内层 $K$ 维点积每 4 次 MAC 为单位，在 STM32F746 @ 216 MHz 上实测口径）：
+
+| 实现路径 | 每 4 次 MAC 内存读取字节 | 核心算术指令数 | 展开循环实测开销 | 相对吞吐倍率 |
+| :--- | :--- | :--- | :--- | :--- |
+| **FP32 标量 FPU** | $4 \times 4 + 4 \times 4 = 32\ \mathrm{Bytes}$ | 8 条 `VLDR` + 4 条 `VFMA.F32` | ~14–16 周期（受总线与加载槽限制） | $1.0\times$ |
+| **ANSI-C 纯标量 INT8** | $4 + 4 = 8\ \mathrm{Bytes}$ | 8 条 `LDRSB` + 4 条 `MLA` | ~12 周期（单字节加载拆解抵消收益） | $1.2\times$ |
+| **CMSIS-NN `im2col` + `SMLAD`** | $8\ \mathrm{Bytes}$（2×2 核矩阵复用，摊薄读取） | 2 条 `LDR` + 解包 + **2 条 `SMLAD`** | **~3.2–3.8 周期 / 4 MAC** | **3.8×–4.6×** |
+
+若升级到支持 Helium MVE（M-Profile Vector Extension）的 Cortex-M55/M85，128 位向量指令 `VMLADAVA.S8` 单周期可直接完成 **16 次 INT8 乘累加**，吞吐再翻 4 倍。
 
 ## 参考文献
 

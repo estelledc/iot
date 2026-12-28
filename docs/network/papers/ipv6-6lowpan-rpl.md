@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - coap-lwm2m-constrained
+- coap-lwm2m-constrained
 tags:
-  - IPv6
-  - 6LoWPAN
-  - RPL
-  - Thread
-  - Matter
-  - DODAG
-  - IEEE 802.15.4
+- Zigbee
+- Thread与Matter
+- Mesh组网
+- IPv6与6LoWPAN
 ---
 # IPv6/6LoWPAN/RPL：物联网 IP 化协议栈
 

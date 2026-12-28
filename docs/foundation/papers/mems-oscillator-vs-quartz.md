@@ -7,15 +7,10 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - crystal-oscillator-selection-iot
+- crystal-oscillator-selection-iot
 tags:
-  - MEMS振荡器
-  - 石英晶振
-  - 时钟
-  - 频率稳定度
-  - 抖动
-  - IoT
-  - TCXO
+- MEMS
+- MCU
 ---
 # MEMS振荡器与石英晶振时钟源对比
 

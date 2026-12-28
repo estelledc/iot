@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - edge-anomaly-detection
-  - federated-learning-iot
+- edge-anomaly-detection
+- federated-learning-iot
 tags:
-  - GNN
-  - GCN
-  - 时空图
-  - 交通预测
-  - 传感器网络
-  - 图异常检测
-  - 边缘部署
+- 传感器
+- 异常检测与时序
+- 图神经网络与强化学习
 ---
 # 图神经网络在 IoT 中的应用
 

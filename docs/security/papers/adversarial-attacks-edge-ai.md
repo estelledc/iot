@@ -7,17 +7,13 @@ content_type: survey
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - tee-edge-computing
-  - federated-learning-privacy
-  - intrusion-detection-edge
+- tee-edge-computing
+- federated-learning-privacy
+- intrusion-detection-edge
 tags:
-  - 对抗样本
-  - 边缘AI
-  - 模型窃取
-  - 后门攻击
-  - 认证鲁棒性
-  - RobustBench
-  - 物理世界攻击
+- 可靠性与认证
+- 边缘AI
+- AI安全
 ---
 # 边缘AI对抗攻击与防御：当智能模型遭遇恶意对手
 

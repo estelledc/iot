@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - CSMA
-  - ALOHA
-  - MAC协议
-  - LoRaWAN
-  - IEEE-802.15.4
-  - 碰撞
-  - 隐藏终端
+- Zigbee
+- LoRaWAN
+- MAC与多址
 ---
 # 竞争式MAC协议CSMA/ALOHA在IoT中的应用
 

@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - switched-capacitor-circuit-sensor
-  - signal-conditioning-amplifier-filter
+- switched-capacitor-circuit-sensor
+- signal-conditioning-amplifier-filter
 tags:
-  - 电容传感
-  - 液位
-  - 介电常数
-  - 防腐
-  - FDC1004
-  - 非接触测量
-  - PTFE
+- 传感器
 ---
 # 电容式液位传感器原理与防腐设计
 

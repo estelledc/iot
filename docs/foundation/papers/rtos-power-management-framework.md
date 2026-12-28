@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rtos-tick-less-idle-mode
-  - rtos-comparison
+- rtos-tick-less-idle-mode
+- rtos-comparison
 tags:
-  - 电源管理
-  - Tickless
-  - 低功耗
-  - FreeRTOS
-  - Zephyr
-  - 休眠
-  - IoT
+- RTOS
+- 存储与文件系统
+- 低功耗
+- 电源管理
 ---
 # RTOS电源管理框架与低功耗状态转换
 

@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lorawan-gateway-design-deployment
-  - lpwan-comparison
+- lorawan-gateway-design-deployment
+- lpwan-comparison
 tags:
-- Helium
 - LoRaWAN
-- HNT
-- Proof of Coverage
-- 去中心化
-- Data Credits
-- Solana
 ---
 # Helium去中心化IoT网络经济模型分析
 

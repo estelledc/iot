@@ -7,17 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - firmware-security
-  - ota-secure-update
+- firmware-security
+- ota-secure-update
 tags:
-- 安全启动
-- Root of Trust
-- TPM
-- MCUboot
-- SBSFU
-- 防回滚
-- 信任链
-- 安全元件
+- 硬件信任根
 ---
 # 安全启动链与 Root of Trust
 

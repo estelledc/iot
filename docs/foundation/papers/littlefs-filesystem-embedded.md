@@ -7,16 +7,12 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - eeprom-vs-flash-data-storage
-  - mcu-memory-map-flash-ram
+- eeprom-vs-flash-data-storage
+- mcu-memory-map-flash-ram
 tags:
-  - LittleFS
-  - NOR Flash
-  - 磨损均衡
-  - 掉电安全
-  - SPI Flash
-  - 嵌入式文件系统
-  - OTA
+- 存储与文件系统
+- 接口与总线
+- 固件与OTA安全
 ---
 # LittleFS文件系统在MCU Flash上的应用
 

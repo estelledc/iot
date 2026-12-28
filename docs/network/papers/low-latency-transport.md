@@ -7,17 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - quic-iot-applicability
-  - traffic-engineering-congestion
+- quic-iot-applicability
+- traffic-engineering-congestion
 tags:
-  - 低延迟
-  - QUIC
-  - TCP
-  - AQM
-  - CoDel
-  - ECN
-  - Bufferbloat
-  - TFO
+- QUIC与传输层
 ---
 # IoT 低延迟传输优化技术
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - crystal-oscillator-selection-iot
-  - rtc-real-time-clock-design
+- crystal-oscillator-selection-iot
+- rtc-real-time-clock-design
 tags:
-  - 时钟树
-  - PLL
-  - FLL
-  - MCU
-  - 时钟门控
-  - HSE
-  - 低功耗
+- MCU
+- 低功耗
 ---
 # SoC/MCU时钟树设计与PLL/FLL配置
 

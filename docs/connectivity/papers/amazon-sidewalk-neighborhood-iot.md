@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - ble-5-features-coded-phy
-  - sub-ghz-band-comparison
-  - lorawan-gateway-design-deployment
+- ble-5-features-coded-phy
+- sub-ghz-band-comparison
+- lorawan-gateway-design-deployment
 tags:
-- Amazon-Sidewalk
-- 邻里网络
-- Sub-GHz
 - BLE
-- 社区IoT
-- 隐私
-- Bridge
-- 消费物联网
+- Z-Wave
+- LPWAN
 ---
 # Amazon Sidewalk 邻里 IoT 网络技术分析
 

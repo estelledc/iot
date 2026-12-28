@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - can-lin-bus-iot
-  - 4-20ma-current-loop-industrial
+- can-lin-bus-iot
+- 4-20ma-current-loop-industrial
 tags:
-  - Modbus
-  - RTU
-  - TCP
-  - 工业物联网
-  - 串口
-  - 网关
-  - SCADA
+- 接口与总线
+- 工业总线
+- 网关与互操作
+- 工业物联网
 ---
 # Modbus RTU/TCP在工业IoT中的协议分析
 

@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - lifi-visible-light-communication
+- lifi-visible-light-communication
 tags:
-  - LiFi
-  - VLC
-  - 可见光通信
-  - 室内定位
-  - LED
-  - IEEE-802.15.7
-  - OWC
+- 无线物理层
+- 室内定位
 ---
 # 可见光通信LiFi在IoT室内定位中的应用
 

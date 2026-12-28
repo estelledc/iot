@@ -7,14 +7,10 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - device-tree-embedded-linux
+- device-tree-embedded-linux
 tags:
-  - Linux驱动
-  - GPIO
-  - libgpiod
-  - 设备树
-  - 平台驱动
-  - 嵌入式Linux
+- MCU
+- 嵌入式Linux
 ---
 # Linux内核GPIO驱动开发基础
 

@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - lora-spread-factor-optimization
+- lora-spread-factor-optimization
 tags:
-  - LoRaWAN
-  - 网关
-  - SX1302
-  - 天线
-  - 回程
-  - 覆盖规划
-  - 容量规划
+- LoRaWAN
+- 射频与天线
+- 网关与互操作
 ---
 # LoRaWAN网关设计与部署规划
 

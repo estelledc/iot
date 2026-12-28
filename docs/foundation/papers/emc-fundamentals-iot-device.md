@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 20
 prerequisites:
-  - buck-converter-design-iot
-  - conducted-emi-filter-design
+- buck-converter-design-iot
+- conducted-emi-filter-design
 tags:
-  - EMC
-  - EMI
-  - EMS
-  - CISPR32
-  - IEC61000
-  - 预合规
-  - 认证
+- PCB与EMC
+- 可靠性与认证
+- 供应链与合规
 ---
 
 # IoT设备EMC电磁兼容性基础与标准

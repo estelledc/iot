@@ -6,14 +6,10 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- clock-tree-design-soc-mcu
 tags:
-  - 晶振
-  - TCXO
-  - 负载电容
-  - RTC
-  - 频率精度
-  - ppm
+- MCU
 ---
 # 晶振选型：频率精度/温度稳定性/功耗
 

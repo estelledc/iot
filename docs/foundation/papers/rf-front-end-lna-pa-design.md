@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rf-filter-saw-baw-iot
-  - antenna-impedance-matching-network
+- rf-filter-saw-baw-iot
+- antenna-impedance-matching-network
 tags:
-  - LNA
-  - PA
-  - FEM
-  - 噪声系数
-  - PAE
-  - 射频前端
-  - IoT
+- 射频与天线
 ---
 # 射频前端LNA/PA设计基础与指标
 

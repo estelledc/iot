@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 13
 prerequisites:
-  - wifi-provisioning-smartconfig
+- wifi-provisioning-smartconfig
 tags:
-  - WiFiDirect
-  - P2P
-  - GroupOwner
-  - 无基础设施
-  - WPA2
-  - 设备发现
-  - IoT直连
+- Wi-Fi
 ---
 # WiFi Direct P2P在IoT设备间直连通信中的应用
 

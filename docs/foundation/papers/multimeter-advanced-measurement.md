@@ -7,16 +7,11 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - adc-sar-vs-sigma-delta
-  - ntc-thermistor-linearization
+- adc-sar-vs-sigma-delta
+- ntc-thermistor-linearization
 tags:
-  - 万用表
-  - 真有效值
-  - True RMS
-  - 频率测量
-  - 温度测量
-  - IoT调试
-  - PWM
+- MCU
+- 调试与测试
 ---
 # 万用表高级测量：真有效值/温度/频率
 

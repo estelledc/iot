@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - model-compression-edge
-  - knowledge-distillation-edge
-  - llm-quantization-gptq-awq
+- model-compression-edge
+- knowledge-distillation-edge
+- llm-quantization-gptq-awq
 tags:
-  - Transformer
-  - 边缘部署
-  - MobileBERT
-  - FlashAttention
-  - 量化
-  - 知识蒸馏
-  - ONNX
-  - TensorRT
+- 存储与文件系统
+- 模型压缩与量化
+- 知识蒸馏
+- 端侧LLM与Transformer
 ---
 # Transformer 模型边缘部署技术
 
@@ -49,7 +45,7 @@ tags:
 
 ### 2.2 四条模型与算子轻量化主线
 
-1. **IO 感知算子融合（不改数学定义，消灭 $N^2$ 主存读写）**：对支持的 GPU/CPU 运行时启用 [FlashAttention](flash-attention-edge-adaptation.md)[4, 12] 或框架内置的 Fused Scaled Dot-Product Attention（SDPA），把单层注意力额外显存从 $\mathcal{O}(H N^2)$ 压至 $\mathcal{O}(H N)$，同时省掉 Softmax 独立读写。
+1. **IO 感知算子融合（不改数学定义，消灭 $N^2$ 主存读写）**：对支持的 GPU/CPU 运行时启用 FlashAttention[4, 12] 或框架内置的 Fused Scaled Dot-Product Attention（SDPA），把单层注意力额外显存从 $\mathcal{O}(H N^2)$ 压至 $\mathcal{O}(H N)$，同时省掉 Softmax 独立读写。
 2. **深度保留、瓶颈缩宽的任务无关/特定蒸馏架构**：
     - **DistilBERT**[11]（6 层，$66\text{M}$ 参数）：直接隔层抽取 BERT-base 一半层数，保留约 $97\%$ GLUE 性能，推理提速约 $1.6\times$；
     - **MobileBERT**[2]（24 层，**$25.3\text{M}$ 参数**）：发现“深而窄优于浅而宽”，通过插入线性瓶颈层将层间特征维从 $512$ 压至 $128$ 进行自注意力计算，并把高开销 LayerNorm 替换为无均值方差归约的逐元素线性归一化（NoNorm）+ 拆分 4 组小 FFN，在 Pixel 4 手机 CPU 上单句延迟压至 $62\text{ ms}$（GLUE 均分 $77.7$ vs BERT-base $78.3$）；

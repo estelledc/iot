@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - intrusion-detection-edge
+- intrusion-detection-edge
 tags:
-  - 异常检测
-  - 机器学习
-  - 流量分析
-  - Autoencoder
-  - CIC-IoT
-  - 特征工程
-  - IoT安全
+- 传感器
+- 无线物理层
+- 异常检测与时序
+- 入侵检测与蜜罐
 ---
 # 网络流量异常检测与机器学习
 

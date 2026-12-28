@@ -1,26 +1,22 @@
 ---
 schema_version: '1.0'
 id: digital-twin-edge-offloading
-title: 数字孪生赋能边缘计算卸载
+title: 数字孪生驱动的边缘计算卸载
 layer: 8
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - task-offloading-drl
-  - mec-5g-integration
-  - digital-twin-computing
+- task-offloading-drl
+- mec-5g-integration
+- digital-twin-computing
 tags:
-- 数字孪生
 - 边缘计算
-- 计算卸载
-- MEC
-- What-if
-- DRL
-- 6G
-- DT-MEC
+- 雾计算与MEC
+- 任务卸载与调度
+- 图神经网络与强化学习
 ---
-# 数字孪生赋能边缘计算卸载
+# 数字孪生驱动的边缘计算卸载
 
 移动物联网终端（如车间高速穿行的 AGV 搬运车、变电站巡检无人机）自身算力与电池受限，遇到高帧率视觉推理或三维点云配准任务时，需要将任务卸载到邻近的多接入边缘计算（Multi-access Edge Computing, MEC）服务器。传统反应式卸载策略直接读取“上一时刻测到的各台 MEC 队列长度与无线信噪比”，挑当前看着最快的那台发过去——这在高动态现场经常栽跟头：等终端花几十毫秒把几兆字节的特征张量传进无线空口时，AGV 恰好拐过金属货架跌入非视距遮挡，或者目标 MEC 刚被隔壁 10 台相机同时灌满任务队列。结果卸载过去不仅超了截止期，白白烧掉的无线发射电量也收不回来。
 

@@ -7,19 +7,18 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - post-quantum-crypto-iot
-  - mqtt5-deep-dive
-  - compliance-framework-nist-etsi
+- post-quantum-crypto-iot
+- mqtt5-deep-dive
+- compliance-framework-nist-etsi
 tags:
-  - Post-Quantum Cryptography
-  - MQTT
-  - HTTP
-  - IIoT
-  - Security Metrics
+- MQTT
+- 轻量与后量子密码
+- 工业物联网
 target_paper:
-  title: "Quantum Encryption Resilience Score (QERS) for MQTT, HTTP, and HTTPS under Post-Quantum Cryptography in Computer, IoT, and IIoT Systems"
+  title: Quantum Encryption Resilience Score (QERS) for MQTT, HTTP, and HTTPS under
+    Post-Quantum Cryptography in Computer, IoT, and IIoT Systems
   authors:
-    - Jonatan Rassekhnia
+  - Jonatan Rassekhnia
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2601.13423v1

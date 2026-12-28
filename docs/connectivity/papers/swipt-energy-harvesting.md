@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - noma-iot-access
+- noma-iot-access
 tags:
-  - SWIPT
-  - 能量收集
-  - WPT
-  - 整流
-  - Rate-Energy
-  - Powercast
-  - 无电池
+- 电源管理
+- 电池与BMS
+- 能量收集
+- 射频与天线
 ---
 # 射频能量收集与通信一体化 SWIPT
 

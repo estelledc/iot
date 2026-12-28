@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - iot-app-protocols
-  - network-slicing-iot
+- iot-app-protocols
+- network-slicing-iot
 tags:
-- QoS
-- DiffServ
-- DSCP
-- 跨层优化
-- 自适应
-- SLA
-- 流量整形
+- 传感器
+- QUIC与传输层
 ---
 # IoT 服务质量 QoS 自适应机制
 

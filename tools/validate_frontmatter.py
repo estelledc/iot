@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Validate IoT content frontmatter against the versioned JSON Schema."""
+"""Validate IoT content frontmatter, prerequisite integrity, and layer index coverage."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,12 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.iot_domain import LAYER_ID_BY_SLUG, ContentError, parse_document
+from tools.iot_domain import LAYERS, LAYER_ID_BY_SLUG, ContentError, parse_document
 from tools.iot_domain.content import parse_frontmatter_bytes
 from tools.iot_domain.paths import ContentPathError, content_identity, iter_content_paths
 
 SCHEMA_PATH = ROOT / "schemas/content-frontmatter.schema.json"
 LAYER_BY_SLUG = LAYER_ID_BY_SLUG
+INDEX_PAPER_LINK_RE = re.compile(r"\]\((papers/([a-z0-9-]+)\.md)(?:#[^)]+)?\)")
 
 
 @dataclass(frozen=True)
@@ -113,6 +115,92 @@ def validate_file(
     return issues
 
 
+def validate_prerequisites(paths: list[Path], repo_root: Path = ROOT) -> list[ValidationIssue]:
+    """Verify every prerequisite ID resolves to an existing document and is not self-referential."""
+
+    known_ids: set[str] = set()
+    parsed: list[tuple[str, str, list[str]]] = []
+    for path in paths:
+        try:
+            _layer, content_id = content_identity(path, repo_root=repo_root)
+        except ContentPathError:
+            continue
+        known_ids.add(content_id)
+        payload, parse_issues = parse_frontmatter(path)
+        if payload is None or parse_issues:
+            continue
+        prereqs = payload.get("prerequisites")
+        if isinstance(prereqs, list):
+            relative = path.relative_to(repo_root).as_posix()
+            parsed.append((relative, content_id, [item for item in prereqs if isinstance(item, str)]))
+
+    issues: list[ValidationIssue] = []
+    for relative, content_id, prereqs in parsed:
+        for ref in prereqs:
+            if ref == content_id:
+                issues.append(
+                    ValidationIssue(
+                        relative,
+                        "prerequisites",
+                        f"self-referential prerequisite {ref!r}",
+                        "SELF_PREREQUISITE",
+                    )
+                )
+            elif ref not in known_ids:
+                issues.append(
+                    ValidationIssue(
+                        relative,
+                        "prerequisites",
+                        f"unknown prerequisite id {ref!r}",
+                        "UNKNOWN_PREREQUISITE",
+                    )
+                )
+    return issues
+
+
+def validate_layer_indexes(repo_root: Path = ROOT) -> list[ValidationIssue]:
+    """Verify every layer index.md links 100% of that layer's papers with zero phantom links."""
+
+    issues: list[ValidationIssue] = []
+    papers_by_slug: dict[str, set[str]] = {layer.slug: set() for layer in LAYERS}
+    for path in iter_content_paths(repo_root=repo_root):
+        try:
+            layer, content_id = content_identity(path, repo_root=repo_root)
+        except ContentPathError:
+            continue
+        papers_by_slug[layer.slug].add(content_id)
+
+    for layer in LAYERS:
+        index_path = repo_root / "docs" / layer.slug / "index.md"
+        relative = index_path.relative_to(repo_root).as_posix()
+        if not index_path.is_file():
+            issues.append(ValidationIssue(relative, "", "missing layer index.md", "MISSING_LAYER_INDEX"))
+            continue
+        linked = {match.group(2) for match in INDEX_PAPER_LINK_RE.finditer(index_path.read_text(encoding="utf-8"))}
+        actual = papers_by_slug[layer.slug]
+        missing = sorted(actual - linked)
+        phantom = sorted(linked - actual)
+        if missing:
+            issues.append(
+                ValidationIssue(
+                    relative,
+                    "coverage",
+                    f"layer index missing {len(missing)} paper link(s): {', '.join(missing[:10])}",
+                    "INDEX_MISSING_PAPERS",
+                )
+            )
+        if phantom:
+            issues.append(
+                ValidationIssue(
+                    relative,
+                    "coverage",
+                    f"layer index has {len(phantom)} phantom paper link(s): {', '.join(phantom[:10])}",
+                    "INDEX_PHANTOM_PAPERS",
+                )
+            )
+    return issues
+
+
 def validate_fixtures(directory: Path, schema: dict[str, Any]) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     fixtures = sorted(directory.glob("*.md"))
@@ -144,7 +232,11 @@ def main(argv: list[str] | None = None) -> int:
         const="tests/fixtures/frontmatter",
         help="validate valid-/invalid- Markdown fixtures (default: tests/fixtures/frontmatter)",
     )
-    parser.add_argument("--all", action="store_true", help="validate all docs/*/papers/*.md")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="validate all docs/*/papers/*.md, prerequisite integrity, and layer index coverage",
+    )
     parser.add_argument("--path", action="append", default=[], help="validate one repository-relative Markdown file")
     args = parser.parse_args(argv)
     if not args.schema_only and not args.all and not args.path:
@@ -169,6 +261,9 @@ def main(argv: list[str] | None = None) -> int:
             continue
         issues.extend(validate_file(path, schema))
         checked += 1
+    if args.all:
+        issues.extend(validate_prerequisites(paths, repo_root=ROOT))
+        issues.extend(validate_layer_indexes(repo_root=ROOT))
 
     if issues:
         print("FRONTMATTER_INVALID", file=sys.stderr)

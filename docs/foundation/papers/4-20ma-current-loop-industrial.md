@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - current-sense-resistor-shunt
-  - adc-calibration-offset-gain-error
+- current-sense-resistor-shunt
+- adc-calibration-offset-gain-error
 tags:
-  - 4-20mA
-  - 电流环
-  - 工业传感
-  - HART
-  - NAMUR
-  - 变送器
-  - 信号调理
+- 传感器
+- 模拟前端
+- 接口与总线
+- 工业总线
 ---
 
 # 4-20mA电流环在工业IoT中的信号传输

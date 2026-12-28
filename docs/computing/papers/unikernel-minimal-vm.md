@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - container-orchestration-edge
-  - multi-tenant-edge-isolation
+- container-orchestration-edge
+- multi-tenant-edge-isolation
 tags:
-- Unikernel
-- Unikraft
-- MirageOS
-- Firecracker
-- Library OS
-- 边缘虚拟化
-- microVM
+- WebAssembly
 ---
 # Unikernel 极简虚拟化在边缘的应用
 

@@ -7,18 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - secure-boot-root-of-trust
-  - ota-secure-update
-  - sbom-software-supply-chain
+- secure-boot-root-of-trust
+- ota-secure-update
+- sbom-software-supply-chain
 tags:
-- 固件安全
-- 逆向工程
-- 安全启动
-- OTA
-- Fuzzing
-- SBOM
-- MCUboot
-- 漏洞分析
+- 可靠性与认证
+- 硬件信任根
+- 固件与OTA安全
+- 供应链与合规
 ---
 # IoT固件安全分析：从提取到防护的全链路
 

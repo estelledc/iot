@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - nas-edge-models
-  - model-compression-edge
-  - knowledge-distillation-edge
+- nas-edge-models
+- model-compression-edge
+- knowledge-distillation-edge
 tags:
-- One-Shot NAS
-- Supernet
-- OFA
-- MCUNet
-- 硬件感知
-- DARTS
-- 进化搜索
+- 架构搜索NAS
 ---
 # 神经架构搜索 One-Shot NAS 在边缘的应用
 

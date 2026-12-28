@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - rtos-comparison
-  - rtos-ipc-mechanisms-survey
+- rtos-comparison
+- rtos-ipc-mechanisms-survey
 tags:
-  - 内存池
-  - 堆分配
-  - FreeRTOS
-  - 碎片
-  - 确定性
-  - TLSF
-  - 嵌入式
+- RTOS
+- 轻量与后量子密码
 ---
 # RTOS内存管理：内存池与堆分配器对比
 

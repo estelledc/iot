@@ -7,17 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - model-compression-edge
-  - neural-network-quantization-int8
+- model-compression-edge
 tags:
-- 知识蒸馏
-- 软标签
-- 自蒸馏
-- 数据无关蒸馏
-- LLM蒸馏
 - 边缘AI
-- FitNets
-- MiniLLM
+- 知识蒸馏
 ---
 # 知识蒸馏在边缘部署的应用
 

@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - lora-vs-sigfox-vs-nbiot
-  - nb-iot-deployment
-  - edge-ai-video-analytics
+- lpwan-comparison
+- nb-iot-deployment
+- edge-ai-video-analytics
 tags:
-- 智慧停车
-- 地磁传感器
-- NB-IoT
+- 传感器
 - LoRaWAN
-- 动态定价
-- 占用预测
-- 车牌识别
+- NB-IoT与LTE-M
+- V2X车联网
 ---
 # 智慧停车系统
 

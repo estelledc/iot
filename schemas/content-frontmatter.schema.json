@@ -38,8 +38,7 @@
         "survey",
         "tutorial",
         "comparison",
-        "technical_analysis",
-        "UNKNOWN"
+        "technical_analysis"
       ]
     },
     "difficulty": {
@@ -48,35 +47,20 @@
         "beginner",
         "intermediate",
         "advanced",
-        "frontier",
-        "UNKNOWN"
+        "frontier"
       ]
     },
     "reading_time": {
-      "oneOf": [
-        {
-          "type": "integer",
-          "minimum": 1
-        },
-        {
-          "const": "UNKNOWN"
-        }
-      ]
+      "type": "integer",
+      "minimum": 1
     },
     "prerequisites": {
-      "oneOf": [
-        {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "uniqueItems": true
-        },
-        {
-          "const": "UNKNOWN"
-        }
-      ]
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
     },
     "tags": {
       "type": "array",
@@ -85,34 +69,6 @@
         "minLength": 1
       },
       "uniqueItems": true
-    },
-    "source_status": {
-      "enum": [
-        "UNVERIFIED",
-        "PARTIAL",
-        "VERIFIED",
-        "UNKNOWN"
-      ]
-    },
-    "review_status": {
-      "enum": [
-        "UNREVIEWED",
-        "IN_REVIEW",
-        "HUMAN_APPROVED",
-        "NEEDS_CHANGES",
-        "UNKNOWN"
-      ]
-    },
-    "last_reviewed": {
-      "oneOf": [
-        {
-          "type": "string",
-          "format": "date"
-        },
-        {
-          "const": "UNKNOWN"
-        }
-      ]
     },
     "target_paper": {
       "$ref": "#/$defs/target_paper"
@@ -168,31 +124,17 @@
           }
         },
         "year": {
-          "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 1800,
-              "maximum": 2100
-            },
-            {
-              "const": "UNKNOWN"
-            }
-          ]
+          "type": "integer",
+          "minimum": 1800,
+          "maximum": 2100
         },
         "doi": {
           "$ref": "#/$defs/unknown_or_string"
         },
         "url": {
-          "oneOf": [
-            {
-              "type": "string",
-              "format": "uri",
-              "pattern": "^https://"
-            },
-            {
-              "const": "UNKNOWN"
-            }
-          ]
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
         }
       }
     }

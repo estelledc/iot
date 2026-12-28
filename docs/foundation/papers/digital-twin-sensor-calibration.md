@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - sensor-calibration-polynomial-fit
-  - sensor-aging-drift-compensation
+- sensor-calibration-polynomial-fit
+- sensor-aging-drift-compensation
 tags:
-  - 数字孪生
-  - 传感器校准
-  - 漂移
-  - PINN
-  - 虚拟传感器
-  - 迁移学习
-  - 在线校准
+- 传感器
+- 传感器融合与校准
+- 数字孪生
 ---
 # 数字孪生驱动的传感器校准：从物理模型到在线自适应
 

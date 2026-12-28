@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - pwm-motor-control-embedded
-  - interrupt-priority-nvic-design
+- pwm-motor-control-embedded
+- interrupt-priority-nvic-design
 tags:
-  - 定时器
-  - PWM
-  - 输入捕获
-  - 编码器
-  - 输出比较
-  - MCU外设
-  - 嵌入式
+- 传感器
+- MCU
 ---
 
 # 定时器计数器PWM与输入捕获应用

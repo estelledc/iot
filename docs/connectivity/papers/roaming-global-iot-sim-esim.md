@@ -7,15 +7,9 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - esim-iot-remote-provisioning
+- esim-iot-remote-provisioning
 tags:
-  - eSIM
-  - eUICC
-  - 漫游
-  - Multi-IMSI
-  - SGP.02
-  - IoT连接管理
-  - 永久漫游
+- NB-IoT与LTE-M
 ---
 # 全球IoT漫游SIM/eSIM连接管理
 

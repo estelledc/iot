@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - electrochemical-gas-sensor-principle
-  - mox-metal-oxide-gas-sensor
+- electrochemical-gas-sensor-principle
+- mox-metal-oxide-gas-sensor
 tags:
-  - 电子鼻
-  - 气体传感器阵列
-  - MOX
-  - 模式识别
-  - 交叉灵敏度
-  - 漂移补偿
-  - 气味识别
+- 传感器
+- 传感器融合与校准
 ---
 # 气体传感器阵列与电子鼻
 

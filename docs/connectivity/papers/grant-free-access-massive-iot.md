@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - 5g-mmtc-massive-iot-connection
-  - iot-massive-access-random-access
+- 5g-mmtc-massive-iot-connection
+- iot-massive-access-random-access
 tags:
-  - 免授权接入
-  - Grant-free
-  - NOMA
-  - 压缩感知
-  - Configured Grant
-  - mMTC
-  - 活跃检测
+- 5G物联网
+- 无线物理层
+- MAC与多址
+- 模型压缩与量化
 ---
 # 免授权接入在大规模IoT连接中的方案
 

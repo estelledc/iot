@@ -7,25 +7,21 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - federated-learning-iot
-  - async-federated-learning
-  - reinforcement-learning-edge
+- federated-learning-iot
+- async-federated-learning
+- reinforcement-learning-edge
 tags:
-  - Swarm Learning
-  - 边缘学习
-  - 联邦学习
-  - 群体智能
-  - 无线边缘
-  - IoT
+- 联邦与群体学习
+- 图神经网络与强化学习
 target_paper:
-  title: "Distributed Swarm Learning for Edge Internet of Things"
+  title: Distributed Swarm Learning for Edge Internet of Things
   authors:
-    - Yue Wang
-    - Zhi Tian
-    - FXin Fan
-    - Zhipeng Cai
-    - Cameron Nowzari
-    - Kai Zeng
+  - Yue Wang
+  - Zhi Tian
+  - FXin Fan
+  - Zhipeng Cai
+  - Cameron Nowzari
+  - Kai Zeng
   year: 2024
   doi: 10.48550/arXiv.2403.20188
   url: https://arxiv.org/abs/2403.20188

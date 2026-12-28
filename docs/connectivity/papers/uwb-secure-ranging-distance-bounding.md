@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - uwb-ieee-802-15-4z-ranging
+- uwb-ieee-802-15-4z-ranging
 tags:
-  - UWB
-  - 距离限界
-  - STS
-  - 中继攻击
-  - Distance-Bounding
-  - FiRa
-  - CCC
+- UWB
+- 零信任与认证
+- 室内定位
 ---
 # UWB安全测距与距离限界协议
 

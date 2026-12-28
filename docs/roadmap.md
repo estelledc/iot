@@ -10,16 +10,16 @@
 
 读任何一层的专题或论文时，先看它在下面这张表里吃进什么、吐出什么、受哪项物理预算限制：
 
-| 层级 | 核心转换（输入 → 输出） | 关键工程指标与典型量级 | 向下依赖 / 向上暴露 | 全量目录 |
-| --- | --- | --- | --- | --- |
-| **[L1 感知与硬件](foundation/index.md)** | 温度/振动/光/气体等连续物理量 → 抗混叠调理 → ADC 离散数字采样流 | 信号幅度 $\mu\text{V–mV}$；ADC $12\text{–}24\text{ bit}$；MCU RAM 数十 $\text{KB}$、休眠电流 $\mu\text{A}$ 级 | 决定采样信噪比、本地可用内存与整机电池寿命上限 | [275 篇目录](foundation/catalog.md) |
-| **[L2 无线接入](connectivity/index.md)** | 基带比特帧 → 信道编码与射频调制波形 → 无线信道解调恢复帧 | 接收灵敏度 $-90\text{ 至 }-148\text{ dBm}$；距离 $1\text{ m–}15\text{ km}$（卫星达千公里）；空口速率 $300\text{ bps–Gbps}$ | 受 L1 天线尺寸与电池峰值电流约束；决定 L3 最大帧长（MTU）、丢包率与唤醒时延 | [219 篇目录](connectivity/catalog.md) |
-| **[L3 网络协议](network/index.md)** | 单跳链路帧 → 压缩寻址、多跳路由、可靠/实时端到端应用报文 | 6LoWPAN 压缩头 $2\text{–}7\text{ B}$；MQTT/CoAP 最小头 $2\text{–}4\text{ B}$；TSN 同步抖动 $<\mu\text{s}$、控制周期 $\le 1\text{ ms}$ | 在 L2 受限 MTU 与高丢包上维持连接语义；向 L4/L5 提供消息订阅与确定性时延管道 | [29 篇目录](network/catalog.md) |
-| **[L4 计算平台](computing/index.md)** | 多源设备报文与本地任务 → 实时调度、沙箱隔离与端-边-云卸载执行 | RTOS/PREEMPT_RT 中断延迟 $\mu\text{s}$ 级；Wasm 冷启动 $<1\text{ ms}$；边缘网关功耗 $5\text{–}50\text{ W}$ | 依托 L3 网络状态做断网自治与任务迁移；为 L5 模型推理提供内存与异构算力（CPU/GPU/NPU）调度 | [29 篇目录](computing/catalog.md) |
-| **[L5 边缘智能](intelligence/index.md)** | 高维时序/视觉/多模态张量 → 压缩/分割/协同推理或分布式训练更新 | INT8/INT4 量化压缩 $4\text{–}8\times$；MCU 侧模型 $<256\text{ KB}$；边缘多机协作跑 $7\text{B–}13\text{B}$ 模型 | 受 L1/L4 内存带宽与 L2/L3 上行带宽共同夹击；把高维原始数据浓缩为低带宽结构化决策 | [42 篇目录](intelligence/catalog.md) |
-| **[L6 安全与隐私](security/index.md)** | 暴露的硬件、固件、链路与模型梯度 → 可验证身份、机密执行与隐私保护输出 | SRAM PUF 唯一性汉明距离 $\approx 50\%$；轻量密码 ASCON 低门数开销；差分隐私预算 $(\epsilon, \delta)$ | 横切 L1（硬件根信任）→ L3（DTLS/零信任）→ L5（防梯度泄露与对抗攻击） | [36 篇目录](security/catalog.md) |
-| **[L7 综合应用](applications/index.md)** | 行业现场物理过程 → 感知-传输-边缘决策-执行机构闭环系统 | V2X 协同感知端到端数十 $\text{ms}$；工业振动采样 $1\text{–}50\text{ kHz}$；电网/智能电表生命周期 $10\text{–}15\text{ 年}$ | 综合调用 L1–L6 并给出真实的可靠性、合规与停机经济账（ROI） | [34 篇目录](applications/catalog.md) |
-| **[L8 前沿方向](frontier/index.md)** | 传统通感分离与电池供电瓶颈 → 通感一体、智能反射环境与微瓦无源智能 | mmWave ISAC 测距分辨率 $\Delta r = c/(2B)$（厘米级）；Ambient IoT 微瓦级能量采集与反向散射 | 重塑下一代 L1/L2 物理层极限与 L4/L5 边缘原生智能范式 | [33 篇目录](frontier/catalog.md) |
+| 层级 | 核心转换（输入 → 输出） | 关键工程指标与典型量级 | 向下依赖 / 向上暴露 | 篇数 |
+| --- | --- | --- | --- | ---: |
+| **[L1 感知与硬件](foundation/index.md)** | 温度/振动/光/气体等连续物理量 → 抗混叠调理 → ADC 离散数字采样流 | 信号幅度 $\mu\text{V–mV}$；ADC $12\text{–}24\text{ bit}$；MCU RAM 数十 $\text{KB}$、休眠电流 $\mu\text{A}$ 级 | 决定采样信噪比、本地可用内存与整机电池寿命上限 | 262 |
+| **[L2 无线接入](connectivity/index.md)** | 基带比特帧 → 信道编码与射频调制波形 → 无线信道解调恢复帧 | 接收灵敏度 $-90\text{ 至 }-148\text{ dBm}$；距离 $1\text{ m–}15\text{ km}$（卫星达千公里）；空口速率 $300\text{ bps–Gbps}$ | 受 L1 天线尺寸与电池峰值电流约束；决定 L3 最大帧长（MTU）、丢包率与唤醒时延 | 190 |
+| **[L3 网络协议](network/index.md)** | 单跳链路帧 → 压缩寻址、多跳路由、可靠/实时端到端应用报文 | 6LoWPAN 压缩头 $2\text{–}7\text{ B}$；MQTT/CoAP 最小头 $2\text{–}4\text{ B}$；TSN 同步抖动 $<\mu\text{s}$、控制周期 $\le 1\text{ ms}$ | 在 L2 受限 MTU 与高丢包上维持连接语义；向 L4/L5 提供消息订阅与确定性时延管道 | 29 |
+| **[L4 计算平台](computing/index.md)** | 多源设备报文与本地任务 → 实时调度、沙箱隔离与端-边-云卸载执行 | RTOS/PREEMPT_RT 中断延迟 $\mu\text{s}$ 级；Wasm 冷启动 $<1\text{ ms}$；边缘网关功耗 $5\text{–}50\text{ W}$ | 依托 L3 网络状态做断网自治与任务迁移；为 L5 模型推理提供内存与异构算力（CPU/GPU/NPU）调度 | 28 |
+| **[L5 边缘智能](intelligence/index.md)** | 高维时序/视觉/多模态张量 → 压缩/分割/协同推理或分布式训练更新 | INT8/INT4 量化压缩 $4\text{–}8\times$；MCU 侧模型 $<256\text{ KB}$；边缘多机协作跑 $7\text{B–}13\text{B}$ 模型 | 受 L1/L4 内存带宽与 L2/L3 上行带宽共同夹击；把高维原始数据浓缩为低带宽结构化决策 | 38 |
+| **[L6 安全与隐私](security/index.md)** | 暴露的硬件、固件、链路与模型梯度 → 可验证身份、机密执行与隐私保护输出 | SRAM PUF 唯一性汉明距离 $\approx 50\%$；轻量密码 ASCON 低门数开销；差分隐私预算 $(\epsilon, \delta)$ | 横切 L1（硬件根信任）→ L3（DTLS/零信任）→ L5（防梯度泄露与对抗攻击） | 36 |
+| **[L7 综合应用](applications/index.md)** | 行业现场物理过程 → 感知-传输-边缘决策-执行机构闭环系统 | V2X 协同感知端到端数十 $\text{ms}$；工业振动采样 $1\text{–}50\text{ kHz}$；电网/智能电表生命周期 $10\text{–}15\text{ 年}$ | 综合调用 L1–L6 并给出真实的可靠性、合规与停机经济账（ROI） | 33 |
+| **[L8 前沿方向](frontier/index.md)** | 传统通感分离与电池供电瓶颈 → 通感一体、智能反射环境与微瓦无源智能 | mmWave ISAC 测距分辨率 $\Delta r = c/(2B)$（厘米级）；Ambient IoT 微瓦级能量采集与反向散射 | 重塑下一代 L1/L2 物理层极限与 L4/L5 边缘原生智能范式 | 29 |
 
 ---
 

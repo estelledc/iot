@@ -7,19 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - digital-twin-iiot
-  - iiot-predictive-maintenance
-  - edge-computing-survey
-  - metaverse-infrastructure
+- digital-twin-iiot
+- iiot-predictive-maintenance
+- edge-computing-survey
+- metaverse-infrastructure
 tags:
-  - AR
-  - VR
-  - 工业辅助
-  - SLAM
-  - 远程协助
-  - 数字孪生
-  - 边缘渲染
-  - MRTK
+- 工业物联网
+- 数字孪生
 ---
 # AR/VR 工业辅助系统
 

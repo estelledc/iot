@@ -7,16 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - optical-sensors-iot
-  - digital-twin-sensor-calibration
-  - humidity-sensor-capacitive-resistive
+- optical-sensors-iot
+- digital-twin-sensor-calibration
+- humidity-sensor-capacitive-resistive
 tags:
-  - PM2.5
-  - 激光散射
-  - 空气质量
-  - 传感器校准
-  - PMS5003
-  - SPS30
+- 传感器
+- 传感器融合与校准
+- Thread与Matter
+- 农牧与环境监测
 ---
 # PM2.5颗粒物传感器原理与精度校正
 

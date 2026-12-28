@@ -7,24 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - ris-intelligent-surface
-  - space-air-ground-iot
-  - satellite-iot-leo-connectivity
+- ris-intelligent-surface
+- space-air-ground-iot
+- satellite-iot-leo-connectivity
 tags:
-  - HAPS
-  - RIS
-  - Disaster Recovery
-  - Emergency IoT
-  - 6G网络
+- 卫星物联网
+- RIS超表面
 target_paper:
-  title: "HAPS-RIS-assisted IoT Networks for Disaster Recovery and Emergency Response: Architecture, Application Scenarios, and Open Challenges"
+  title: 'HAPS-RIS-assisted IoT Networks for Disaster Recovery and Emergency Response:
+    Architecture, Application Scenarios, and Open Challenges'
   authors:
-    - Bilal Karaman
-    - Ilhan Basturk
-    - Engin Zeydan
-    - Ferdi Kara
-    - Esra Aycan Beyazit
-    - Sezai Taskin
+  - Bilal Karaman
+  - Ilhan Basturk
+  - Engin Zeydan
+  - Ferdi Kara
+  - Esra Aycan Beyazit
+  - Sezai Taskin
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2603.17054v1

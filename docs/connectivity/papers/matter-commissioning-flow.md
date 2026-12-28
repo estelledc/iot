@@ -7,16 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - matter-protocol-architecture
-  - matter-device-types-clusters
+- matter-protocol-architecture
+- matter-device-types-clusters
 tags:
-  - Matter
-  - Commissioning
-  - PASE
-  - CASE
-  - DAC
-  - Fabric
-  - SPAKE2+
+- ADC与DAC
+- Thread与Matter
 ---
 # Matter设备入网调试流程详解
 
@@ -126,7 +121,7 @@ $$w_0 = w_0' \bmod p, \qquad w_1 = w_1' \bmod p, \qquad L = w_1 \cdot G$$
 
 ### 3.3 安全性与在线爆破概率手算
 
-- **为什么被动抓包绝对无法离线字典穷举？** 在素数阶循环群 $\mathbb{G}$ 中，因为 $x$ 在 $[0, p-1]$ 上均匀随机且仅用一次，对于任意猜测的候选口令 $\hat{w}_0$，总存在唯一对应的 $\hat{x} = (x + (\text{log}_G M)(w_0 - \hat{w}_0)) \bmod p$ 使得 $\hat{x}\cdot G + \hat{w}_0\cdot M$ 恰好等于抓包截获的 $X$！也就是说，空中传输的 $X$ 与 $Y$ 在信息论上与均匀随机群元素完全不可区分——只有拿到后续的确认 MAC $c_B$ 才能检验，而 $c_B$ 同时绑定了 $Z = xyG$（计算 Diffie-Hellman 难题保护），旁听者连 $1$ 次离线验算的抓手都没有。
+- **为什么被动抓包绝对无法离线字典穷举？** 在素数阶循环群 $\mathbb{G}$ 中，因为 $x$ 在 $[0, p-1]$ 上均匀随机且仅用一次，对于任意猜测的候选口令 $\hat{w}_0$，总存在唯一对应的 $\hat{x} = (x + (\text{log}_G M)(w_0 - \hat{w}_0)) \bmod p$ 使得 $\hat{x}\cdot G + \hat{w}_0\cdot M$ 恰好等于抓包截获的 $X$！也就是说，空中传输的 $X$ 与 $Y$ 在信息论上与均匀随机群元素完全不可区分——只有拿到后续的确认 MAC $c_B$ 才能检验，而 $c_B$ 同时绑定了 $Z = xyG$（计算 Diffie-Hellman 难题保护），旁听者连 $1$ 次离线验算的突破口都没有。
 - **主动在线试错速率上限核算**：攻击者唯一剩下的路是伪装成手机不断跟设备现场握手猜码，**每完整交互一次 PASE 只能排除 $1$ 个候选口令**。Matter 规范强制要求设备实施配网失败限速且每个配网窗口最多允许累计失败 $N_{\text{max}} = 20$ 次即强行关闭广播窗口。在 27-bit 有效口令池（约 $9.9999986 \times 10^7$ 个合法值）下，单个 15 分钟配网窗口内主动在线盲猜命中的概率上限仅为：
 
     $$P_{\text{brute}} = \frac{N_{\text{max}}}{|\mathcal{P}|} \approx \frac{20}{10^8} = \mathbf{2.0 \times 10^{-7}}$$

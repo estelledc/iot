@@ -7,16 +7,10 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - network-slicing-iot
-  - intent-based-networking-iot
+- network-slicing-iot
+- intent-based-networking-iot
 tags:
-- SDN
-- OpenFlow
-- SD-IoT
-- SDN-WISE
-- 控制平面
-- 网络可编程
-- P4
+- SDN与新型网络
 ---
 # 软件定义网络在物联网中的应用
 

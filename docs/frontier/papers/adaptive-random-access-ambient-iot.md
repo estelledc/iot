@@ -7,24 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - ambient-iot-standardization-6g
-  - grant-free-access-massive-iot
-  - iot-massive-access-random-access
+- ambient-iot-standardization-6g
+- grant-free-access-massive-iot
+- iot-massive-access-random-access
 tags:
-  - Ambient IoT
-  - 3GPP
-  - Random Access
-  - Energy Harvesting
-  - Massive IoT
+- MAC与多址
+- Ambient IoT
 target_paper:
-  title: "Adaptive Contention-based Random Access for Uplink Reporting in 3GPP Ambient IoT Networks"
+  title: Adaptive Contention-based Random Access for Uplink Reporting in 3GPP Ambient
+    IoT Networks
   authors:
-    - David E. Ruiz-Guirola
-    - Samer Nasser
-    - Bikramjit Singh
-    - Henrique Duarte Moura
-    - Andrey Belogaev
-    - Jeroen Famaey
+  - David E. Ruiz-Guirola
+  - Samer Nasser
+  - Bikramjit Singh
+  - Henrique Duarte Moura
+  - Andrey Belogaev
+  - Jeroen Famaey
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2605.04966v1

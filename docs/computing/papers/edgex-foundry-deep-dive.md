@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - kubeedge-openyurt-comparison
-  - microservice-edge
-  - container-orchestration-edge
+- kubeedge-openyurt-comparison
+- microservice-edge
+- container-orchestration-edge
 tags:
-- EdgeX Foundry
-- 设备抽象
-- Device Service
-- eKuiper
-- IoT中间件
-- Modbus
-- LF Edge
+- 接口与总线
+- 工业总线
+- 容器与云边编排
 ---
 # EdgeX Foundry 深度解析：IoT 边缘中间件平台
 

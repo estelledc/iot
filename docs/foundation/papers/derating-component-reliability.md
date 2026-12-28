@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - decoupling-capacitor-placement
-  - ldo-vs-dcdc-power-supply
+- decoupling-capacitor-placement
+- ldo-vs-dcdc-power-supply
 tags:
-  - 降额
-  - 可靠性
-  - 结温
-  - MLCC
-  - Arrhenius
-  - 最坏情况分析
-  - 热设计
+- PCB与EMC
+- 可靠性与认证
 ---
 
 # 元器件降额使用与可靠性提升

@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - conformal-coating-iot-protection
-  - connector-selection-iot-harsh-env
+- conformal-coating-iot-protection
+- connector-selection-iot-harsh-env
 tags:
-  - IP防护
-  - 外壳设计
-  - 密封
-  - IEC-60529
-  - 户外IoT
-  - 防水防尘
+- 可靠性与认证
 ---
 # IP防护等级与IoT设备外壳设计
 

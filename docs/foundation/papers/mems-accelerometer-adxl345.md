@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - mems-fabrication-process-survey
+- mems-fabrication-process-survey
 tags:
-  - ADXL345
-  - MEMS
-  - 加速度计
-  - 运动检测
-  - SPI
-  - I2C
-  - 倾斜检测
+- MEMS
+- 接口与总线
 ---
 # MEMS加速度计ADXL345原理与运动检测
 

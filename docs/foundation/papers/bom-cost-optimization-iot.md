@@ -6,15 +6,12 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 13
-prerequisites: UNKNOWN
+prerequisites:
+- prototype-to-production-checklist
 tags:
-  - BOM
-  - 成本优化
-  - 供应链
-  - DFA
-  - 第二货源
-  - PCB成本
-  - SoC集成
+- MCU
+- 可靠性与认证
+- 供应链与冷链
 ---
 # IoT设备BOM成本优化策略与替代选型
 

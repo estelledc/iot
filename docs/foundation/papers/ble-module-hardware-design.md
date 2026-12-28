@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - chip-antenna-vs-pcb-antenna
+- chip-antenna-vs-pcb-antenna
 tags:
-  - BLE
-  - 天线匹配
-  - RF布局
-  - VSWR
-  - 2.4GHz
-  - 模组认证
-  - Smith圆图
+- 可靠性与认证
+- BLE
+- 射频与天线
 ---
 # BLE模组硬件设计：天线匹配与射频前端
 

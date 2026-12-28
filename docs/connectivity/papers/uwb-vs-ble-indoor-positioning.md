@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - uwb-positioning
-  - ble-direction-finding-aoa-aod
+- uwb-positioning
+- ble-direction-finding-aoa-aod
 tags:
-  - UWB
-  - BLE
-  - 室内定位
-  - AoA
-  - RSSI
-  - TDoA
-  - 选型
+- BLE
+- UWB
+- 室内定位
 ---
 # UWB与BLE室内定位精度对比
 

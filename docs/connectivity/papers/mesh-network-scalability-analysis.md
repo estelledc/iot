@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 20
 prerequisites:
-  - mesh-networking-topology
+- mesh-networking-topology
 tags:
-  - Mesh
-  - 可扩展性
-  - Gupta-Kumar
-  - TSCH
-  - RPL
-  - 多网关
-  - 容量规划
+- Mesh组网
+- 网关与互操作
+- IPv6与6LoWPAN
 ---
 # Mesh网络可扩展性分析与节点容量
 

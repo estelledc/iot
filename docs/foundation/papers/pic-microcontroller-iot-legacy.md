@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
-  - bare-metal-vs-rtos-decision
-  - embedded-linux-vs-rtos-iot
+- arm-cortex-m-architecture-overview
+- bare-metal-vs-rtos-decision
+- embedded-linux-vs-rtos-iot
 tags:
-  - PIC
-  - 单片机
-  - 工业物联网
-  - MPLAB
-  - 迁移
-  - Cortex-M
-  - 供货周期
+- MCU
+- 工业物联网
 ---
 # PIC单片机在工业IoT中的延续与局限
 

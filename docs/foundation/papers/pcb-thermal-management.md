@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - pcb-design-basics-iot
-  - derating-component-reliability
-  - buck-converter-design-iot
+- pcb-design-basics-iot
+- derating-component-reliability
+- buck-converter-design-iot
 tags:
-  - 热设计
-  - 热阻
-  - 热过孔
-  - 降额
-  - 散热铜皮
-  - IoT可靠性
+- PCB与EMC
+- 可靠性与认证
 ---
 # PCB热设计与散热管理
 

@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - anti-aliasing-filter-design
-  - signal-conditioning-amplifier-filter
+- anti-aliasing-filter-design
+- signal-conditioning-amplifier-filter
 tags:
-  - 有源滤波
-  - Butterworth
-  - Chebyshev
-  - Sallen-Key
-  - MFB
-  - 抗混叠
-  - 信号调理
+- 模拟前端
+- ADC与DAC
 ---
 
 # 有源滤波器Butterworth与Chebyshev拓扑对比

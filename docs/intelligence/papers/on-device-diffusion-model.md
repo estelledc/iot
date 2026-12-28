@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 24
 prerequisites:
-  - model-compression-edge
-  - knowledge-distillation-edge
-  - edge-gan-generation
+- model-compression-edge
+- knowledge-distillation-edge
+- edge-gan-generation
 tags:
-- 扩散模型
-- DDPM
-- DDIM
-- LCM
-- Stable Diffusion
-- 端侧推理
-- 量化
+- 模型压缩与量化
+- 端侧LLM与Transformer
 ---
 # 端侧 Diffusion Model 部署
 

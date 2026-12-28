@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - conformal-coating-iot-protection
-  - accelerated-life-testing-iot
+- conformal-coating-iot-protection
+- accelerated-life-testing-iot
 tags:
-  - 环境试验
-  - IEC60068
-  - 温湿度
-  - 振动
-  - 盐雾
-  - IP等级
-  - HALT
+- 传感器
+- 可靠性与认证
+- 农牧与环境监测
 ---
 
 # IoT硬件环境试验：温度/湿度/振动/盐雾

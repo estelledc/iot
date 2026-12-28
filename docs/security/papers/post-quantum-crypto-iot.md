@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - firmware-security
-  - ota-secure-update
+- firmware-security
+- ota-secure-update
 tags:
-- 后量子密码
-- PQC
-- Kyber
-- Dilithium
-- NIST
-- 格密码
-- 混合TLS
-- 嵌入式安全
+- 可靠性与认证
+- 供应链与合规
+- 轻量与后量子密码
 ---
 # 后量子密码学在 IoT 中的迁移
 
@@ -87,6 +82,27 @@ $$\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} \pmod{q}$$
 
 1. **格密码拒绝采样与 NTT 的新型物理侧信道**：不要以为换上后量子算法就自带物理防弹衣！`ML-KEM` 解封装中的藤崎-冈本变换（Fujisaki-Okamoto Transform）重加密密文比对，以及 `ML-DSA` 签名循环中的系数边界拒绝采样与有条件模约减，曾多次在 `pqm4` 早期非掩码版本上被单条电磁/功耗轨迹攻破恢复出私钥[3]。在物理暴露的终端上运行 PQC 私钥操作（解封装或签名）时，必须采用掩码化（Masked）且全路径常量时间的加固库，并确保片上硬件 TRNG 提供足熵随机源。
 2. **标准草案与正式 FIPS 203/204 的二进制不兼容暗坑**：NIST 在 2024 年发布正式版 `FIPS 203 (ML-KEM)` 时，相比早期 Round 3 `CRYSTALS-Kyber` 修改了封装哈希绑定逻辑（移除了预哈希步骤并更新了域分离 OID），两者**密文与共享密钥互不兼容**！跨端云部署必须用 NIST 官方 ACVP 标准测试向量严格锁死正式 FIPS 版本，并在固件中保留密码敏捷性（Crypto-Agility）升级槽位。
+
+## 五、过渡期混合密钥协商（RFC 9370）与密码敏捷性设计
+
+在后量子算法经历前十年高强度密码分析检验的过渡期内（正如当年 NIST 第三轮候选 SIKE/SIDH 被经典计算机攻破的教训），金融、电网与车联网普遍采用**经典 + 后量子混合密钥封装（Hybrid KEM，参见 IETF RFC 9370 多重密钥交换框架及 TLS 1.3 `X25519MLKEM768` 规范）**。
+
+```mermaid
+flowchart LR
+    C["IoT 网关客户端"] -- "1. 发送 pk_ECDH (32 B) || pk_MLKEM768 (1184 B)" --> S["云端 / 变电站主站"]
+    S -- "2. 回传 pub_ECDH (32 B) || ct_MLKEM768 (1088 B)<br/>+ 覆盖完整协商报文的签名 (防降级剥离!)" --> C
+    C --> KDF["HKDF-Extract & Expand<br/>IKM = Z_ECDH (32 B) || Z_MLKEM (32 B)<br/>info = HandshakeTranscriptHash"]
+    S --> KDF
+    KDF --> KEY["派生会话密钥 AES-256-GCM<br/>(任一算法未破即保 128-bit+ 安全)"]
+```
+
+混合组合的安全底线在于两点：
+1. **双密钥串联入 KDF**：将经典椭圆曲线共享秘密 $Z_{\text{ECDH}}$ 与后量子解封装秘密 $Z_{\text{MLKEM}}$ 拼接喂入抗量子伪随机提取器（如基于 SHA-384 或 HMAC-SHA256 的 HKDF）：
+
+    $$K_{\text{master}} = \text{HKDF}\big(\text{salt},\; Z_{\text{ECDH}} \,\|\, Z_{\text{MLKEM}},\; \text{TranscriptHash}\big)$$
+
+    只要 ECDH 和 ML-KEM 中**至少有一个没被攻破**，导出的会话密钥对攻击者就依然与真随机串计算不可区分；
+2. **绑定完整握手 Transcript 防降级攻击（Downgrade Protection）**：服务端签名必须覆盖客户端最初提议的完整密码套件列表；否则中间人攻击者只需在半路把客户端的 `ML-KEM` 支持标志抹掉，逼迫双方静默退回纯经典 ECDH，混合部署就会瞬间沦为摆设。
 
 ## 参考文献
 

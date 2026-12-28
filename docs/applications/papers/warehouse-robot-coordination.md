@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - digital-twin-iiot
-  - indoor-positioning-survey
+- digital-twin-iiot
+- indoor-positioning-survey
 tags:
-  - 仓储机器人
-  - AGV
-  - MAPF
-  - CBS
-  - 任务分配
-  - SLAM
-  - 货到人
-  - 数字孪生
+- 工业物联网
+- 数字孪生
+- 无人机与机器人
 ---
 # 仓储机器人协同系统
 

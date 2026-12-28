@@ -7,17 +7,14 @@ content_type: comparison
 difficulty: beginner
 reading_time: 17
 prerequisites:
-  - zigbee-3-0-protocol-stack
-  - matter-protocol-architecture
-  - thread-protocol-openthread-overview
+- zigbee-3-0-protocol-stack
+- matter-protocol-architecture
+- thread-protocol-openthread-overview
 tags:
-  - Matter
-  - Thread
-  - Zigbee
-  - 智能家居
-  - 互操作
-  - IPv6
-  - Bridge
+- Zigbee
+- Thread与Matter
+- 网关与互操作
+- IPv6与6LoWPAN
 ---
 # ZigBee/Matter/Thread：智能家居协议演进
 

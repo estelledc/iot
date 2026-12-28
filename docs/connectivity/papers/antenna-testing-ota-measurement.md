@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - antenna-propagation-indoor-outdoor
-  - link-budget-calculation-lpwan
+- antenna-propagation-indoor-outdoor
+- link-budget-calculation-lpwan
 tags:
-  - OTA
-  - TRP
-  - TIS
-  - 天线测试
-  - 暗室
-  - 辐射效率
-  - IoT射频
+- 调试与测试
+- 射频与天线
+- 固件与OTA安全
 ---
 # 天线OTA测试与辐射性能评估
 

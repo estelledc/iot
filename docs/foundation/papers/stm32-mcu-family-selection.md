@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - arm-cortex-m-architecture-overview
-  - soc-vs-mcu-vs-mpu-iot
+- arm-cortex-m-architecture-overview
+- soc-vs-mcu-vs-mpu-iot
 tags:
-  - STM32
-  - 选型
-  - Cortex-M
-  - 低功耗
-  - 外设
-  - 供应链
-  - IoT
+- MCU
+- STM32
+- 低功耗
+- 供应链与冷链
 ---
 # STM32 MCU家族选型指南与外设对比
 

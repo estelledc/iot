@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - secure-boot-root-of-trust
-  - arm-trustzone-iot-security
-  - side-channel-attack-defense
+- secure-boot-root-of-trust
+- arm-trustzone-iot-security
+- side-channel-attack-defense
 tags:
-- TEE
-- TrustZone
-- SGX
-- TDX
-- Keystone
-- 机密计算
-- 远程证明
+- MCU
+- 边缘计算
+- TEE机密计算
 ---
 # TEE与边缘计算安全：硬件隔离的信任锚
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - ipv6-6lowpan-rpl
-  - qos-adaptive-iot
+- ipv6-6lowpan-rpl
+- qos-adaptive-iot
 tags:
-- APN6
-- SRv6
-- IPv6
-- QoS
-- 应用感知
-- 流量工程
-- IETF
+- 传感器
+- IPv6与6LoWPAN
+- QUIC与传输层
 ---
 # APN6 应用感知网络
 

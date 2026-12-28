@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - wearable-sensors
-  - mmwave-radar-sensing
+- wearable-sensors
+- mmwave-radar-sensing
 tags:
-  - 智慧养老
-  - 跌倒检测
-  - ADL
-  - 毫米波雷达
-  - 隐私保护
-  - 边缘计算
-  - 非侵入监测
+- 传感器
+- 边缘计算
+- 隐私计算
+- 医疗健康IoMT
 ---
 # 老年人居家看护物联网
 

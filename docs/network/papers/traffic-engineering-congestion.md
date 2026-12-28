@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - qos-adaptive-iot
-  - mqtt5-deep-dive
-  - coap-lwm2m-constrained
+- qos-adaptive-iot
+- mqtt5-deep-dive
+- coap-lwm2m-constrained
 tags:
-  - 流量工程
-  - 拥塞控制
-  - CoCoA
-  - BBR
-  - MQTT
-  - LoRaWAN
-  - 令牌桶
+- 传感器
+- LoRaWAN
+- MQTT
+- QUIC与传输层
 ---
 # IoT 流量工程与拥塞控制
 

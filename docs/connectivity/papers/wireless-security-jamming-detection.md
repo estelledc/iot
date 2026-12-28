@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - rf-interference-troubleshooting
-  - coexistence-management-iot-spectrum
+- rf-interference-troubleshooting
+- coexistence-management-iot-spectrum
 tags:
-  - 干扰检测
-  - Jamming
-  - FHSS
-  - PDR
-  - 无线安全
-  - CCA
-  - IoT安全
+- 无线物理层
+- 频谱与共存
 ---
 # 无线安全干扰检测与抗干扰策略
 

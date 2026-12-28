@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - container-orchestration-edge
+- container-orchestration-edge
 tags:
-  - PREEMPT_RT
-  - 实时Linux
-  - cyclictest
-  - EtherCAT
-  - 调度延迟
-  - SCHED_FIFO
-  - 工业控制
-  - 边缘计算
+- 嵌入式Linux
+- 接口与总线
+- 工业总线
+- 边缘计算
 ---
 # 实时 Linux PREEMPT_RT 在边缘计算中的应用
 

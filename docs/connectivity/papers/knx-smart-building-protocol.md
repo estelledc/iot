@@ -7,15 +7,12 @@ content_type: comparison
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - bacnet-building-automation-iot
+- bacnet-building-automation-iot
 tags:
-  - KNX
-  - 楼宇自动化
-  - 组地址
-  - ETS
-  - KNXnet/IP
-  - HVAC
-  - 智能建筑
+- 接口与总线
+- 工业总线
+- 室内定位
+- 智慧建筑与城市
 ---
 # KNX智能建筑协议在IoT中的定位
 

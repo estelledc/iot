@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - dlms-cosem-smart-meter-protocol
+- dlms-cosem-smart-meter-protocol
 tags:
-  - 电力线通信
-  - PLC
-  - G3-PLC
-  - PRIME
-  - 智能电网
-  - AMI
-  - HomePlug
+- 工业总线
+- 智能电网与能源
 ---
 # 电力线通信PLC在IoT智能电网中的应用
 

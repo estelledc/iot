@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - nb-iot-deployment
-  - cellular-iot-evolution-2g-5g
+- nb-iot-deployment
+- cellular-iot-evolution-2g-5g
 tags:
-  - NB-IoT
-  - Release-14
-  - Cat-NB2
-  - 多载波
-  - SC-PTM
-  - 定位
-  - 移动性
+- NB-IoT与LTE-M
+- 室内定位
 ---
 # NB-IoT Release 14增强特性与性能提升
 

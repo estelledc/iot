@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - pcb-antenna-design-iot
-  - antenna-impedance-matching-network
+- pcb-antenna-design-iot
+- antenna-impedance-matching-network
 tags:
-  - 芯片天线
-  - PCB天线
-  - IFA
-  - PIFA
-  - 天线选型
-  - 净空区
-  - OTA
+- PCB与EMC
+- 射频与天线
+- 固件与OTA安全
 ---
 # 陶瓷贴片天线与PCB天线性能对比
 

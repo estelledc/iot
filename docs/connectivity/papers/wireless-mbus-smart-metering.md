@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - mbus-metering-protocol-iot
+- mbus-metering-protocol-iot
 tags:
-  - Wireless M-Bus
-  - EN 13757
-  - 智能水表
-  - Sub-GHz
-  - OMS
-  - 抄表
-  - AES-128
+- 接口与总线
+- LPWAN
+- 工业总线
 ---
 # Wireless M-Bus无线抄表在智能水表中的应用
 

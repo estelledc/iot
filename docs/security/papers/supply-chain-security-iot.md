@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - sbom-software-supply-chain
-  - secure-boot-root-of-trust
-  - ota-secure-update
+- sbom-software-supply-chain
+- secure-boot-root-of-trust
+- ota-secure-update
 tags:
-- 供应链安全
-- SBOM
-- SLSA
-- 硬件木马
-- 安全启动
-- NIST-800-161
-- 安全供应
+- 可靠性与认证
+- 硬件信任根
+- 供应链与合规
+- 供应链与冷链
 ---
 # IoT 供应链安全：从芯片到云端的信任链
 

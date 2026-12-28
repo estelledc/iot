@@ -7,22 +7,22 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 22
 prerequisites:
-  - 6g-isac-iot
-  - space-air-ground-iot
-  - semantic-communication-iot
+- 6g-isac-iot
+- space-air-ground-iot
+- semantic-communication-iot
 tags:
-  - 6G
-  - Internet of Everything
-  - IoT前沿
-  - 空天地融合
-  - 智慧城市
+- 传感器融合与校准
+- 卫星物联网
+- 智慧建筑与城市
+- 6G与ISAC
 target_paper:
-  title: "Internet of Everything in the 6G Era: Paradigms, Enablers, Potentials and Future Directions"
+  title: 'Internet of Everything in the 6G Era: Paradigms, Enablers, Potentials and
+    Future Directions'
   authors:
-    - Driss Choukri
-    - Essaid Sabir
-    - Elmahdi Driouch
-    - Abdelkrim Haqiq
+  - Driss Choukri
+  - Essaid Sabir
+  - Elmahdi Driouch
+  - Abdelkrim Haqiq
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2604.25018v2
@@ -31,7 +31,7 @@ target_paper:
 
 传统的物联网（IoT）主要解决“物与物/云的数据上报（Things-to-Cloud）”：传感器采集温度或位置，经蜂窝或局域网发回后台。但随着工业闭环控制、车路云协同、远程医疗与空间计算同时涌入同一张无线网，单纯给“物”分配一个 IP 地址已经无法刻画系统的资源瓶颈——**人类操作员的实时生理/交互反馈（People）、跨异构域的语义特征流（Data）、多步耦合的业务控制流（Processes）与海量无源/有源终端（Things）**被绑在了同一个毫秒级、微焦耳级的闭环里。
 
-Choukri 等人的综述论文（[arXiv:2604.25018v2](https://arxiv.org/abs/2604.25018v2)）系统梳理了 6G 时代从“万物互联（IoT）”向“万物智联（Internet of Everything, IoE）”演进的双视图架构、5G 到 6G 的七维定量 KPI 跨越、五大底层使能技术族，以及信息新鲜度—能量效率耦合等尚未攻克的硬问题。这篇综述最适合当作第八层的**全局技术坐标图**——帮读者分清哪些能力已经有明确物理层抓手，哪些仍受限于NP-hard编排复杂度与能量瓶颈。
+Choukri 等人的综述论文（[arXiv:2604.25018v2](https://arxiv.org/abs/2604.25018v2)）系统梳理了 6G 时代从“万物互联（IoT）”向“万物智联（Internet of Everything, IoE）”演进的双视图架构、5G 到 6G 的七维定量 KPI 跨越、五大底层使能技术族，以及信息新鲜度—能量效率耦合等尚未攻克的硬问题。这篇综述最适合当作第八层的**全局技术坐标图**——帮读者分清哪些能力已经有明确的物理层实现路径，哪些仍受限于NP-hard编排复杂度与能量瓶颈。
 
 ---
 
@@ -68,7 +68,7 @@ Choukri 等人的综述论文（[arXiv:2604.25018v2](https://arxiv.org/abs/2604.
 
 论文汇总对比了支撑海量异构人—机—物闭环所需的七项关键性能指标（KPI）跨代跃升（对齐 ITU-R M.2160 框架）：
 
-| 关键性能维度 | 5G 基线能力（IMT-2020） | 6G IoE 目标区间（IMT-2030） | 物理层/系统层主要瓶颈与技术抓手 |
+| 关键性能维度 | 5G 基线能力（IMT-2020） | 6G IoE 目标区间（IMT-2030） | 物理层/系统层主要瓶颈与关键技术 |
 |---|---|---|---|
 | **连接密度** | $10^6\text{ 台}/\text{km}^2$（mMTC） | **$10^7 \sim 10^8\text{ 台}/\text{km}^2$** | 传统正交前导码耗尽 → 需靠 NOMA、免授权接入与无蜂窝（Cell-Free）mMIMO |
 | **峰值速率** | $10 \sim 20\text{ Gbps}$ | **$1\text{ Tbps}$** | Sub-6G/毫米波带宽不足 → 需开拓亚太赫兹/太赫兹（$0.1\sim 1\text{ THz}$）超大连续带宽 |

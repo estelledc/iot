@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - sdn-iot-networking
-  - qos-adaptive-iot
+- sdn-iot-networking
+- qos-adaptive-iot
 tags:
-  - IBN
-  - 意图驱动网络
-  - SDN
-  - 网络自动化
-  - 策略冲突
-  - ONOS
-  - 闭环控制
+- SDN与新型网络
 ---
 # 意图驱动网络 IBN 在 IoT 中的应用
 

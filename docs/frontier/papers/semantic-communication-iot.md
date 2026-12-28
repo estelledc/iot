@@ -6,16 +6,11 @@ layer: 8
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
-prerequisites: UNKNOWN
+prerequisites:
+- modulation-schemes-iot-comparison
 tags:
+- 6G与ISAC
 - 语义通信
-- JSCC
-- DeepSC
-- DeepJSCC
-- 任务导向通信
-- IoT
-- 6G
-- 知识库
 ---
 # 语义通信与 IoT
 

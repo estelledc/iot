@@ -7,15 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - coexistence-management-iot-spectrum
+- coexistence-management-iot-spectrum
 tags:
-  - 射频干扰
-  - 频谱排查
-  - 共存
-  - SNR
-  - 现场调试
-  - 2.4GHz
-  - 底噪
+- 调试与测试
+- 射频与天线
+- 频谱与共存
 ---
 # 射频干扰排查与IoT现场调试方法
 

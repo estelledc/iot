@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - ldo-vs-dcdc-power-supply
-  - duty-cycling-sensor-node
+- ldo-vs-dcdc-power-supply
+- duty-cycling-sensor-node
 tags:
-  - 漏电流
-  - 低功耗
-  - GPIO配置
-  - 负载开关
-  - PCB设计
-  - 休眠电流
+- MCU
+- 低功耗
 ---
 # IoT设备漏电流控制与PCB设计注意事项
 

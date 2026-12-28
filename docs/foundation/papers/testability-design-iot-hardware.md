@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - jtag-swd-debug-interface
-  - prototype-to-production-checklist
-  - smt-through-hole-assembly
+- jtag-swd-debug-interface
+- prototype-to-production-checklist
+- smt-through-hole-assembly
 tags:
-  - DFT
-  - 测试点
-  - ICT
-  - JTAG
-  - 量产测试
-  - FCT
-  - IoT硬件
+- 可靠性与认证
+- 调试与测试
 ---
 # IoT硬件可测试性设计DFT与测试点布局
 

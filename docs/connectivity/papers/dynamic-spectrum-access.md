@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - cognitive-radio-spectrum
-  - frequency-band-regulation-iot
-  - iot-spectrum-sharing-dynamic
+- cognitive-radio-spectrum
+- frequency-band-regulation-iot
 tags:
-  - DSA
-  - CBRS
-  - NR-U
-  - 频谱感知
-  - LBT
-  - 认知无线电
-  - SAS
+- NB-IoT与LTE-M
+- 频谱与共存
 ---
 
 # 动态频谱接入技术：从固定车道到智能导航

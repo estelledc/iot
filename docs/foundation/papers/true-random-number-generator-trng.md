@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - arm-trustzone-iot-security
-  - secure-element-se-iot
-  - puf-physical-unclonable-function
+- arm-trustzone-iot-security
+- secure-element-se-iot
+- puf-device-authentication
 tags:
-  - TRNG
-  - 熵源
-  - 密码学
-  - IoT安全
-  - 随机数
-  - NIST
-  - 密钥生成
+- 可靠性与认证
+- 硬件信任根
+- 供应链与合规
+- 轻量与后量子密码
 ---
 # 真随机数发生器TRNG原理与IoT安全应用
 

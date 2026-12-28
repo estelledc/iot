@@ -7,15 +7,10 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - chip-antenna-vs-pcb-antenna
+- chip-antenna-vs-pcb-antenna
 tags:
-  - LTE
-  - Cat.1
-  - Cat.4
-  - 蜂窝模组
-  - 模组集成
-  - VoLTE
-  - 电源设计
+- 电源管理
+- NB-IoT与LTE-M
 ---
 # 蜂窝Cat.1/Cat.4模组硬件选型与集成
 

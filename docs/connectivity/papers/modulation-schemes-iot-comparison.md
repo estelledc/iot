@@ -6,16 +6,12 @@ layer: 2
 content_type: comparison
 difficulty: intermediate
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites: []
 tags:
-  - 调制
-  - FSK
-  - LoRa
-  - CSS
-  - OFDM
-  - OOK
-  - 链路预算
-  - LPWAN
+- LoRaWAN
+- LPWAN
+- 射频与天线
+- 无线物理层
 ---
 # IoT调制方式对比：FSK/LoRa/OFDM/CSS
 

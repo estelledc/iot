@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - resource-management-heterogeneous
-  - mec-5g-integration
+- resource-management-heterogeneous
+- mec-5g-integration
 tags:
-- 绿色计算
-- 碳感知调度
-- DVFS
-- 能量比例
-- 碳强度
-- 边缘调度
-- 太阳能边缘
-- PUE
+- 低功耗
+- 能量收集
+- 容器与云边编排
+- 任务卸载与调度
 ---
 # 绿色边缘调度策略
 
@@ -193,6 +189,46 @@ $$
 3. **频繁休眠唤醒的硬件冲击与冷启动违约**：对旋转机械硬盘（HDD）频繁启停（Spin-down/up）会大幅折损磁头寿命，对承载在线推理的边缘 GPU 彻底断电休眠后再拉起需经历数秒级驱动初始化与模型重加载。节点合并休眠（Consolidation）仅适用于无状态或分钟级容忍度的批处理工作池，在线 SLA 节点应采用 DVFS 功率封顶而非整机断电。
 
 ---
+
+## 5 碳感知时空调度：跨节点迁移的传输碳税判据
+
+“省电（少用千瓦时）”不等于“减碳（少排克二氧化碳）”，因为电网每度电的**边际碳排放强度（Marginal Carbon Intensity, $CI(t)$，单位：$\text{gCO}_2\text{eq/kWh}$）**随时间与地域剧烈波动：西北/午间光伏大发时可低至 $50 \sim 120\text{ gCO}_2/\text{kWh}$，而晚高峰煤电/燃气调峰机组顶上时高达 $600 \sim 850\text{ gCO}_2/\text{kWh}$。
+
+```mermaid
+flowchart LR
+    TASK["边缘作业队列<br/>输入体积 D_data (GB)<br/>计算耗电 E_comp (kWh)"] --> CLS{"延迟容忍度分类"}
+    CLS -- "硬实时 (< 50 ms)<br/>工业闭环 / 车路协同" --> LOC["本地立即执行<br/>应用 DVFS 甜点档"]
+    CLS -- "弹性批处理 (小时级 SLA)<br/>视频归档重训 / 日志压缩" --> OPT["碳感知时空优化器"]
+    OPT -- "时间平移 (同节点无传输开销)" --> TIME["推迟至本地正午光伏低谷窗口 t*<br/>(Google VCC 虚拟容量曲线限流)"]
+    OPT -- "空间迁移 (仅当 ΔC_net < ΔC_comp)" --> SPACE["跨域迁往绿电富余边缘站 B"]
+```
+
+### 5.1 空间迁移的传输碳税判据
+
+许多论文鼓吹“把东部的边缘任务实时迁移到西部绿电节点”，却故意漏算了广域骨干网搬运原始物联网视频/点云数据的**网络传输能耗**。设待处理原始数据体积为 $D_{\text{GB}}$（单位：$\text{GB}$），服务器单次处理 IT 计算电量为 $E_{\text{IT}}$（单位：$\text{kWh}$）：
+- **留在本地站点 $A$ 执行的总碳排**：
+
+$$
+C_{\text{local}} = E_{\text{IT}} \cdot \text{PUE}_A \cdot CI_A
+$$
+
+- **跨广域网迁移到绿电站点 $B$ 执行的总碳排**（设沿途接入网+城域光传输+核心路由器转发单位数据的综合网络耗电强度为 $e_{\text{net}}$，单位：$\text{kWh/GB}$，沿途电网平均碳强度为 $\overline{CI}_{\text{path}}$）：
+
+$$
+C_{\text{remote}} = E_{\text{IT}} \cdot \text{PUE}_B \cdot CI_B + D_{\text{GB}} \cdot e_{\text{net}} \cdot \overline{CI}_{\text{path}}
+$$
+
+只有当 $C_{\text{remote}} < C_{\text{local}}$，即计算密集度满足下式时，跨节点空间迁移才真正减碳：
+
+$$
+\frac{E_{\text{IT}}}{D_{\text{GB}}} > \frac{e_{\text{net}} \cdot \overline{CI}_{\text{path}}}{\text{PUE}_A CI_A - \text{PUE}_B CI_B}
+$$
+
+**一句话手算验真**：设 $\text{PUE}_A = 1.6, CI_A = 650\text{ gCO}_2/\text{kWh}$（本地每度 IT 电排碳 $1040\text{ g}$），目标绿电站 $\text{PUE}_B = 1.3, CI_B = 100\text{ gCO}_2/\text{kWh}$（每度 IT 电排碳 $130\text{ g}$），广域传输能耗 $e_{\text{net}} = 0.04\text{ kWh/GB}$，路径碳强度 $\overline{CI}_{\text{path}} = 500\text{ gCO}_2/\text{kWh}$（每传 $1\text{ GB}$ 产生传输碳税 $20\text{ gCO}_2$）。
+- **任务 1（轻量视频转码/特征抽取）**：传 $10\text{ GB}$ 原始监控流，计算仅耗电 $E_{\text{IT}} = 0.15\text{ kWh}$。本地算排碳 $0.15 \times 1040 = \mathbf{156\text{ g}}$；迁去绿电站算，计算排碳 $0.15 \times 130 = 19.5\text{ g}$，但网络搬运 $10\text{ GB}$ 先排了 $10 \times 20 = 200\text{ g}$，合计 **$\mathbf{219.5\text{ g}}$——越迁碳排越高（净增 $40.7\%$）！**
+- **任务 2（端侧已抽取特征后的本地大模型微调）**：仅上传 $0.2\text{ GB}$ 压缩特征，训练耗电 $E_{\text{IT}} = 2.0\text{ kWh}$。本地算排碳 $2080\text{ g}$；迁移后计算 $260\text{ g}$ + 传输 $4\text{ g}$ = **$\mathbf{264\text{ g}}$（净减碳 $87.3\%$）**。
+
+结论极其清晰：**原始高带宽低算密数据必须就地提取特征，绝不跨网裸迁；只有高算密（高 $\text{kWh/GB}$）或零传输开销的同节点时间平移（如 Google Carbon-Intelligent Computing 的虚拟容量曲线 VCC 配额塑形）才真正划算。**
 
 ## 参考文献
 

@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - supply-chain-security-iot
-  - firmware-security
+- supply-chain-security-iot
+- firmware-security
 tags:
-- SBOM
-- 软件物料清单
-- SPDX
-- CycloneDX
-- 供应链安全
-- VEX
-- 合规
-- 固件
+- 可靠性与认证
+- 供应链与合规
+- 供应链与冷链
 ---
 # SBOM 软件物料清单在 IoT 中的实践
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - signal-conditioning-amplifier-filter
-  - ultrasonic-distance-measurement
+- signal-conditioning-amplifier-filter
+- ultrasonic-distance-measurement
 tags:
-  - 涡流传感
-  - 电感式接近开关
-  - LDC
-  - 金属识别
-  - 趋肤效应
-  - 工业IoT
-  - 非接触检测
+- 传感器
+- 工业物联网
 ---
 # 涡流传感器接近检测与金属识别
 

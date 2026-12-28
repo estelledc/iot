@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - dtls-tls13-comparison
+- dtls-tls13-comparison
 tags:
-  - WireGuard
-  - VPN
-  - Noise协议
-  - OpenWrt
-  - ESP32
-  - ChaCha20
-  - 零信任接入
+- MCU
+- ESP32
+- QUIC与传输层
+- 零信任与认证
 ---
 # WireGuard VPN 在 IoT 中的应用
 

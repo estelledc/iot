@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 13
 prerequisites:
-  - connector-selection-iot-harsh-env
+- connector-selection-iot-harsh-env
 tags:
-  - 线束
-  - 连接器
-  - 压接
-  - 屏蔽
-  - IP防护
-  - AWG
-  - 应力消除
+- PCB与EMC
+- 可靠性与认证
 ---
 # IoT设备线束设计与连接可靠性
 

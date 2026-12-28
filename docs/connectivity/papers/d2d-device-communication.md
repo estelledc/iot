@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites:
+- cellular-iot-evolution-2g-5g
 tags:
-  - D2D
-  - Sidelink
-  - ProSe
-  - V2X
-  - 邻近发现
-  - 干扰管理
-  - PC5
+- 5G物联网
+- 频谱与共存
+- V2X车联网
 ---
 # D2D 设备直连通信
 
@@ -80,6 +77,15 @@ tags:
 2. **Mode 2 脱离基站时的安全凭证吊销难题**：无基站覆盖时，车辆或终端只能依赖预置在 HSM 内的本地假名证书池验签，无法实时联网拉取最新证书吊销列表（CRL），需结合本地异常行为检测（Misbehavior Detection）剔除伪造位置广播的恶意节点。
 
 ---
+
+## 5. Rel-17 / Rel-18 物联网扩展：UE-to-Network 中继与 SL-DRX 省电
+
+早期 LTE-V2X / Rel-16 NR Sidelink 默认接收机是车载电瓶供电（$100\%$ 时间常开监听旁链路资源池），导致电池手表和传感器根本用不起。3GPP 在 **Rel-17 与 Rel-18** 补齐了两块决定物联网成败的拼图：
+1. **旁链路非连续接收（SL-DRX，TS 38.321）**：
+    首次在无基站直连的对等终端之间定义了对齐的 `on-duration` 唤醒监听窗与长休眠周期（并把广播/组播 QoS Profile 映射为统一的默认 SL-DRX 周期），让可穿戴设备与工业无线传感器在保持 D2D 邻居可达的同时，将旁路监听占空比压低至 $1\%\sim 5\%$。
+2. **标准化 L2 / L3 UE-to-Network Relay（终端到网络中继，TS 38.300）**：
+    当智能水表深处地下室完全搜不到基站信号（Out-of-Coverage）时，停在一楼走廊的市电智能插座、售货机或巡检机器人（Relay UE）通过 PC5 Sidelink 发现并接纳该水表（Remote UE）：
+    - **Layer-2 Relay（PDCP/SDAP 端到端穿透）**：中继 UE 仅在 RLC/MAC 层做适配转发，水表的 **PDCP 加密与完整性保护直接穿透中继直达基站 gNB**——这意味着**哪怕借用陌生第三方的手机或设备充当中继跳板，中继者也绝对无法解密或篡改水表的任何一比特业务数据**，彻底解决了开放协作中继的信任死结！
 
 ## 参考文献
 

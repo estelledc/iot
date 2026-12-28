@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lidar-sensor-tof-principles
-  - i2c-protocol-deep-dive
+- lidar-sensor-tof-principles
+- i2c-protocol-deep-dive
 tags:
-  - ToF
-  - VL53L1X
-  - 飞行时间
-  - 测距
-  - ST
-  - 深度传感
-  - IoT
+- 传感器
+- 室内定位
 ---
 # ToF深度传感器VL53L1X原理与应用
 

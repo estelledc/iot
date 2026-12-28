@@ -7,15 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - lpwan-comparison
+- lpwan-comparison
 tags:
-  - Sub-GHz
-  - LoRa
-  - Sigfox
-  - Wi-SUN
-  - 链路预算
-  - ISM
-  - 传播
+- LoRaWAN
+- LPWAN
+- 射频与天线
 ---
 # Sub-GHz 频段技术对比：穿墙利器的选择之道
 

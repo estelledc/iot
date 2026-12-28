@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - flexible-electronics-iot
-  - connector-selection-iot-harsh-env
+- flexible-electronics-iot
+- connector-selection-iot-harsh-env
 tags:
-  - 柔性PCB
-  - 刚柔结合
-  - PI
-  - 可穿戴
-  - Coverlay
-  - 弯折寿命
-  - FPC
+- 传感器
+- PCB与EMC
+- 医疗健康IoMT
 ---
 # 柔性PCB与刚柔结合板在IoT可穿戴中的应用
 

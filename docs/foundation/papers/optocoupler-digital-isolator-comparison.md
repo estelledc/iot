@@ -7,17 +7,12 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - esd-protection-circuit-design
-  - emc-fundamentals-iot-device
-  - can-lin-bus-iot
+- esd-protection-circuit-design
+- emc-fundamentals-iot-device
+- can-lin-bus-iot
 tags:
-  - 光耦
-  - 数字隔离器
-  - 电气隔离
-  - CMTI
-  - CTR
-  - 工业物联网
-  - 增强隔离
+- 模拟前端
+- 工业物联网
 ---
 # 光耦与数字隔离器对比选型
 

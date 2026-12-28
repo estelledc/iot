@@ -7,14 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - inclination-sensor-tilt-measurement
+- inclination-sensor-tilt-measurement
 tags:
-  - IMU
-  - MEMS
-  - 传感器融合
-  - 航位推算
-  - Madgwick
-  - 惯性导航
+- MEMS
+- 传感器
+- 传感器融合与校准
 ---
 # 惯性导航 IMU 在 IoT 中的应用
 

@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - fpga-iot-acceleration
-  - fpga-hdl-verilog-basics-iot
+- fpga-iot-acceleration
+- fpga-hdl-verilog-basics-iot
 tags:
-  - 部分重配置
-  - DFX
-  - FPGA
-  - 自适应系统
-  - 比特流
-  - 动态功能交换
-  - IoT网关
+- FPGA与ASIC
+- 网关与互操作
 ---
 
 # FPGA部分重配置在自适应IoT系统中的应用

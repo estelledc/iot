@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - ip-rating-enclosure-design-iot
-  - emi-shielding-enclosure-design
+- ip-rating-enclosure-design-iot
+- emi-shielding-enclosure-design
 tags:
-  - 3D打印
-  - FDM
-  - SLA
-  - 传感器外壳
-  - 快速原型
-  - 材料选型
-  - DFM
+- 传感器
+- PCB与EMC
+- 可靠性与认证
 ---
 # 3D打印传感器外壳设计与快速原型
 

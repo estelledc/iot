@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - zigbee-3-0-protocol-stack
+- zigbee-3-0-protocol-stack
 tags:
-  - Zigbee
-  - 协调器
-  - 路由器
-  - 终端设备
-  - Mesh角色
-  - 信任中心
-  - 低功耗
+- 低功耗
+- Zigbee
 ---
 # Zigbee协调器/路由器/终端设备角色分析
 

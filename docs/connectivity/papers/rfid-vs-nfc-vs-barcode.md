@@ -7,15 +7,9 @@ content_type: comparison
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - rfid-uhf-passive-tag-iot
+- rfid-uhf-passive-tag-iot
 tags:
-  - RFID
-  - NFC
-  - 条码
-  - 二维码
-  - AutoID
-  - 选型
-  - 对比
+- RFID与NFC
 ---
 # RFID/NFC/条码在IoT识别中的对比选型
 

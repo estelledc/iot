@@ -7,18 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - differential-privacy-iot
-  - secure-multiparty-computation
-  - post-quantum-crypto-iot
+- differential-privacy-iot
+- secure-multiparty-computation
+- post-quantum-crypto-iot
 tags:
-  - 同态加密
-  - FHE
-  - CKKS
-  - BFV
-  - TFHE
-  - 隐私计算
-  - OpenFHE
-  - IoT
+- 隐私计算
 ---
 # 同态加密实用化进展：从理论突破到 IoT 落地
 

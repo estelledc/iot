@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - mimo-beamforming-iot-base-station
-  - mimo-iot-applications
-  - 6g-isac-iot
+- mimo-beamforming-iot-base-station
+- mimo-iot-applications
+- 6g-isac-iot
 tags:
-- RIS
-- 可重构智能超表面
-- 被动波束赋形
-- 6G
-- 毫米波
-- 信道估计
-- 物理层安全
-- IoT覆盖
+- 无线物理层
+- 6G与ISAC
+- RIS超表面
 ---
 # RIS 智能超表面
 

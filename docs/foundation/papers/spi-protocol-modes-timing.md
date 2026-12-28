@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - i2c-vs-spi-selection-guide
-  - nor-flash-spi-qspi-xip
+- i2c-vs-spi-selection-guide
+- nor-flash-spi-qspi-xip
 tags:
-  - SPI
-  - CPOL
-  - CPHA
-  - 时序
-  - DMA
-  - QSPI
-  - 嵌入式总线
+- MCU
+- 接口与总线
+- 异常检测与时序
 ---
 # SPI协议四种模式与时序参数详解
 

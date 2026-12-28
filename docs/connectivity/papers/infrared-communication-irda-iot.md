@@ -7,15 +7,12 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - ble-5-features-coded-phy
+- ble-5-features-coded-phy
 tags:
-  - 红外
-  - IrDA
-  - NEC协议
-  - 智能家居
-  - 红外桥接
-  - 遥控
-  - 视线通信
+- 传感器
+- 无线物理层
+- 网关与互操作
+- 智慧建筑与城市
 ---
 # 红外通信IrDA在IoT遥控中的应用与局限
 

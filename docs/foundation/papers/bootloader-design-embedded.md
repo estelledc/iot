@@ -6,15 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- mcu-memory-map-flash-ram
 tags:
-  - Bootloader
-  - OTA
-  - 固件升级
-  - 安全启动
-  - Flash布局
-  - VTOR
-  - DFU
+- MCU
+- 存储与文件系统
+- 硬件信任根
+- 固件与OTA安全
 ---
 # 嵌入式Bootloader设计与固件升级流程
 

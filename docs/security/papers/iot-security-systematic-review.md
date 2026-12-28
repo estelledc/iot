@@ -6,16 +6,11 @@ layer: 6
 content_type: survey
 difficulty: beginner
 reading_time: 28
-prerequisites: UNKNOWN
+prerequisites: []
 tags:
-  - IoT安全
-  - 威胁分类
-  - 纵深防御
-  - NIST
-  - CRA
-  - 攻击面
-  - 综述
-  - 零信任
+- 可靠性与认证
+- 供应链与合规
+- 零信任与认证
 ---
 # IoT安全系统性综述：威胁分类、攻击面与纵深防御
 

@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - adc-reference-voltage-design
-  - bridge-circuit-sensor-excitation
-  - chopper-stabilized-amplifier
+- adc-reference-voltage-design
+- bridge-circuit-sensor-excitation
+- chopper-stabilized-amplifier
 tags:
-  - 运算放大器
-  - 模拟前端
-  - 低功耗
-  - 轨到轨
-  - 仪表放大器
-  - 跨阻放大器
-  - 传感器调理
+- 传感器
+- 模拟前端
+- MCU
+- 低功耗
 ---
 # 运算放大器在IoT传感器前端的选型要点
 

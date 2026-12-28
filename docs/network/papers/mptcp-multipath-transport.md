@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - low-latency-transport
-  - quic-iot-applicability
+- low-latency-transport
+- quic-iot-applicability
 tags:
-  - MPTCP
-  - 多路径传输
-  - TCP
-  - WiFi+蜂窝
-  - 调度器
-  - 故障切换
-  - RFC 8684
+- Wi-Fi
+- 网关与互操作
+- QUIC与传输层
 ---
 # 多路径传输 MPTCP 在 IoT 中的应用
 

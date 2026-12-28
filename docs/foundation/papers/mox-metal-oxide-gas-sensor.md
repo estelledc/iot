@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - electrochemical-gas-sensor-principle
-  - gas-sensor-arrays
+- electrochemical-gas-sensor-principle
+- gas-sensor-arrays
 tags:
-  - MOX
-  - 气体传感器
-  - 电子鼻
-  - 温度调制
-  - 交叉敏感
-  - IAQ
-  - 模式识别
+- 传感器
+- 无线物理层
 ---
 # 金属氧化物半导体气体传感器选择性改进
 

@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - capacitive-touch-sensor-design
+- capacitive-touch-sensor-design
 tags:
-  - 电阻触摸屏
-  - ITO
-  - ADC
-  - 触摸控制器
-  - 四线
-  - 工业HMI
-  - 校准
+- 传感器
+- ADC与DAC
+- 传感器融合与校准
+- 执行器与显示
 ---
 # 电阻式触摸屏接口电路与控制器
 

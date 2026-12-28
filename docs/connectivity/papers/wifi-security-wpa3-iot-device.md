@@ -6,15 +6,11 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 13
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - WPA3
-  - SAE
-  - 前向保密
-  - IoT安全
-  - Dragonfly
-  - PMF
-  - 资源受限
+- Wi-Fi
+- 轻量与后量子密码
 ---
 # WPA3在IoT设备中的实现与安全增强
 

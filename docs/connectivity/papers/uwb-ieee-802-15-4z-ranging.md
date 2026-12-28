@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - uwb-positioning
+- uwb-positioning
 tags:
-  - UWB
-  - IEEE-802.15.4z
-  - STS
-  - TWR
-  - DS-TWR
-  - TDoA
-  - 测距
+- UWB
+- Zigbee
+- 室内定位
 ---
 # UWB IEEE 802.15.4z精密测距协议
 

@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - freertos-task-scheduling-deep-dive
-  - rtos-comparison
-  - ota-firmware-update-mcu
+- freertos-task-scheduling-deep-dive
+- rtos-comparison
+- ota-secure-update
 tags:
-  - ThreadX
-  - Azure RTOS
-  - RTOS
-  - NetX
-  - 物联网
-  - 实时系统
-  - 中间件
+- RTOS
 ---
 
 # ThreadX/Azure RTOS在物联网中的应用与生态

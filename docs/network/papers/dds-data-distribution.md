@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - mqtt5-deep-dive
-  - iot-app-protocols
+- mqtt5-deep-dive
+- iot-app-protocols
 tags:
-  - DDS
-  - RTPS
-  - QoS
-  - Fast DDS
-  - ROS2
-  - 发布订阅
-  - 实时中间件
+- DDS与AMQP
+- QUIC与传输层
 ---
 # DDS 数据分发服务深度解析
 

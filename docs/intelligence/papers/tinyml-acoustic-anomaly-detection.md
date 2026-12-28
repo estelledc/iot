@@ -7,21 +7,20 @@ content_type: paper_reading
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - edge-anomaly-detection
-  - acoustic-sensor-networks
-  - tinyml-mcu-deployment
+- edge-anomaly-detection
+- acoustic-sensor-networks
+- tinyml-mcu-deployment
 tags:
-  - TinyML
-  - Acoustic Sensing
-  - Anomaly Detection
-  - MCU
-  - IoT传感网络
+- 传感器
+- MCU
+- 无线物理层
+- TinyML
 target_paper:
-  title: "TinyML for Acoustic Anomaly Detection in IoT Sensor Networks"
+  title: TinyML for Acoustic Anomaly Detection in IoT Sensor Networks
   authors:
-    - Amar Almaini
-    - Jakob Folz
-    - Ghadeer Ashour
+  - Amar Almaini
+  - Jakob Folz
+  - Ghadeer Ashour
   year: 2026
   doi: 10.1109/ICECCME64568.2025.11277514
   url: https://arxiv.org/abs/2603.26135v1

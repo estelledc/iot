@@ -8,14 +8,10 @@ difficulty: intermediate
 reading_time: 32
 prerequisites: []
 tags:
-  - 边缘计算
-  - 物联网
-  - 任务卸载
-  - 边缘智能
-  - 联邦学习
-  - MEC
-  - 云边端协同
-  - 绿色边缘
+- MCU
+- 低功耗
+- 边缘计算
+- 雾计算与MEC
 ---
 # 边缘计算与物联网综述
 

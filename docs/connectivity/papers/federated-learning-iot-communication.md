@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - dynamic-spectrum-access
-  - iot-connectivity-energy-efficiency
+- dynamic-spectrum-access
+- iot-connectivity-energy-efficiency
 tags:
-  - 联邦学习
-  - FedAvg
-  - 通信高效
-  - Non-IID
-  - Over-the-Air
-  - 干扰检测
-  - 边缘智能
+- 频谱与共存
+- 边缘AI
+- 联邦与群体学习
 ---
 
 # 联邦学习在 IoT 通信优化中的应用

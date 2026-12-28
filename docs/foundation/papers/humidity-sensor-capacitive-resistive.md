@@ -7,16 +7,10 @@ content_type: comparison
 difficulty: beginner
 reading_time: 15
 prerequisites:
-  - mems-sensors-survey
-  - adc-sar-vs-sigma-delta
+- mems-sensors-survey
+- adc-sar-vs-sigma-delta
 tags:
-  - 湿度传感器
-  - 电容式
-  - 电阻式
-  - RH
-  - SHT
-  - 冷凝
-  - 温湿度
+- 传感器
 ---
 # 电容式与电阻式湿度传感器对比
 

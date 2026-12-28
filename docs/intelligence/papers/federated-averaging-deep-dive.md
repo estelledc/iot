@@ -7,23 +7,18 @@ content_type: paper_reading
 difficulty: intermediate
 reading_time: 22
 prerequisites:
-  - federated-learning-iot
-  - async-federated-learning
+- federated-learning-iot
+- async-federated-learning
 tags:
-  - FedAvg
-  - 联邦学习
-  - Non-IID
-  - 通信效率
-  - 边缘训练
-  - IoT
+- 联邦与群体学习
 target_paper:
-  title: "Communication-Efficient Learning of Deep Networks from Decentralized Data"
+  title: Communication-Efficient Learning of Deep Networks from Decentralized Data
   authors:
-    - H. Brendan McMahan
-    - Eider Moore
-    - Daniel Ramage
-    - Seth Hampson
-    - Blaise Aguera y Arcas
+  - H. Brendan McMahan
+  - Eider Moore
+  - Daniel Ramage
+  - Seth Hampson
+  - Blaise Aguera y Arcas
   year: 2017
   doi: 10.48550/arXiv.1602.05629
   url: https://arxiv.org/abs/1602.05629

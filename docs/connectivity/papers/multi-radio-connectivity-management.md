@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - hybrid-connectivity-multi-protocol
-  - iot-connectivity-selection-framework
+- multi-protocol-gateway
+- iot-connectivity-selection-framework
 tags:
-  - 多射频
-  - 垂直切换
-  - 连接管理
-  - 能耗感知
-  - MPTCP
-  - BLE
-  - LTE-M
+- BLE
+- NB-IoT与LTE-M
+- 射频与天线
+- QUIC与传输层
 ---
 # 多射频连接管理与无缝切换策略
 

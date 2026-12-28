@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - pcb-stackup-layer-design
-  - pcb-ground-plane-partitioning
-  - emc-fundamentals-iot-device
+- pcb-stackup-layer-design
+- pcb-ground-plane-partitioning
+- emc-fundamentals-iot-device
 tags:
-  - 高速布线
-  - 差分对
-  - 阻抗控制
-  - 端接
-  - 等长
-  - 信号完整性
+- PCB与EMC
 ---
 # PCB高速信号布线与阻抗控制
 

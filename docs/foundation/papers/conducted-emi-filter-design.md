@@ -6,15 +6,11 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- emc-fundamentals-iot-device
 tags:
-  - 传导EMI
-  - 共模
-  - 差模
-  - CISPR
-  - 共模扼流圈
-  - X电容
-  - Y电容
+- ADC与DAC
+- PCB与EMC
 ---
 
 # 传导EMI滤波器设计：共模/差模抑制

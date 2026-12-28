@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - fpga-vs-asic-iot-acceleration
-  - edge-ai-npu-comparison
+- fpga-vs-asic-iot-acceleration
+- edge-ai-npu-comparison
 tags:
-  - FPGA
-  - 边缘加速
-  - HLS
-  - 实时处理
-  - 低功耗AI
-  - SoC-FPGA
-  - 流水线
+- MCU
+- FPGA与ASIC
+- 低功耗
 ---
 
 # FPGA 在 IoT 边缘加速中的应用

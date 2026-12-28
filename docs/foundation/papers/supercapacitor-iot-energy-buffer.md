@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - energy-harvesting-iot
-  - battery-management-bms
-  - solar-energy-harvesting-mppt
+- energy-harvesting-iot
+- battery-management-bms
+- solar-energy-harvesting-mppt
 tags:
-  - 超级电容
-  - 能量缓冲
-  - 脉冲负载
-  - 混合储能
-  - IoT电源
-  - ESR
-  - 峰值电流
+- 电源管理
+- 电池与BMS
 ---
 # 超级电容在IoT能量缓冲中的应用
 

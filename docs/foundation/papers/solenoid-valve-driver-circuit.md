@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - mosfet-switching-circuit-iot
-  - relay-solid-state-relay-iot
+- mosfet-switching-circuit-iot
+- relay-solid-state-relay-iot
 tags:
-  - 电磁阀
-  - 续流二极管
-  - 反向电动势
-  - PWM保持
-  - MOSFET
-  - 执行器
-  - IoT
+- MCU
+- 电源管理
+- 执行器与显示
 ---
 # 电磁阀驱动电路设计与反向电动势保护
 

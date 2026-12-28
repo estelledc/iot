@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - lora-vs-sigfox-vs-nbiot
-  - fading-multipath-iot-channel
+- lpwan-comparison
+- fading-multipath-iot-channel
 tags:
-  - 链路预算
-  - LPWAN
-  - MAPL
-  - LoRa
-  - NB-IoT
-  - 路径损耗
-  - 接收灵敏度
+- LoRaWAN
+- NB-IoT与LTE-M
+- LPWAN
+- 射频与天线
 ---
 # LPWAN链路预算计算与覆盖估算
 

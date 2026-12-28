@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - mesh-networking-topology
+- mesh-networking-topology
 tags:
-  - Mesh
-  - 自愈
-  - RPL
-  - AODV
-  - ETX
-  - Thread
-  - Zigbee
+- Zigbee
+- Thread与Matter
+- Mesh组网
+- IPv6与6LoWPAN
 ---
 # Mesh网络自愈路由与链路修复机制
 

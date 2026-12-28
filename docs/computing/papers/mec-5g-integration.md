@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 24
 prerequisites:
-  - edge-computing-survey
-  - fog-computing-architecture
+- edge-computing-survey
+- fog-computing-architecture
 tags:
-- MEC
-- 5G
-- ETSI
-- UPF
-- 网络切片
-- URLLC
-- 3GPP
-- CAMARA
+- 传感器融合与校准
+- 能量收集
+- 可靠性与认证
+- 5G物联网
 ---
 # MEC 与 5G 深度融合：从标准到部署
 

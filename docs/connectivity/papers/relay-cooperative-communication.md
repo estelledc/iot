@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - diversity-techniques-iot-reliability
+- diversity-techniques-iot-reliability
 tags:
-  - 中继
-  - AF
-  - DF
-  - 协作分集
-  - 全双工中继
-  - 缓冲辅助中继
-  - UAV中继
+- 射频与天线
+- 无线物理层
 ---
 # 中继协作通信：IoT 网络的"接力赛跑"
 

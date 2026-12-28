@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - on-device-training
+- on-device-training
 tags:
-- 持续学习
-- 灾难性遗忘
-- EWC
-- 经验回放
-- 概念漂移
-- PackNet
+- 传感器融合与校准
 - 边缘AI
+- 端侧与持续学习
 ---
 # 边缘持续学习：学新知识不忘旧知识
 

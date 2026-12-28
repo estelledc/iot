@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - nbiot-coverage-enhancement-repetition
-  - satellite-iot
+- nbiot-coverage-enhancement-repetition
+- satellite-iot
 tags:
-  - NTN
-  - NB-IoT
-  - 卫星直连
-  - 多普勒预补偿
-  - 定时提前
-  - LEO
-  - 3GPP Rel-17
+- NB-IoT与LTE-M
+- 卫星物联网
 ---
 # 卫星直连设备NTN NB-IoT技术分析
 

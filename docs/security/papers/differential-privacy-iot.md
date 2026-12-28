@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - federated-learning-privacy
-  - secure-multiparty-computation
+- federated-learning-privacy
+- secure-multiparty-computation
 tags:
-  - 差分隐私
-  - LDP
-  - 隐私预算
-  - 流式数据
-  - 智能电表
-  - Laplace
-  - Shuffle Model
+- 隐私计算
+- 智能电网与能源
 ---
 # 差分隐私在IoT中的应用：用数学保障数据隐私
 

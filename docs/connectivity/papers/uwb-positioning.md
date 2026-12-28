@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
-prerequisites: UNKNOWN
+prerequisites:
+- short-range-wireless-comparison
 tags:
-  - UWB
-  - 室内定位
-  - TWR
-  - TDoA
-  - AoA
-  - 802.15.4z
-  - 资产追踪
+- UWB
+- Zigbee
+- 室内定位
+- 供应链与冷链
 ---
 # UWB 超宽带高精度定位技术
 

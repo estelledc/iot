@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - adc-sar-vs-sigma-delta
-  - oversampling-noise-shaping-adc
+- adc-sar-vs-sigma-delta
+- sigma-delta-modulator-sensor-readout
 tags:
-  - ADC
-  - SNR
-  - ENOB
-  - SINAD
-  - 量化噪声
-  - 过采样
-  - 噪声预算
+- ADC与DAC
+- 模型压缩与量化
 ---
 
 # ADC分辨率/SNR/ENOB有效位数深度解析

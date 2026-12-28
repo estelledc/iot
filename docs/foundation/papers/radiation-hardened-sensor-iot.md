@@ -6,15 +6,12 @@ layer: 1
 content_type: technical_analysis
 difficulty: advanced
 reading_time: 15
-prerequisites: UNKNOWN
+prerequisites:
+- derating-component-reliability
 tags:
-  - 抗辐射
-  - TID
-  - SEE
-  - 加固
-  - 极端环境
-  - 核电站
-  - 航天IoT
+- 传感器
+- 可靠性与认证
+- 农牧与环境监测
 ---
 # 抗辐射加固传感器在极端环境IoT中的设计
 

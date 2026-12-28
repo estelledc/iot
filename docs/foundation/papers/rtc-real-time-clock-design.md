@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - rtos-power-management-framework
-  - rtos-tick-less-idle-mode
+- rtos-power-management-framework
+- rtos-tick-less-idle-mode
 tags:
-  - RTC
-  - 时间同步
-  - NTP
-  - 低功耗
-  - 晶体
-  - DS3231
-  - IoT
+- MCU
+- 低功耗
+- 时间同步PTP
 ---
 # RTC实时时钟芯片选型与时间同步
 

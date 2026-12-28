@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - battery-life-estimation-model
+- battery-life-estimation-model
 tags:
-  - BMS
-  - SoC
-  - SoH
-  - 锂离子
-  - 库仑计数
-  - 电池保护
-  - 电量计
+- MCU
+- 电池与BMS
 ---
 # IoT 设备电池管理系统 BMS
 

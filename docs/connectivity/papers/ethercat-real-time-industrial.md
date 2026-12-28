@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - ethernet-industrial-iot-tsn
-  - deterministic-networking-detnet
+- tsn-detnet-industrial
 tags:
-  - EtherCAT
-  - 飞读飞写
-  - 分布式时钟
-  - 运动控制
-  - CoE
-  - FSoE
-  - 工业以太网
+- 接口与总线
+- 工业总线
+- 工业物联网
 ---
 # EtherCAT 实时工业以太网在 IoT 中的应用
 
@@ -187,7 +182,7 @@ EtherCAT 在数据链路层之上定义了非周期**邮箱（Mailbox）通道**
 | **短载荷带宽效率** | **$85\%\text{--}92\%$（多站共享一帧头）** | 中（每站或分组独立帧开销） | 低（每设备独立 IP/UDP/以太网头） | 中（依赖应用层聚合或 OPC UA UADP） |
 | **IT/OT 同缆混跑能力** | 弱（IT 流量必须经主站 EoE 切片代理） | 中（周期分为 IRT 保留区与 NRT 开放区） | 强（原生标准 TCP/UDP，但实时性弱） | **极强（标准多队列门控原生融合）** |
 
-（关于 TSN 门控与帧抢占的延迟上界证明，参见姊妹篇 [ethernet-industrial-iot-tsn](ethernet-industrial-iot-tsn.md)。）
+（关于 TSN 门控与帧抢占的延迟上界证明，参见 [TSN/DetNet 确定性网络](../../network/papers/tsn-detnet-industrial.md)。）
 
 ---
 

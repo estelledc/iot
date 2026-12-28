@@ -7,20 +7,17 @@ content_type: paper_reading
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - quic-iot-applicability
-  - dtls-tls13-comparison
-  - low-latency-transport
+- quic-iot-applicability
+- dtls-tls13-comparison
+- low-latency-transport
 tags:
-  - DNS
-  - QUIC
-  - Datagram
-  - IoT资源约束
-  - 传输协议
+- QUIC与传输层
 target_paper:
-  title: "A Datagram Extension to DNS over QUIC: Proven Resource Conservation in the Internet of Things"
+  title: 'A Datagram Extension to DNS over QUIC: Proven Resource Conservation in the
+    Internet of Things'
   authors:
-    - Darius Saif
-    - Ashraf Matrawy
+  - Darius Saif
+  - Ashraf Matrawy
   year: 2025
   doi: 10.1109/JIOT.2025.3584661
   url: https://arxiv.org/abs/2504.09200v2

@@ -7,16 +7,13 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - mqtt5-deep-dive
-  - edge-computing-survey
+- mqtt5-deep-dive
+- edge-computing-survey
 tags:
-- NATS
 - MQTT
-- Mosquitto
-- JetStream
-- Pub/Sub
-- 边缘消息
-- QoS
+- DDS与AMQP
+- QUIC与传输层
+- 边缘存储与流处理
 ---
 # 边缘消息队列：NATS 与 Mosquitto 深度对比
 

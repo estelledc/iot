@@ -7,17 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - low-power-design-patterns
-  - duty-cycling-sensor-node
-  - power-gating-clock-gating-techniques
+- low-power-design-patterns
+- duty-cycling-sensor-node
+- power-gating-clock-gating-techniques
 tags:
-  - 休眠模式
-  - 低功耗
-  - 唤醒源
-  - RTC
-  - MCU
-  - 占空比
-  - IoT
+- MCU
+- 低功耗
 ---
 # MCU休眠模式层次与唤醒源设计
 

@@ -7,16 +7,12 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - time-sync-ptp
-  - opc-ua-tsn-industrial
+- time-sync-ptp
+- opc-ua-tsn-industrial
 tags:
-  - TSN
-  - DetNet
-  - 802.1Qbv
-  - 确定性网络
-  - 工业以太网
-  - 5G-TSN
-  - FRER
+- 5G物联网
+- TSN与DetNet
+- 工业物联网
 ---
 # TSN/DetNet 确定性网络：工业物联网的实时通信基石
 

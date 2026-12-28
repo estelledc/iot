@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - switched-capacitor-circuit-sensor
-  - esd-protection-circuit-design
+- switched-capacitor-circuit-sensor
+- esd-protection-circuit-design
 tags:
-  - 电容触摸
-  - 自电容
-  - 互电容
-  - 人机界面
-  - 抗干扰
-  - MPR121
-  - 防水
+- 传感器
+- 无线物理层
+- 频谱与共存
 ---
 # 电容式触摸传感器设计与抗干扰
 

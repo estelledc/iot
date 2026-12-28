@@ -7,16 +7,10 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - short-range-wireless-comparison
+- short-range-wireless-comparison
 tags:
-  - 星闪
-  - SparkLink
-  - BLE
-  - Channel Sounding
-  - 短距无线
-  - 车联网
-  - SLE
-  - SLB
+- BLE
+- V2X车联网
 ---
 # 星闪(SparkLink) vs 蓝牙 6.0：下一代短距无线技术对决
 

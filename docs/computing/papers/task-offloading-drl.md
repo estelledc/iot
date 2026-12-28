@@ -7,17 +7,14 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - edge-computing-survey
-  - mec-5g-integration
-  - resource-management-heterogeneous
+- edge-computing-survey
+- mec-5g-integration
+- resource-management-heterogeneous
 tags:
-  - 计算卸载
-  - DRL
-  - MARL
-  - MEC
-  - PPO
-  - DAG
-  - 数字孪生
+- 雾计算与MEC
+- 任务卸载与调度
+- 图神经网络与强化学习
+- 数字孪生
 ---
 # 深度强化学习驱动的计算卸载决策
 

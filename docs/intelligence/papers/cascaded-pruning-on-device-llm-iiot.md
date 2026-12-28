@@ -7,24 +7,24 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 22
 prerequisites:
-  - model-compression-edge
-  - transformer-edge-deployment
-  - edge-large-ai-models-iot-applications
+- model-compression-edge
+- transformer-edge-deployment
+- edge-large-ai-models-iot-applications
 tags:
-  - Industrial IoT
-  - LLM Compression
-  - Pruning
-  - On-Device Inference
-  - Edge AI
+- 边缘AI
+- 模型压缩与量化
+- 端侧LLM与Transformer
+- 工业物联网
 target_paper:
-  title: "Cascaded Multi-Granularity Pruning for On-Device LLM Inference in Industrial IoT"
+  title: Cascaded Multi-Granularity Pruning for On-Device LLM Inference in Industrial
+    IoT
   authors:
-    - Jinghan Wang
-    - Yanjun Chen
-    - Wei Zhang
-    - Xiaotong Huang
-    - Tianchen Liu
-    - Gaoliang Peng
+  - Jinghan Wang
+  - Yanjun Chen
+  - Wei Zhang
+  - Xiaotong Huang
+  - Tianchen Liu
+  - Gaoliang Peng
   year: 2026
   doi: 10.48550/arXiv.2606.26861
   url: https://arxiv.org/abs/2606.26861v1

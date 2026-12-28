@@ -7,15 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - can-bus-protocol-automotive-iot
+- can-bus-protocol-automotive-iot
 tags:
-  - CAN FD
-  - 双速率
-  - BRS
-  - DLC
-  - OTA
-  - 车载网络
-  - CAN XL
+- 接口与总线
+- 工业总线
+- 固件与OTA安全
 ---
 # CAN FD灵活数据速率协议增强分析
 

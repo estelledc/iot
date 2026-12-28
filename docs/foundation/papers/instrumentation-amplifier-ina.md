@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - bridge-circuit-sensor-excitation
-  - chopper-stabilized-amplifier
+- bridge-circuit-sensor-excitation
+- chopper-stabilized-amplifier
 tags:
-  - 仪表放大器
-  - INA
-  - CMRR
-  - 电桥测量
-  - 微弱信号
-  - 差分放大
+- 模拟前端
+- MCU
+- 无线物理层
 ---
 # 仪表放大器INA在微弱信号测量中的应用
 

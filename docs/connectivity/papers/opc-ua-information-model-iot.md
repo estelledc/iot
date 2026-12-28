@@ -6,15 +6,13 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 20
-prerequisites: UNKNOWN
+prerequisites:
+- modbus-rtu-tcp-industrial-iot
 tags:
-  - OPC UA
-  - 信息模型
-  - 地址空间
-  - 伴随规范
-  - 互操作
-  - 工业物联网
-  - Companion Spec
+- 工业总线
+- 网关与互操作
+- OPC UA
+- 工业物联网
 ---
 # OPC UA信息模型在IoT数据互操作中的作用
 

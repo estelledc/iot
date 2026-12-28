@@ -7,16 +7,13 @@ content_type: survey
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - event-camera-dvs-iot
-  - neural-network-quantization-int8
+- event-camera-dvs-iot
+- model-compression-edge
 tags:
-  - 神经形态
-  - SNN
-  - DVS
-  - Loihi
-  - Akida
-  - 事件传感
-  - 低功耗AI
+- 传感器
+- 低功耗
+- 边缘AI
+- 前沿计算介质
 ---
 # 神经形态感知与计算
 

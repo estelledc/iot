@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - lorawan-gateway-design-deployment
+- lorawan-gateway-design-deployment
 tags:
-  - LoRaWAN
-  - TDOA
-  - 地理定位
-  - 精细时间戳
-  - RSSI
-  - DOP
-  - LoRa Edge
+- LoRaWAN
+- 室内定位
 ---
 # LoRaWAN地理定位TDOA技术分析
 

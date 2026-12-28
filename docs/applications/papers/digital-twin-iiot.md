@@ -7,19 +7,14 @@ content_type: survey
 difficulty: advanced
 reading_time: 30
 prerequisites:
-  - digital-twin-computing
-  - iiot-predictive-maintenance
-  - opc-ua-information-model-iot
-  - digital-twin-edge-offloading
+- digital-twin-computing
+- iiot-predictive-maintenance
+- opc-ua-information-model-iot
+- digital-twin-edge-offloading
 tags:
-  - 数字孪生
-  - IIoT
-  - ISO 23247
-  - 预测仿真
-  - 能源优化
-  - 5G
-  - PINN
-  - 虚拟调试
+- 5G物联网
+- 工业物联网
+- 数字孪生
 ---
 # 数字孪生与工业 IoT
 

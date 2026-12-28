@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - i2c-vs-spi-selection-guide
+- i2c-vs-spi-selection-guide
 tags:
-  - I2C
-  - 开漏
-  - 仲裁
-  - 时钟拉伸
-  - 嵌入式总线
-  - NXP
-  - 上拉电阻
+- 接口与总线
+- 异常检测与时序
 ---
 # I2C总线协议深度解析：地址/时序/仲裁
 

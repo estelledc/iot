@@ -7,16 +7,10 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - eeprom-vs-flash-data-storage
-  - nor-flash-spi-qspi-xip
+- eeprom-vs-flash-data-storage
+- nor-flash-spi-qspi-xip
 tags:
-  - FRAM
-  - MRAM
-  - ReRAM
-  - NVRAM
-  - 非易失存储
-  - 磨损均衡
-  - IoT数据记录
+- 存储与文件系统
 ---
 
 # FRAM/MRAM/NVRAM新型非易失存储对比

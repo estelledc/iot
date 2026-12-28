@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - cellular-cat1-cat4-module
-  - ble-module-hardware-design
+- cellular-cat1-cat4-module
+- ble-module-hardware-design
 tags:
-  - NB-IoT
-  - LPWA
-  - AT指令
-  - 模组集成
-  - 天线
-  - 电源设计
-  - 蜂窝物联网
+- 电源管理
+- 能量收集
+- NB-IoT与LTE-M
+- 射频与天线
 ---
 # NB-IoT模组硬件集成与AT指令调试
 

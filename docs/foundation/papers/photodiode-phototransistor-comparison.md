@@ -7,16 +7,12 @@ content_type: comparison
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - optical-sensors-iot
-  - op-amp-selection-iot-sensor
-  - ambient-light-sensor-als
+- optical-sensors-iot
+- op-amp-selection-iot-sensor
+- ambient-light-sensor-als
 tags:
-  - 光电二极管
-  - 光电晶体管
-  - 跨阻放大器
-  - 光谱响应
-  - 光传感
-  - 线性度
+- 传感器
+- 模拟前端
 ---
 # 光电二极管与光电晶体管对比选型
 

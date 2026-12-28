@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - sensor-data-fusion-kalman-filter
-  - sensor-aging-drift-compensation
+- sensor-data-fusion-kalman-filter
+- sensor-aging-drift-compensation
 tags:
-  - FDI
-  - 故障检测
-  - 故障隔离
-  - 冗余
-  - 残差
-  - 传感器诊断
-  - IoT
+- 传感器
+- 传感器融合与校准
 ---
 # 传感器故障检测与隔离FDI方法
 

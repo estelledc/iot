@@ -7,18 +7,14 @@ content_type: survey
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - edge-computing-survey
-  - task-offloading-drl
-  - container-orchestration-edge
+- edge-computing-survey
+- task-offloading-drl
+- container-orchestration-edge
 tags:
-- 异构计算
-- 资源调度
-- GPU
-- FPGA
-- NPU
-- 缓存
-- DVFS
-- QoS
+- FPGA与ASIC
+- 低功耗
+- QUIC与传输层
+- 任务卸载与调度
 ---
 # 异构边缘环境下的资源管理
 

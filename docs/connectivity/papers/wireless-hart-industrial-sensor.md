@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - hart-protocol-4-20ma-digital
-  - isa100-11a-industrial-wireless
+- hart-protocol-4-20ma-digital
+- isa100-11a-industrial-wireless
 tags:
-  - WirelessHART
-  - IEC 62591
-  - TDMA
-  - 跳频
-  - 工业无线
-  - Mesh
-  - 过程自动化
+- 传感器
+- MCU
+- 接口与总线
+- 工业总线
 ---
 # WirelessHART工业无线传感器网络
 

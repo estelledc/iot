@@ -6,16 +6,13 @@ layer: 8
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
-prerequisites: UNKNOWN
+prerequisites:
+- ebpf-xdp-dataplane
+- intrusion-detection-edge
 tags:
-- 数字免疫系统
-- 混沌工程
-- 自愈合
-- 可观测性
-- SRE
-- IoT韧性
-- DIS
-- 故障恢复
+- Mesh组网
+- 容器与云边编排
+- 入侵检测与蜜罐
 ---
 # 数字免疫系统：让 IoT 基础设施自我防御与自我修复
 

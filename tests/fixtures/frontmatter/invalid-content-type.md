@@ -8,9 +8,6 @@ difficulty: beginner
 reading_time: 10
 prerequisites: []
 tags: []
-source_status: UNKNOWN
-review_status: UNKNOWN
-last_reviewed: UNKNOWN
 ---
 
 # 错误枚举样例

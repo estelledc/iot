@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - lorawan-gateway-design-deployment
+- lorawan-gateway-design-deployment
 tags:
-  - LoRaWAN
-  - 中继
-  - TS011
-  - WOR
-  - 覆盖扩展
-  - 盲区
-  - 电池
+- 电池与BMS
+- LoRaWAN
 ---
 # LoRaWAN中继节点覆盖扩展方案
 

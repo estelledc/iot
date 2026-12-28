@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: intermediate
 reading_time: 15
 prerequisites:
-  - bare-metal-vs-rtos-decision
-  - cooperative-vs-preemptive-scheduling
+- bare-metal-vs-rtos-decision
+- cooperative-vs-preemptive-scheduling
 tags:
-  - NuttX
-  - POSIX
-  - RTOS
-  - VFS
-  - FreeRTOS
-  - Zephyr
-  - 嵌入式Linux
+- RTOS
+- 嵌入式Linux
 ---
 # NuttX POSIX兼容RTOS在IoT中的应用
 

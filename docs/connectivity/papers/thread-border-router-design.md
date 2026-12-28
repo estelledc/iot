@@ -7,15 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - thread-protocol-openthread-overview
+- thread-protocol-openthread-overview
 tags:
-  - Thread
-  - Border Router
-  - OTBR
-  - IPv6
-  - DNS-SD
-  - NAT64
-  - Matter
+- Thread与Matter
+- IPv6与6LoWPAN
 ---
 # Thread边界路由器设计与IPv6互联
 

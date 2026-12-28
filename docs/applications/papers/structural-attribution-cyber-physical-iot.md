@@ -7,23 +7,20 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - digital-twin-iiot
-  - explainable-ai-iot
-  - graph-neural-network-iot
+- digital-twin-iiot
+- explainable-ai-iot
+- graph-neural-network-iot
 tags:
-  - Cyber-Physical Systems
-  - Explainable AI
-  - Structural Attribution
-  - Digital Twin
-  - IoT应用
+- 异常检测与时序
 target_paper:
-  title: "From Graphs to Gradients: Physics-Inspired Structural Attribution for Cyber-Physical IoT Systems and Beyond"
+  title: 'From Graphs to Gradients: Physics-Inspired Structural Attribution for Cyber-Physical
+    IoT Systems and Beyond'
   authors:
-    - Spyridon Evangelatos
-    - Christos Diou
-    - Georgios Th. Papadopoulos
-    - Evangelos Markakis
-    - Panagiotis Sarigiannidis
+  - Spyridon Evangelatos
+  - Christos Diou
+  - Georgios Th. Papadopoulos
+  - Evangelos Markakis
+  - Panagiotis Sarigiannidis
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2607.05563v1

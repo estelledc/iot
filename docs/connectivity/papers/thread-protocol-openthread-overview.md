@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: beginner
 reading_time: 16
 prerequisites:
-  - zigbee-vs-thread-vs-ble-mesh
+- zigbee-vs-thread-vs-ble-mesh
 tags:
-  - Thread
-  - OpenThread
-  - 6LoWPAN
-  - Mesh
-  - IPv6
-  - Matter
-  - IEEE802.15.4
+- Zigbee
+- Thread与Matter
+- Mesh组网
+- IPv6与6LoWPAN
 ---
 # Thread协议与OpenThread开源实现概述
 

@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - ocean-buoy-sensor-network
+- ocean-buoy-sensor-network
 tags:
-- 水下通信
-- 水声通信
-- 水下光通信
-- UWSN
-- AUV
-- SOFAR
-- 水下定位
-- 海洋物联网
+- 传感器
+- Mesh组网
+- 室内定位
+- 海洋与水下系统
 ---
 # 水下通信与探测技术
 

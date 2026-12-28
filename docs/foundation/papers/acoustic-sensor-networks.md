@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 17
 prerequisites:
-  - electromagnetic-acoustic-transducer
-  - edge-ai-npu-comparison
+- electromagnetic-acoustic-transducer
+- edge-ai-npu-comparison
 tags:
-  - MEMS麦克风
-  - 波束成形
-  - TDOA
-  - 声学事件检测
-  - 边缘AI
-  - 阵列
-  - 声发射
+- 传感器
+- 边缘AI
+- 室内定位
 ---
 # 声学传感网络：从MEMS麦克风阵列到边缘音频智能
 

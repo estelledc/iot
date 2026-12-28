@@ -7,16 +7,10 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - v2x-autonomous-driving
-  - tee-edge-computing
+- v2x-autonomous-driving
+- tee-edge-computing
 tags:
-  - V2X
-  - SCMS
-  - 假名证书
-  - IEEE-1609.2
-  - C-V2X
-  - Sybil
-  - 不当行为检测
+- V2X车联网
 ---
 # 车联网 V2X 安全：高速移动场景下的信任挑战
 

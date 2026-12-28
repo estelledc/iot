@@ -7,18 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - modulation-schemes-iot-comparison
-  - lorawan-adr-algorithm-analysis
-  - forward-error-correction-iot
+- modulation-schemes-iot-comparison
+- lorawan-adr-algorithm-analysis
+- forward-error-correction-iot
 tags:
-  - AMC
-  - MCS
-  - CQI
-  - ADR
-  - LoRaWAN
-  - 链路自适应
-  - 能效
-  - BLER
+- LoRaWAN
+- 无线物理层
 ---
 # 自适应调制编码 AMC 在 IoT 中的实现
 

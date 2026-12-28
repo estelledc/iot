@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - wireless-hart-industrial-sensor
+- wireless-hart-industrial-sensor
 tags:
-  - TDMA
-  - TSCH
-  - WirelessHART
-  - 6TiSCH
-  - MAC
-  - 确定性
-  - 工业物联网
+- MCU
+- 接口与总线
+- 工业总线
+- MAC与多址
 ---
 # TDMA调度式MAC在工业IoT中的确定性通信
 

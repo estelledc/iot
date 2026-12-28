@@ -9,16 +9,16 @@
 3. **恶劣现场物理退化与长期免维护可信度的矛盾**：矿井瓦斯催化探头中毒、河道光学溶解氧视窗 14 天长满藻膜、奶牛一次饮入 $20\text{ L}$ 冷水拉崩瘤胃测温基线、全钢集装箱 8 层堆垛形成法拉第屏蔽死区——如果不把传感器自校准、多物理量耦合交叉验证写进系统主流程，后台大模型吃进去的全是漂移脏数据。
 4. **任何无线链路都会断联时的本地安全兜底（Fail-Safe）铁律**：大田灌溉电磁阀若因下行丢包关不上会淹毁庄稼，矿井甲烷超限若等云端批复会引发爆炸，远程手术断网若维持末次速度会灼穿脏器——**一切控制类物联网应用必须在最靠近执行器的本地控制器上保留独立硬件看门狗与断网安全状态机**。
 
-本层共收录 **34 篇**端到端领域技术解析与前沿论文精读，按物理场景与跨层约束划分为四大工程板块。
+本层共收录 **33 篇**端到端领域技术解析与前沿论文精读，按物理场景与跨层约束划分为四大工程板块。
 
 ---
 
-## 全层四大应用板块与 34 篇卡片导览
+## 全层四大应用板块与 33 篇卡片导览
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ 一、工业制造、智能电网与智慧建筑（11 篇）                                    │
-│     预测性维护 · 工业数字孪生 · 5G 切片孪生 FL · Neuro-Agentic 安全控制      │
+│ 一、工业制造、智能电网与智慧建筑（10 篇）                                    │
+│     预测性维护 · 工业数字孪生 · 5G 切片孪生 FL      │
 │     CPS 物理结构归因 · 工业 AR/VR · 仓储机器人协同 · 矿山本安监测            │
 │     智能电网 GOOSE/PMU · 楼宇 HVAC 热力学控制 · TopoBrick 拓扑零样本预测     │
 ├──────────────────────────────────────────────────────────────────────────────┤
@@ -37,7 +37,7 @@
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 一、工业制造、智能电网与智慧建筑（11 篇）
+### 一、工业制造、智能电网与智慧建筑（10 篇）
 
 聚焦微秒级同步相量与毫秒级安全联锁、旋转机械高频振动特征解调、物理机理（ODE/RC 热网/图拓扑）与数据驱动融合的数字孪生及闭环能效控制。
 
@@ -46,14 +46,13 @@
 | [工业 IoT 预测性维护](papers/iiot-predictive-maintenance.md) | 解析 · 🟠 深入 | 滚动轴承故障特征频率（$\text{BPFO}/\text{BPFI}$）与包络解调、$25.6\text{ kHz}$ 原始流 vs 边缘 FFT/峭度压缩账本、RUL 剩余寿命预测与 ISO 20816/13373 标准锚点 |
 | [数字孪生与工业 IoT](papers/digital-twin-iiot.md) | 综述 · 🟠 深入 | ISO 23247 数字孪生四域架构、OPC UA PubSub/TSN 确定性状态同步、物理机理 ODE 降阶模型与实测残差漂移手算账本 |
 | [面向 5G IoT 的自适应数字孪生与联邦学习网络切片](papers/adaptive-digital-twin-fl-slicing-iot.md) | 论文 · 🟠 深入 | 用自适应数字孪生映射 eMBB/URLLC/mMTC 切片动态状态，结合通信高效联邦学习削减跨切片控制面梯度同步开销（arXiv:2407.10987） |
-| [Neuro-Agentic Control：面向工业 IoT 安全控制的 LLM Agent 框架](papers/neuro-agentic-control-industrial-iot.md) | 论文 · 🔴 前沿 | 结合深度学习异常检测与多智能体 LLM 策略编排，在工业物联网攻击面下实现安全控制规则的生成、校验与响应闭环（arXiv:2607.09076） |
 | [Cyber-Physical IoT 系统中的物理启发结构归因](papers/structural-attribution-cyber-physical-iot.md) | 论文 · 🔴 前沿 | 将工业 CPS 物理拓扑图约束注入梯度归因，解决纯黑盒异常检测在多传感器级联故障下“报得出异常、定不准故障源组件”的难题（arXiv:2607.05563） |
 | [AR/VR 工业辅助系统](papers/ar-vr-industrial-assistance.md) | 解析 · 🟡 进阶 | 防眩晕运动到光子时延 $\text{MTP} < 20\text{ ms}$ 逐段拆解、6DoF 视觉惯性 SLAM 位姿跟踪、边缘分屏异步时间扭曲（ATW）渲染码率预算 |
 | [仓储机器人协同系统](papers/warehouse-robot-coordination.md) | 解析 · 🟡 进阶 | 多智能体路径规划 MAPF（冲突搜索 CBS / 时空网格预约）、运动学制动安全包络公式、Wi-Fi/5G 漫游丢包下的本地激光雷达硬件急停状态机 |
 | [矿山安全监测物联网](papers/mine-safety-monitoring.md) | 解析 · 🟡 进阶 | 甲烷爆炸下限（$\text{LEL}=5\%\,\text{CH}_4$）催化燃烧与 NDIR 红外双模检测、井下漏泄同轴电缆/UWB 巷道传播衰减、Ex ia 本安防爆毫瓦级功率红线与断网2秒本地断电闭锁 |
 | [智能电网边缘计算](papers/smart-grid-edge.md) | 解析 · 🟠 深入 | IEC 61850 GOOSE $<3\text{ ms}$ 变电站跳闸与 SV 采样值带宽账本、IEEE C37.118.1 同步相量 PMU $1\,\mu\text{s}$ 授时偏差对应相角误差 $\Delta\phi=2\pi f\Delta t$ 与 $\text{TVE}<1\%$ 手算 |
 | [智慧建筑能耗优化](papers/smart-building-hvac.md) | 解析 · 🟠 深入 | 建筑围护结构 RC 热动力学微分方程、Fanger PMV/PPD 热舒适度约束、模型预测控制（MPC）/强化学习结合 ASHRAE 135 BACnet 的冷机与新风节能账本 |
-| [TopoBrick：建筑 IoT 预测中的 Agentic 拓扑采样](papers/topobrick-building-iot-forecasting.md) | 论文 · 🔴 前沿 | 利用 Brick Schema 本体知识图谱执行智能体拓扑采样，自动筛选高因果相关外生传感变量赋能建筑能耗/负荷零样本时序预测（arXiv:2607.06349） |
+| [TopoBrick：建筑 IoT 预测中的 Agentic 拓扑采样](papers/topobrick-building-iot-forecasting.md) | 论文 · 🔴 前沿 | 利用 Brick Schema 本体知识图谱执行智能体拓扑采样，自动筛选高因果相关外生传感变量，提升建筑能耗/负荷零样本时序预测精度（arXiv:2607.06349） |
 
 ### 二、车路协同、低空无人机、智慧城市与供应链物流（12 篇）
 
@@ -125,7 +124,7 @@
 - **高噪弱信号边缘特征压缩与端侧 AI 落地主线**：
   [工业 IoT 预测性维护](papers/iiot-predictive-maintenance.md) → [环境噪声监测物联网](papers/environmental-noise-monitoring.md) → [IoMT 实时健康监测](papers/iomt-health-monitoring.md) → [可穿戴设备 EEG 深度学习模型复杂度压缩](papers/wearable-eeg-compression-iot.md) → [老年人居家看护物联网](papers/elderly-home-care.md)
 - **高可信数字孪生、LLM/Agent 安全编排与形式化验证前沿主线**：
-  [数字孪生与工业 IoT](papers/digital-twin-iiot.md) → [自适应数字孪生与联邦学习网络切片](papers/adaptive-digital-twin-fl-slicing-iot.md) → [Cyber-Physical IoT 物理启发结构归因](papers/structural-attribution-cyber-physical-iot.md) → [TopoBrick 建筑拓扑零样本预测](papers/topobrick-building-iot-forecasting.md) → [Neuro-Agentic 工业安全控制](papers/neuro-agentic-control-industrial-iot.md) → [医疗数据翻译的形式化验证代码生成](papers/medical-iot-formally-verified-translation.md)
+  [数字孪生与工业 IoT](papers/digital-twin-iiot.md) → [自适应数字孪生与联邦学习网络切片](papers/adaptive-digital-twin-fl-slicing-iot.md) → [Cyber-Physical IoT 物理启发结构归因](papers/structural-attribution-cyber-physical-iot.md) → [TopoBrick 建筑拓扑零样本预测](papers/topobrick-building-iot-forecasting.md) → [医疗数据翻译的形式化验证代码生成](papers/medical-iot-formally-verified-translation.md)
 
 ---
 

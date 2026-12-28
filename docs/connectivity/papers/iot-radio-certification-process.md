@@ -7,16 +7,12 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 20
 prerequisites:
-  - frequency-band-regulation-iot
-  - antenna-testing-ota-measurement
+- frequency-band-regulation-iot
+- antenna-testing-ota-measurement
 tags:
-  - 射频认证
-  - FCC
-  - CE RED
-  - SRRC
-  - EMC
-  - 预认证模组
-  - 杂散辐射
+- PCB与EMC
+- 可靠性与认证
+- 射频与天线
 ---
 # IoT无线设备射频认证流程与测试
 

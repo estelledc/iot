@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - backscatter-communication-ambient-iot
+- backscatter-communication
 tags:
-- Ambient IoT
+- 电池与BMS
+- 能量收集
+- RFID与NFC
 - 反向散射
-- 零能耗
-- 能量采集
-- 3GPP
-- RFID
-- 无电池
-- Backscatter
 ---
 # 零能耗通信（Ambient IoT）：无电池时代的万亿连接
 

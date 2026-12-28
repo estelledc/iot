@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - failure-mode-analysis-fmea-iot
-  - hardware-in-the-loop-testing
+- failure-mode-analysis-fmea-iot
+- hardware-in-the-loop-testing
 tags:
-  - 功能安全
-  - SIL
-  - IEC61508
-  - SFF
-  - 安全仪表
-  - IoT传感器
-  - 诊断覆盖
+- 传感器
+- 可靠性与认证
 ---
 
 # 功能安全SIL等级在IoT传感器中的应用

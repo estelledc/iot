@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - mems-fabrication-process-survey
-  - environmental-testing-iot-hardware
+- mems-fabrication-process-survey
+- environmental-testing-iot-hardware
 tags:
-  - MEMS封装
-  - 可靠性
-  - 晶圆级封装
-  - 气密性
-  - HALT
-  - 湿热
-  - 空洞密封
+- MEMS
+- 可靠性与认证
 ---
 # MEMS器件封装技术与可靠性测试
 

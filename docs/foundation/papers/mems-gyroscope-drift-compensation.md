@@ -7,15 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 16
 prerequisites:
-  - mems-accelerometer-adxl345
+- mems-accelerometer-adxl345
 tags:
-  - 陀螺仪
-  - 零偏
-  - 漂移补偿
-  - 卡尔曼滤波
-  - Allan方差
-  - MEMS
-  - 传感器融合
+- MEMS
+- 传感器
+- ADC与DAC
+- 传感器融合与校准
 ---
 # MEMS 陀螺仪零偏漂移补偿算法
 

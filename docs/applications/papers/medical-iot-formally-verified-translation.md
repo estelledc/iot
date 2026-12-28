@@ -7,20 +7,18 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 19
 prerequisites:
-  - iomt-health-monitoring
-  - zero-trust-iot
-  - devsecops-iot
+- iomt-health-monitoring
+- zero-trust-iot
+- devsecops-iot
 tags:
-  - Medical IoT
-  - Code Synthesis
-  - Formal Verification
-  - Structured Data
-  - LLM
+- 端侧LLM与Transformer
+- 医疗健康IoMT
 target_paper:
-  title: "Formally Verified Code Synthesis for Structured Data Translation in a Medical Internet of Things"
+  title: Formally Verified Code Synthesis for Structured Data Translation in a Medical
+    Internet of Things
   authors:
-    - Colin Samplawski
-    - Adam D. Cobb
+  - Colin Samplawski
+  - Adam D. Cobb
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2606.20776v1

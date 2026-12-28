@@ -6,15 +6,12 @@ layer: 2
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
-prerequisites: UNKNOWN
+prerequisites:
+- antenna-diversity-mimo-iot
+- fading-multipath-iot-channel
 tags:
-  - MIMO
-  - Massive-MIMO
-  - 空间分集
-  - 空间复用
-  - MU-MIMO
-  - 波束赋形
-  - RedCap
+- 5G物联网
+- 射频与天线
 ---
 # MIMO 技术在 IoT 中的应用
 

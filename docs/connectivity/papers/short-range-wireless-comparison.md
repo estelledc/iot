@@ -7,15 +7,12 @@ content_type: comparison
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - matter-protocol-architecture
+- matter-protocol-architecture
 tags:
-  - BLE
-  - Wi-Fi
-  - Zigbee
-  - Thread
-  - Matter
-  - 短距离无线
-  - 技术选型
+- BLE
+- Wi-Fi
+- Zigbee
+- Thread与Matter
 ---
 # 短距离无线技术对比：BLE/WiFi/Zigbee/Thread
 

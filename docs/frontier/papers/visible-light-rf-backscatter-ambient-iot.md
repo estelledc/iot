@@ -7,24 +7,24 @@ content_type: paper_reading
 difficulty: frontier
 reading_time: 20
 prerequisites:
-  - ambient-iot-zero-energy
-  - lifi-visible-light-communication
-  - backscatter-communication-ambient-iot
+- ambient-iot-zero-energy
+- lifi-visible-light-communication
+- backscatter-communication
 tags:
-  - Ambient IoT
-  - Backscatter
-  - Visible Light Communication
-  - RF
-  - Energy Harvesting
+- 反向散射
+- 射频与天线
+- 无线物理层
+- Ambient IoT
 target_paper:
-  title: "Joint Visible Light and RF Backscatter Communications for Ambient IoT Network: Fundamentals, Applications, and Opportunities"
+  title: 'Joint Visible Light and RF Backscatter Communications for Ambient IoT Network:
+    Fundamentals, Applications, and Opportunities'
   authors:
-    - Boxuan Xie
-    - Yifan Zhang
-    - Kalle Koskinen
-    - Alexis A. Dowhuszko
-    - Jiacheng Wang
-    - Ruichen Zhang
+  - Boxuan Xie
+  - Yifan Zhang
+  - Kalle Koskinen
+  - Alexis A. Dowhuszko
+  - Jiacheng Wang
+  - Ruichen Zhang
   year: 2026
   doi: UNKNOWN
   url: https://arxiv.org/abs/2603.04626v2

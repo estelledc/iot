@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - ble-5-features-coded-phy
-  - ble-channel-hopping-interference
+- ble-5-features-coded-phy
+- ble-channel-hopping-interference
 tags:
-  - iBeacon
-  - Eddystone
-  - BLE信标
-  - RSSI
-  - 室内定位
-  - 广播
-  - 近场感知
+- BLE
+- 室内定位
 ---
 # BLE信标iBeacon与Eddystone协议对比
 

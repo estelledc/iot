@@ -7,16 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 18
 prerequisites:
-  - adc-sar-vs-sigma-delta
-  - sensor-calibration-polynomial-fit
+- adc-sar-vs-sigma-delta
+- sensor-calibration-polynomial-fit
 tags:
-  - PT100
-  - RTD
-  - 信号调理
-  - 恒流源
-  - MAX31865
-  - 工业测温
-  - ADC
+- 传感器
+- 模拟前端
+- ADC与DAC
+- 工业物联网
 ---
 # RTD/PT100温度传感器信号调理电路设计
 

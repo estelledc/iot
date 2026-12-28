@@ -7,16 +7,13 @@ content_type: tutorial
 difficulty: beginner
 reading_time: 18
 prerequisites:
-  - fpga-iot-acceleration
-  - gpio-configuration-modes
+- fpga-iot-acceleration
+- gpio-configuration-modes
 tags:
-  - FPGA
-  - Verilog
-  - HDL
-  - UART
-  - SPI
-  - PWM
-  - 数字逻辑
+- MCU
+- FPGA与ASIC
+- 接口与总线
+- 工业物联网
 ---
 
 # FPGA Verilog HDL基础与IoT外设实现

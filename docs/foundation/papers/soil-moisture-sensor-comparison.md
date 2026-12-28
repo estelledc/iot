@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 16
 prerequisites:
-  - capacitive-level-sensor-liquid
-  - sensor-calibration-polynomial-fit
+- capacitive-level-sensor-liquid
+- sensor-calibration-polynomial-fit
 tags:
-  - 土壤湿度
-  - 电容式传感器
-  - TDR
-  - 农业IoT
-  - 标定
-  - 电阻式
-  - 智慧农业
+- 传感器
+- 传感器融合与校准
+- 农牧与环境监测
 ---
 # 土壤湿度传感器类型与农业IoT选型
 

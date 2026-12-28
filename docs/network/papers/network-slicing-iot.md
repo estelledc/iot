@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 28
 prerequisites:
-  - sdn-iot-networking
-  - mec-5g-integration
+- sdn-iot-networking
+- mec-5g-integration
 tags:
-- 网络切片
-- 5G
-- eMBB
-- URLLC
-- mMTC
-- S-NSSAI
-- O-RAN
-- NSaaS
+- 5G物联网
+- SDN与新型网络
 ---
 # 5G 网络切片与物联网：按需定制的虚拟网络
 

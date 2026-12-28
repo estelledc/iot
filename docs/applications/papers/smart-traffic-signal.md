@@ -7,17 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 28
 prerequisites:
-  - reinforcement-learning-edge
-  - edge-ai-video-analytics
-  - v2x-autonomous-driving
+- reinforcement-learning-edge
+- edge-ai-video-analytics
+- v2x-autonomous-driving
 tags:
-- 交通信号
-- ATSC
-- SCATS
-- SCOOT
-- 强化学习
-- 绿波协调
-- SUMO
+- 图神经网络与强化学习
+- V2X车联网
+- 智慧建筑与城市
 ---
 # 智慧城市交通信号优化
 

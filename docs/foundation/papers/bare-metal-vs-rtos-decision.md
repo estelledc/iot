@@ -7,16 +7,11 @@ content_type: comparison
 difficulty: beginner
 reading_time: 14
 prerequisites:
-  - bare-metal-state-machine-pattern
-  - rtos-comparison
+- bare-metal-state-machine-pattern
+- rtos-comparison
 tags:
-  - 裸机
-  - RTOS
-  - FreeRTOS
-  - 架构决策
-  - 调度
-  - 低功耗
-  - 并发
+- RTOS
+- 低功耗
 ---
 # 裸机编程与RTOS：IoT项目决策框架
 

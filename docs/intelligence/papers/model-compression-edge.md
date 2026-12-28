@@ -7,17 +7,11 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 26
 prerequisites:
-  - neural-network-quantization-int8
-  - tflite-micro-model-optimization
+- tinyml-mcu-deployment
 tags:
-- 模型压缩
-- 量化
-- 剪枝
-- GPTQ
-- AWQ
-- 知识蒸馏
 - 边缘AI
-- TensorRT
+- 模型压缩与量化
+- 知识蒸馏
 ---
 # 边缘 AI 模型压缩技术全景
 

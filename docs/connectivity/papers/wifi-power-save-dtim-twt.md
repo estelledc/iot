@@ -7,15 +7,11 @@ content_type: tutorial
 difficulty: intermediate
 reading_time: 14
 prerequisites:
-  - wifi-6-ofdma-mu-mimo-iot
+- wifi-6-ofdma-mu-mimo-iot
 tags:
-  - DTIM
-  - TWT
-  - PSM
-  - 省电
-  - Beacon
-  - IoT功耗
-  - 802.11ax
+- 低功耗
+- 执行器与显示
+- Wi-Fi
 ---
 # WiFi省电机制DTIM/TWT在IoT中的配置
 

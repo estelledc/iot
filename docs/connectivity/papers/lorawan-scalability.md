@@ -7,16 +7,12 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 18
 prerequisites:
-  - lora-spread-factor-optimization
-  - lorawan-adr-algorithm-analysis
+- lora-spread-factor-optimization
+- lorawan-adr-algorithm-analysis
 tags:
-  - LoRaWAN
-  - 可扩展性
-  - ALOHA
-  - 碰撞
-  - ADR
-  - 网关密度
-  - 容量规划
+- LoRaWAN
+- MAC与多址
+- 网关与互操作
 ---
 # LoRaWAN网络可扩展性：从单网关到大规模部署
 

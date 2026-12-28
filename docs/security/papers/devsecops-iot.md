@@ -7,18 +7,13 @@ content_type: technical_analysis
 difficulty: intermediate
 reading_time: 25
 prerequisites:
-  - sbom-software-supply-chain
-  - firmware-security
-  - ota-secure-update
+- sbom-software-supply-chain
+- firmware-security
+- ota-secure-update
 tags:
-  - DevSecOps
-  - SAST
-  - 模糊测试
-  - SBOM
-  - CI/CD
-  - STRIDE
-  - 安全左移
-  - 嵌入式
+- 可靠性与认证
+- 固件与OTA安全
+- 供应链与合规
 ---
 # DevSecOps for IoT：安全左移的嵌入式实践
 

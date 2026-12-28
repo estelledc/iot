@@ -6,15 +6,13 @@ layer: 1
 content_type: technical_analysis
 difficulty: intermediate
 reading_time: 14
-prerequisites: UNKNOWN
+prerequisites:
+- mems-sensors-survey
 tags:
-  - 车规
-  - AEC-Q100
-  - 传感器迁移
-  - MEMS
-  - 功能安全
-  - 工业IoT
-  - 可靠性
+- MEMS
+- 传感器
+- 可靠性与认证
+- 工业物联网
 ---
 # 车规级传感器技术向IoT的迁移与复用
 

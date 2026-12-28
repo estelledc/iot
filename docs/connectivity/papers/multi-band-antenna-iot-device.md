@@ -7,16 +7,11 @@ content_type: technical_analysis
 difficulty: advanced
 reading_time: 22
 prerequisites:
-  - antenna-propagation-indoor-outdoor
-  - antenna-testing-ota-measurement
+- antenna-propagation-indoor-outdoor
+- antenna-testing-ota-measurement
 tags:
-  - 多频段天线
-  - PIFA
-  - IFA
-  - 阻抗匹配
-  - 隔离度
-  - OTA
-  - IoT模组
+- 射频与天线
+- 固件与OTA安全
 ---
 # 多频段天线在IoT多模设备中的设计
 
